@@ -81,14 +81,14 @@ public abstract class ButtonCommunicator {
 
         RBApplication.getInstance().getGraph().inject(this);
 
-        persistButton(buttonId);
+        createOrUpdateButton(buttonId);
     }
 
     protected abstract void setRemoteState(ButtonState buttonState);
 
     protected abstract void startCommunicating();
 
-    protected Button persistButton(final String buttonAddress) {
+    protected Button createOrUpdateButton(final String buttonAddress) {
 
         Button discoveredButton;
 
@@ -97,7 +97,7 @@ public abstract class ButtonCommunicator {
         if (persistedButton != null) {
             discoveredButton = persistedButton;
         } else {
-            discoveredButton = new Button(buttonAddress, buttonAddress, false);
+            discoveredButton = new Button(buttonAddress, buttonAddress, true);
         }
         discoveredButton.setState(ButtonState.OFFLINE);
 
@@ -127,7 +127,6 @@ public abstract class ButtonCommunicator {
 
     public void shutdown() {
         if (isAutoModeEnabled() && getButton().isAutoModeEnabled()) {
-
             if (state == STATE.RUNNING) {
                 state = STATE.SHUTTING_DOWN;
                 if (getButton().getState() != ButtonState.OFF) {
@@ -160,12 +159,25 @@ public abstract class ButtonCommunicator {
         });
     }
 
-    protected void setLocalButtonState(final ButtonState buttonState) {
+    protected void setLocalButtonState(final ButtonState remoteState) {
 
-        Log.d(TAG, "setLocalButtonState(): " + buttonState);
+        Log.d(TAG, "setLocalButtonState(): " + remoteState);
 
-        setButtonPersistedState(buttonState);
+        setAutoOnIfApplicable(remoteState);
+        setButtonPersistedState(remoteState);
         sendButtonStateNotificationIfChanged();
+    }
+
+    private void setAutoOnIfApplicable(final ButtonState remoteState) {
+        if (state == STATE.RUNNING &&
+            getButton().getState() == ButtonState.OFFLINE &&
+            isAutoModeEnabled() && getButton().isAutoModeEnabled() &&
+            remoteState == ButtonState.OFF) {
+
+            // Now that we've established we can communicate with newly discovered
+            // button, let's set its auto-state....
+            setRemoteState(ButtonState.ON);
+        }
     }
 
     protected void setButtonPersistedState(ButtonState buttonState) {
@@ -174,12 +186,21 @@ public abstract class ButtonCommunicator {
         buttonDao.createOrUpdateButton(button);
 
         if (state == STATE.RUNNING) {
-            bus.post(new ButtonUpdatedEvent(buttonId));
+            postButtonUpdatedEvent(buttonId);
         }
     }
 
     protected boolean isAutoModeEnabled() {
         return RBApplication.getInstance().getAutoModeEnabledFlag();
+    }
+
+    protected void postButtonUpdatedEvent(final String buttonId) {
+        new Handler(context.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                bus.post(new ButtonUpdatedEvent(buttonId));
+            }
+        });
     }
 
     protected void postButtonLostEvent(final String buttonId) {
@@ -193,18 +214,6 @@ public abstract class ButtonCommunicator {
 
     public Button getButton() {
         return buttonDao.getButton(buttonId);
-    }
-
-    protected void setRemoteAutoStateIfApplicable(final ButtonState remoteState) {
-        if (getButton().getState() == ButtonState.CONNECTING) {
-
-            if (isAutoModeEnabled() && getButton().isAutoModeEnabled() && remoteState != ButtonState.ON) {
-
-                // Now that we've established we can communicate with newly discovered
-                // button, let's set its auto-state....
-                setRemoteState(ButtonState.ON);
-            }
-        }
     }
 
     private class BusProxy {

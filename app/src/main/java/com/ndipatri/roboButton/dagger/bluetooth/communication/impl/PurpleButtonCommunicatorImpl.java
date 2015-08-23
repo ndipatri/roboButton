@@ -125,12 +125,12 @@ public class PurpleButtonCommunicatorImpl extends ButtonCommunicator {
     }
 
     @Override
-    protected void setLocalButtonState(final ButtonState buttonState) {
+    protected void setLocalButtonState(final ButtonState remoteState) {
 
         this.lastButtonStateUpdateTimeMillis = SystemClock.uptimeMillis();
         Log.d(TAG, "Purple button state updated @'" + lastButtonStateUpdateTimeMillis + ".'");
 
-        super.setLocalButtonState(buttonState);
+        super.setLocalButtonState(remoteState);
 
     }
 
@@ -216,8 +216,6 @@ public class PurpleButtonCommunicatorImpl extends ButtonCommunicator {
                         ButtonState newRemoteState = getRemoteState();
 
                         if (newRemoteState != null) {
-
-                            setRemoteAutoStateIfApplicable(newRemoteState);
 
                             setLocalButtonState(newRemoteState);
                         }

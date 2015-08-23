@@ -109,8 +109,6 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                         }
 
                         if (newButtonState != null) {
-                            setRemoteAutoStateIfApplicable(newButtonState);
-
                             setLocalButtonState(newButtonState);
                         }
                     }
