@@ -1,15 +1,9 @@
 package com.ndipatri.roboButton.models;
 
-import android.bluetooth.BluetoothDevice;
-
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
 import com.ndipatri.roboButton.enums.ButtonState;
-import com.ndipatri.roboButton.enums.ButtonType;
 
-/**
- * Created by ndipatri on 5/28/14.
- */
 @DatabaseTable(tableName = "buttons")
 public class Button {
 
@@ -20,8 +14,6 @@ public class Button {
         this.name = name;
         this.autoModeEnabled = autoModeEnabled;
     }
-
-    private static final String TAG = Button.class.getCanonicalName();
 
     public static final String ID_COLUMN_NAME = "id";
     @DatabaseField(id = true, columnName = ID_COLUMN_NAME)
@@ -79,9 +71,7 @@ public class Button {
 
         Button button = (Button) o;
 
-        if (autoModeEnabled != button.autoModeEnabled) return false;
-        if (id != null ? !id.equals(button.id) : button.id != null) return false;
-        return  name != null ? !name.equals(button.name) : button.name != null;
+        return autoModeEnabled == button.autoModeEnabled && !(id != null ? !id.equals(button.id) : button.id != null) && (name != null ? !name.equals(button.name) : button.name != null);
     }
 
     @Override

@@ -10,7 +10,6 @@ import android.util.Log;
 
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
@@ -47,7 +46,6 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
     final static char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
 
-    private BluetoothManager mBluetoothManager;
     private BluetoothAdapter mBluetoothAdapter;
 
     // List of desired Regions.
@@ -88,7 +86,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
      * it is removed from this map..  If, however, the Region just disappears (e.g. doesn't come back in a scan),
      * then we will eventually assume it's 'Lost', but only after it hasn't been found for a number of scan periods.
      */
-    Map<com.ndipatri.roboButton.models.Region, MutableInteger> nearbyRegions = new HashMap<com.ndipatri.roboButton.models.Region, MutableInteger>();
+    Map<com.ndipatri.roboButton.models.Region, MutableInteger> nearbyRegions = new HashMap<>();
 
     public GenericRegionDiscoveryProviderImpl(final Context context, final String[] regionUUIDPatternArray, final Integer[] regionUUIDOffsetArray) {
         
@@ -98,7 +96,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
         RBApplication.getInstance().getGraph().inject(this);
 
-        mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         if (mBluetoothManager != null) {
             mBluetoothAdapter = mBluetoothManager.getAdapter();
         }
@@ -204,22 +202,22 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
             // This call is always made on UI thread from BluetoothAdapter.
             @Override
-            public void onLeScan(final BluetoothDevice device, int rssi, byte[] scanRecord) {
+            public void onLeScan(final BluetoothDevice device, final int receivedSignalStrength, final byte[] scanRecord) {
 
                 int index = 0;
                 for (String regionUUIDPattern : regionUUIDPatternList) {
                     com.ndipatri.roboButton.models.Region
-                            discoveredRegion = checkForRegion(rssi, scanRecord, regionUUIDPattern, regionUUIDOffsetList.get(index++));
+                            discoveredRegion = checkForRegion(receivedSignalStrength, scanRecord, regionUUIDPattern, regionUUIDOffsetList.get(index++));
                     if (discoveredRegion != null) {
 
-                        if (rssi > beaconDetectionThresholdDbms) {
-                            Log.d(TAG, "Region with ACCEPTABLE RSSI '" + rssi + "' (" + discoveredRegion + "'!");
+                        if (receivedSignalStrength > beaconDetectionThresholdDbms) {
+                            Log.d(TAG, "Region with ACCEPTABLE RSSI '" + receivedSignalStrength + "' (" + discoveredRegion + "'!");
                             postRegionFoundEvent(discoveredRegion);
 
                             successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                             nearbyRegions.put(discoveredRegion, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
                         } else {
-                            Log.d(TAG, "Region with INFERIOR RSSI '" + rssi + "' (" + discoveredRegion + "'!");
+                            Log.d(TAG, "Region with INFERIOR RSSI '" + receivedSignalStrength + "' (" + discoveredRegion + "'!");
 
                             MutableInteger inferiorRSSIInteger = successiveInferiorRSSICountMap.get(device);
                             if (inferiorRSSIInteger == null) {
@@ -242,13 +240,11 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         };
     }
 
-    protected com.ndipatri.roboButton.models.Region checkForRegion(int rssi, byte[] scanRecord, String regionUUIDPattern, int regionUUIDOffset) {
+    protected com.ndipatri.roboButton.models.Region checkForRegion(int receivedSignalStrength, byte[] scanRecord, String regionUUIDPattern, int regionUUIDOffset) {
 
         // TODO - should persist RSSI as this should effect what we consider 'close' (proximity measurement)
 
         com.ndipatri.roboButton.models.Region region = null;
-
-        String scanRecordHex = convertBytesToHex(scanRecord).toLowerCase();
 
         String uuidHex = convertBytesToHex(Arrays.copyOfRange(scanRecord, 9-regionUUIDOffset, 25-regionUUIDOffset)).toLowerCase();
 
