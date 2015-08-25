@@ -191,15 +191,6 @@ public class MainActivity extends Activity {
         startBluetoothMonitoringService();
     }
 
-    private void publishProgress(final String progressString)  {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                Toast.makeText(MainActivity.this, progressString, Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
     private String getButtonFragmentTag(String buttonId) {
         return "button_" + buttonId;
     }

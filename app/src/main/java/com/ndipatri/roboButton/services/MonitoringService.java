@@ -207,6 +207,7 @@ public class MonitoringService extends Service {
     }
 
     public class LocalBinder extends Binder {
+        @SuppressWarnings("unused")
         MonitoringService getService() {
             return MonitoringService.this;
         }

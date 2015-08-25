@@ -3,20 +3,13 @@ package com.ndipatri.roboButton.dagger.bluetooth.communication.stubs;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import android.os.Handler;
-import android.widget.Toast;
 
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
 import com.ndipatri.roboButton.enums.ButtonState;
-import com.ndipatri.roboButton.enums.ButtonType;
-import com.ndipatri.roboButton.models.Button;
 
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.TreeSet;
 
 public class GenericButtonCommunicatorStub extends ButtonCommunicator {
-
-    private static final String TAG = GenericButtonCommunicatorStub.class.getCanonicalName();
 
     protected long STUB_DELAY_MILLIS = 1000;
 

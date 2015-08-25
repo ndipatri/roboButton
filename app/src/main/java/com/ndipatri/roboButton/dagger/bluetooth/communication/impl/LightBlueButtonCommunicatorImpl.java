@@ -27,10 +27,6 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     public LightBlueButtonCommunicatorImpl(final Context context, Bean discoveredBean) {
         super(context, discoveredBean.getDevice(), discoveredBean.getDevice().getAddress());
 
-        if (discoveredBean == null) {
-            throw new NullPointerException();
-        }
-
         Log.d(TAG, "Starting LightBlue button communicator for '" + buttonId + "' (already connected).");
 
         this.discoveredBean = discoveredBean;
@@ -89,7 +85,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                 if (state == STATE.RUNNING) {
                     ButtonState newButtonState;
 
-                    String lightBlueButtonValue = null;
+                    String lightBlueButtonValue;
                     try {
                         lightBlueButtonValue = new String(bytes, "US-ASCII");
                     } catch (UnsupportedEncodingException e) {
@@ -108,9 +104,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                             newButtonState = null;
                         }
 
-                        if (newButtonState != null) {
-                            setLocalButtonState(newButtonState);
-                        }
+                        setLocalButtonState(newButtonState);
                     }
                 }
             }
