@@ -6,38 +6,37 @@ package com.ndipatri.roboButton.models;
  */
 public class Region {
 
-    public Region() {}
-
-    public Region(final Integer minor, final Integer major, final String uuid) {
-        this.minor = minor;
-        this.major = major;
-        this.uuid = uuid;
-
-        this.name = generateRegionName(minor, major, uuid);
-    }
-
-    protected String generateRegionName(final int minor, final int major, final String uuid) {
-        return "Region('" + getMinor() + "-" + getMajor() + "-" + getUuid() + "')";
-    }
-
-    private Integer major;
-
-    private Integer minor;
-
-    private String uuid;
-
+    private String namespace;
+    private String instance;
     private String name;
 
-    public Integer getMinor() {
-        return minor;
+    public Region() {}
+
+    public Region(final String namespace, final String instance) {
+        this.namespace = namespace;
+        this.instance = instance;
+
+        this.name = generateRegionName(namespace, instance);
     }
 
-    public Integer getMajor() {
-        return major;
+    protected String generateRegionName(final String namespace, final String instance) {
+        return "Region('" + namespace + ":" + instance + "')";
     }
 
-    public String getUuid() {
-        return uuid;
+    public String getNamespace() {
+        return namespace;
+    }
+
+    public void setNamespace(String namespace) {
+        this.namespace = namespace;
+    }
+
+    public String getInstance() {
+        return instance;
+    }
+
+    public void setInstance(String instance) {
+        this.instance = instance;
     }
 
     public String getName() {
@@ -55,27 +54,19 @@ public class Region {
 
         Region region = (Region) o;
 
-        if (major != null ? !major.equals(region.major) : region.major != null) return false;
-        if (minor != null ? !minor.equals(region.minor) : region.minor != null) return false;
-        return !(uuid != null ? !uuid.equals(region.uuid) : region.uuid != null);
+        if (namespace != null ? !namespace.equals(region.namespace) : region.namespace != null)
+            return false;
+        if (instance != null ? !instance.equals(region.instance) : region.instance != null)
+            return false;
+        return !(name != null ? !name.equals(region.name) : region.name != null);
 
     }
 
     @Override
     public int hashCode() {
-        int result = major != null ? major.hashCode() : 0;
-        result = 31 * result + (minor != null ? minor.hashCode() : 0);
-        result = 31 * result + (uuid != null ? uuid.hashCode() : 0);
+        int result = namespace != null ? namespace.hashCode() : 0;
+        result = 31 * result + (instance != null ? instance.hashCode() : 0);
+        result = 31 * result + (name != null ? name.hashCode() : 0);
         return result;
-    }
-
-    @Override
-    public String toString() {
-        return "Region{" +
-                "major=" + major +
-                ", minor=" + minor +
-                ", uuid='" + uuid + '\'' +
-                ", name='" + name + '\'' +
-                '}';
     }
 }

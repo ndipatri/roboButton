@@ -13,7 +13,6 @@ import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericRegionDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.LightBlueButtonDiscoveryProviderImpl;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.EstimoteRegionDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.PurpleButtonDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericRegionDiscoveryProviderStub;
 import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
@@ -35,8 +34,6 @@ public interface ObjectGraph {
     void inject(GenericRegionDiscoveryProviderStub thingy);
 
     void inject(PurpleButtonCommunicatorImpl thingy);
-
-    void inject(EstimoteRegionDiscoveryProviderImpl thingy);
 
     void inject(RBApplication thingy);
 

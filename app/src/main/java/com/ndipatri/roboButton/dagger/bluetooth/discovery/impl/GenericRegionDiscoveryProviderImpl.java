@@ -3,8 +3,15 @@ package com.ndipatri.roboButton.dagger.bluetooth.discovery.impl;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanRecord;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.os.Handler;
+import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -16,10 +23,10 @@ import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.utils.BusProvider;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 
 import javax.inject.Inject;
@@ -47,13 +54,11 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
     final static char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
 
+    // The Eddystone Service UUID, 0xFEAA.
+    private static final ParcelUuid EDDYSTONE_SERVICE_UUID =
+            ParcelUuid.fromString("0000FEAA-0000-1000-8000-00805F9B34FB");
+
     private BluetoothAdapter mBluetoothAdapter;
-
-    // List of desired Regions.
-    protected List<String> regionUUIDPatternList;
-
-    // List of parse offsets associated with each Region UUID.
-    protected List<Integer> regionUUIDOffsetList;
 
     private int beaconDetectionThresholdDbms = -1;
     
@@ -74,7 +79,13 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
     
     private Context context;
 
-    private BluetoothAdapter.LeScanCallback scanRunnable;
+    private ScanCallback scanRunnable = getScanRunnable();
+
+    ArrayList<ScanFilter> scanFilters;
+
+    private BluetoothLeScanner scanner;
+
+    private final ScanSettings scanSettings;
 
     @Inject
     BusProvider bus;
@@ -89,11 +100,9 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
      */
     Map<com.ndipatri.roboButton.models.Region, MutableInteger> regionToLostMetricMap = new HashMap<>();
 
-    public GenericRegionDiscoveryProviderImpl(final Context context, final String[] regionUUIDPatternArray, final Integer[] regionUUIDOffsetArray) {
+    public GenericRegionDiscoveryProviderImpl(final Context context) {
         
         this.context = context;
-        this.regionUUIDPatternList = Arrays.asList(regionUUIDPatternArray);
-        this.regionUUIDOffsetList= Arrays.asList(regionUUIDOffsetArray);
 
         RBApplication.getInstance().getGraph().inject(this);
 
@@ -101,6 +110,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         if (mBluetoothManager != null) {
             mBluetoothAdapter = mBluetoothManager.getAdapter();
         }
+        scanner = mBluetoothAdapter.getBluetoothLeScanner();
 
         beaconDetectionThresholdDbms = context.getResources().getInteger(R.integer.gele_beacon_detection_threshold);
         beaconLostScanIntervals = context.getResources().getInteger(R.integer.beacon_lost_scan_intervals);
@@ -109,6 +119,13 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         beaconScanDutyCycePercent = context.getResources().getInteger(R.integer.beacon_scan_duty_cyce_percent);
 
         bus.register(this);
+
+        scanFilters = new ArrayList<>();
+        scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());
+
+        // An aggressive scan for nearby devices that reports immediately... With this scan type, we only run to scan
+        // for a short period of time..
+        scanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build();
     }
 
     // This is a non-blocking call.
@@ -132,10 +149,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         //Check to see if the device supports Bluetooth and that it's turned on
         if (mBluetoothAdapter != null && mBluetoothAdapter.isEnabled()) {
 
-            scanRunnable = getScanRunnable();
-            
             // This is an idempotent operation
-            mBluetoothAdapter.startLeScan(scanRunnable);
+            scanner.startScan(scanFilters, scanSettings, scanRunnable);
 
             // We should not let scan run indefinitely as it consumes POWER!
             new Handler().postDelayed(scanTimeoutRunnable, beaconScanIntervalMillis);
@@ -151,8 +166,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         scanning = false;
 
         //Check to see if the device supports Bluetooth and that it's turned on
-        if (mBluetoothAdapter != null && mBluetoothAdapter.isEnabled()) {
-            mBluetoothAdapter.stopLeScan(scanRunnable);
+        if (scanner != null) {
+            scanner.stopScan(scanRunnable);
         }
     }
 
@@ -195,43 +210,69 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         }
     };
 
-    private BluetoothAdapter.LeScanCallback getScanRunnable() {
-        return new BluetoothAdapter.LeScanCallback() {
+    private ScanCallback getScanRunnable() {
+        return new ScanCallback() {
 
-            Map<BluetoothDevice, MutableInteger> successiveInferiorRSSICountMap = new HashMap<>();
+            Map<BluetoothDevice, MutableInteger> successiveInferiorRSSICountMap = new HashMap<BluetoothDevice, MutableInteger>();
 
-            // This call is always made on UI thread from BluetoothAdapter.
             @Override
-            public void onLeScan(final BluetoothDevice device, final int receivedSignalStrength, final byte[] scanRecord) {
+            public void onScanResult(int callbackType, ScanResult result) {
+                ScanRecord scanRecord = result.getScanRecord();
+                if (scanRecord == null) {
+                    return;
+                }
 
-                int index = 0;
-                for (String regionUUIDPattern : regionUUIDPatternList) {
-                    com.ndipatri.roboButton.models.Region
-                            discoveredRegion = checkForValidRegionIdentification(scanRecord, regionUUIDPattern, regionUUIDOffsetList.get(index++));
-                    if (discoveredRegion != null) {
+                final BluetoothDevice device = result.getDevice();
+                final int receivedSignalStrength = result.getRssi();
+
+                byte[] serviceData = scanRecord.getServiceData(EDDYSTONE_SERVICE_UUID);
+
+                switch (serviceData[0]) {
+                    case EddystoneConstants.UID_FRAME_TYPE:
+
+                        // Tx power should have reasonable values.
+                        int txPower = (int) serviceData[1];
+
+                        // The namespace and instance bytes should not be all zeroes.
+                        byte[] namespaceBytes = Arrays.copyOfRange(serviceData, 2, 12);
+                        String namespaceHexString = convertBytesToHex(namespaceBytes);
+
+                        byte[] instanceBytes = Arrays.copyOfRange(serviceData, 12, 18);
+                        String instanceHexString = convertBytesToHex(instanceBytes);
+
+                        Region discoveredRegion = new Region(namespaceHexString, instanceHexString);
+
                         processRegionRSSI(device, receivedSignalStrength, discoveredRegion);
-                    }
+
+                        break;
+                    case EddystoneConstants.TLM_FRAME_TYPE:
+                        // ignore for now
+                        break;
+                    case EddystoneConstants.URL_FRAME_TYPE:
+                        // ignore for now
+                        break;
                 }
             }
 
-            protected com.ndipatri.roboButton.models.Region checkForValidRegionIdentification(byte[] scanRecord, String regionUUIDPattern, int regionUUIDOffset) {
-
-                com.ndipatri.roboButton.models.Region region = null;
-
-                String uuidHex = convertBytesToHex(Arrays.copyOfRange(scanRecord, 9-regionUUIDOffset, 25-regionUUIDOffset)).toLowerCase();
-
-                if (scanning && regionUUIDPattern.equals(uuidHex.toLowerCase())) {
-
-                    int major = ((scanRecord[25-regionUUIDOffset] & 0xFF) << 8)
-                            | (scanRecord[26-regionUUIDOffset] & 0xFF);
-
-                    int minor = ((scanRecord[27-regionUUIDOffset] & 0xFF) << 8)
-                            | (scanRecord[28-regionUUIDOffset] & 0xFF);
-
-                    region = new com.ndipatri.roboButton.models.Region(minor, major, uuidHex);
+            @Override
+            public void onScanFailed(int errorCode) {
+                switch (errorCode) {
+                    case SCAN_FAILED_ALREADY_STARTED:
+                        Log.d(TAG, "SCAN_FAILED_ALREADY_STARTED");
+                        break;
+                    case SCAN_FAILED_APPLICATION_REGISTRATION_FAILED:
+                        Log.d(TAG, "SCAN_FAILED_APPLICATION_REGISTRATION_FAILED");
+                        break;
+                    case SCAN_FAILED_FEATURE_UNSUPPORTED:
+                        Log.d(TAG, "SCAN_FAILED_FEATURE_UNSUPPORTED");
+                        break;
+                    case SCAN_FAILED_INTERNAL_ERROR:
+                        Log.d(TAG, "SCAN_FAILED_INTERNAL_ERROR");
+                        break;
+                    default:
+                        Log.d(TAG, "Scan failed, unknown error code");
+                        break;
                 }
-
-                return region;
             }
 
             private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, Region discoveredRegion) {
@@ -305,5 +346,34 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                 bus.post(new RegionLostEvent(region));
             }
         });
+    }
+
+    private static class EddystoneConstants {
+
+        /**
+         * Eddystone-UID frame type value.
+         */
+        static final byte UID_FRAME_TYPE = 0x00;
+
+        /**
+         * Eddystone-URL frame type value.
+         */
+        static final byte URL_FRAME_TYPE = 0x10;
+
+        /**
+         * Eddystone-TLM frame type value.
+         */
+        static final byte TLM_FRAME_TYPE = 0x20;
+
+        /**
+         * Minimum expected Tx power (in dBm) in UID and URL frames.
+         */
+        static final int MIN_EXPECTED_TX_POWER = -100;
+
+        /**
+         * Maximum expected Tx power (in dBm) in UID and URL frames.
+         */
+        static final int MAX_EXPECTED_TX_POWER = 20;
+
     }
 }

@@ -63,6 +63,10 @@ public class LeDeviceListAdapter extends BaseAdapter {
     private void bind(Beacon beacon, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
 
+        Need to change this adapter to NOT use Estimote Beacon object (which imlies major,minor, ec..) .. need
+                to move over to eddystone!
+
+
         Region localRegion = new Region(beacon.getMinor(), beacon.getMajor(), beacon.getProximityUUID());
         holder.nameTextView.setText(localRegion.getName());
 

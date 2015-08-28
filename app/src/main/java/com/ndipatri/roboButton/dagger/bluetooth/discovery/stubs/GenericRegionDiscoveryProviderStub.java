@@ -107,7 +107,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region found.", Toast.LENGTH_SHORT).show();
-                postRegionFoundEvent(new Region(1, 2, RegionUtils.ESTIMOTE_UUID));
+                postRegionFoundEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
 
                 if (beaconFoundInterval > -1) {
                     removeAllCallbacks();
@@ -122,7 +122,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region lost.", Toast.LENGTH_SHORT).show();
-                postRegionLostEvent(new Region(1, 2, RegionUtils.ESTIMOTE_UUID));
+                postRegionFoundEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
 
                 removeAllCallbacks();
                 if (shouldCycle) {

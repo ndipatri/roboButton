@@ -80,30 +80,13 @@ public class RBModule {
     @Singleton
     RegionDiscoveryProvider provideRegionDiscoveryProvider() {
 
-        // The UUIDs of the regions we care about.  These UUIDs are parsed
-        // from the 'scanRecord' which is returned by a BLE scan.
-        String[] regionUUIDPatternArray =
-            new String[] {
-                    //RegionUtils.LIGHTBLUE_UUID,
-                    RegionUtils.ESTIMOTE_UUID,
-                    RegionUtils.GELO_UUID,
-                    };
-
-        // This is the number of bytes into the BLE 'scanRecord' where the 16-byte
-        // UUID begins.
-        Integer[] regionUUIDOffsetArray = new Integer[] {
-                                                      // new Integer(3), for LightBlue
-                                                         new Integer(0), // TODO .. need to determien this for Estimote
-                                                         new Integer(0),
-                                                        };
-
         if (BuildVariant.useMocks) {
             return mock(RegionDiscoveryProvider.class);
         } else
         if (BuildVariant.useStubs) {
-            return new GenericRegionDiscoveryProviderStub(context, regionUUIDPatternArray, regionUUIDOffsetArray);
+            return new GenericRegionDiscoveryProviderStub(context);
         } else {
-            return new GenericRegionDiscoveryProviderImpl(context, regionUUIDPatternArray, regionUUIDOffsetArray);
+            return new GenericRegionDiscoveryProviderImpl(context);
         }
     }
 
