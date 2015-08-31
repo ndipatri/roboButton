@@ -37,7 +37,7 @@ subprojects {
 project.ext.set("currentGradleVersion", "2.3")
 project.ext.set("currentBuildToolsVersion", "21.0.2")
 project.ext.set("currentCompileSdkVersion", 21)
-project.ext.set("currentMinSdkVersion", 19)
+project.ext.set("currentMinSdkVersion", 21)
 project.ext.set("currentTargetSdkVersion", 21)
 
 task wrapper(type: Wrapper) {
