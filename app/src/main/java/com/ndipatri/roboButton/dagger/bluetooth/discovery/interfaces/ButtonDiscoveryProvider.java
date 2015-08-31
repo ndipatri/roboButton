@@ -5,7 +5,6 @@ import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryListener;
-import com.ndipatri.roboButton.events.ButtonDiscoveryFinished;
 import com.ndipatri.roboButton.utils.BusProvider;
 
 import javax.inject.Inject;
@@ -57,9 +56,7 @@ public abstract class ButtonDiscoveryProvider {
     }
 
     protected void buttonDiscoveryFinished() {
-        if (listener == null) {
-            bus.post(new ButtonDiscoveryFinished());
-        } else {
+        if (listener != null) {
             listener.buttonDiscoveryFinished();
         }
 

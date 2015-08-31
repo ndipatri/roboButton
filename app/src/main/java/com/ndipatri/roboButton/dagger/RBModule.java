@@ -17,7 +17,6 @@ import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericRegionDis
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
-import com.ndipatri.roboButton.utils.RegionUtils;
 
 import javax.inject.Singleton;
 
@@ -96,7 +95,7 @@ public class RBModule {
         if (BuildVariant.useMocks) {
             return mock(ButtonDiscoveryManager.class);
         } else {
-            return new ButtonDiscoveryManager(context);
+            return new ButtonDiscoveryManager();
         }
     }
 

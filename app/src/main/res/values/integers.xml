@@ -12,10 +12,7 @@
     <integer name="beacon_scan_duty_cyce_percent">95</integer>
     <integer name="beacon_lost_scan_intervals">1</integer>
     <integer name="beacon_inferior_rssi_count_threshold">2</integer>
-    <integer name="beacon_scan_startup_delay_after_button_discovery_millis">5000</integer>
 
     <!-- this is intentionally without units as this is an implementation detail -->
-    <integer name="estimote_beacon_detection_threshold">6</integer>
-    
-    <integer name="gele_beacon_detection_threshold">-85</integer>
+    <integer name="beacon_detection_threshold">-80</integer>
 </resources>
