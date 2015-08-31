@@ -1,21 +1,18 @@
 package com.ndipatri.roboButton.utils;
 
 import android.content.Context;
-import android.os.RemoteException;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.TextView;
 
-import com.google.android.apps.common.testing.deps.guava.eventbus.Subscribe;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.models.Region;
+import com.squareup.otto.Subscribe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,15 +21,17 @@ import java.util.TreeSet;
 
 import javax.inject.Inject;
 
+/**
+ * This class assumes that RegionDiscovery is already underway.
+ */
 public class RegionListAdapter extends BaseAdapter {
 
     private static final String TAG = RegionListAdapter.class.getCanonicalName();
 
     @Inject
-    RegionDiscoveryProvider regionDiscoveryProvider;
-
-    @Inject
     BusProvider busProvider;
+
+    private Set<Region> regionSet = new TreeSet<>();
 
     private List<Region> regionList = new ArrayList<>();
     private LayoutInflater inflater;
@@ -47,16 +46,9 @@ public class RegionListAdapter extends BaseAdapter {
 
     public void start() {
         busProvider.register(this);
-        regionDiscoveryProvider.startRegionDiscovery(false);
     }
 
     public void stop() {
-        try {
-            regionDiscoveryProvider.stopRegionDiscovery();
-        } catch (RemoteException e) {
-            Log.e(TAG, "Exception while stopping RegionDiscovery.", e);
-        }
-
         busProvider.unregister(this);
     }
 
@@ -66,7 +58,10 @@ public class RegionListAdapter extends BaseAdapter {
     }
 
     public void addRegion(Region foundRegion) {
-        regionList.add(foundRegion);
+        regionSet.add(foundRegion);
+
+        regionList.clear();
+        regionList.addAll(regionSet);
 
         notifyDataSetChanged();
     }
@@ -77,7 +72,10 @@ public class RegionListAdapter extends BaseAdapter {
     }
 
     public void removeRegion(Region lostRegion) {
-        regionList.remove(lostRegion);
+        regionSet.remove(lostRegion);
+
+        regionList.clear();
+        regionList.addAll(regionSet);
 
         notifyDataSetChanged();
     }

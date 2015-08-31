@@ -4,7 +4,7 @@ package com.ndipatri.roboButton.models;
 /**
  * Created by ndipatri on 5/28/14.
  */
-public class Region {
+public class Region implements Comparable {
 
     private String namespace;
     private String instance;
@@ -68,5 +68,10 @@ public class Region {
         result = 31 * result + (instance != null ? instance.hashCode() : 0);
         result = 31 * result + (name != null ? name.hashCode() : 0);
         return result;
+    }
+
+    @Override
+    public int compareTo(Object another) {
+        return 0;
     }
 }

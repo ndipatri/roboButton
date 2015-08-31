@@ -41,10 +41,10 @@ public class ButtonDiscoveryManager {
         lightBlueButtonDiscoveryProvider.startButtonDiscovery(new ButtonDiscoveryListener() {
             @Override
             public void buttonDiscoveryFinished() {
-                purpleButtonDiscoveryProvider.startButtonDiscovery(new ButtonDiscoveryListener() {
-                    @Override
-                    public void buttonDiscoveryFinished() {}
-                });
+//                purpleButtonDiscoveryProvider.startButtonDiscovery(new ButtonDiscoveryListener() {
+//                    @Override
+//                    public void buttonDiscoveryFinished() {}
+//                });
             }
         });
     }
