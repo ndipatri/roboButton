@@ -23,11 +23,15 @@ import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.utils.BusProvider;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import javax.inject.Inject;
 
@@ -87,6 +91,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
     private final ScanSettings scanSettings;
 
+    private HashMap<String, Region> foundRegionCache = new HashMap<>();
+
     @Inject
     BusProvider bus;
 
@@ -132,7 +138,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
     @Override
     public void startRegionDiscovery(final boolean inBackground) {
         this.inBackground = inBackground;
-        
+
+        foundRegionCache.clear();
         startRegionDiscovery();
     }
 
@@ -164,6 +171,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         Log.d(TAG, "Stopping region discovery ...");
         
         scanning = false;
+        foundRegionCache.clear();
 
         //Check to see if the device supports Bluetooth and that it's turned on
         if (scanner != null) {
@@ -193,7 +201,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     MutableInteger lostMetric = regionToLostMetricMap.get(lostRegion);
 
                     if (lostMetric.value >= beaconLostScanIntervals) {
-                        postRegionLostEvent(lostRegion);
+                        processRegionLost(lostRegion);
                         lostRegionIterator.remove();
                     } else {
                         lostMetric.value += 1;
@@ -240,13 +248,22 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                         byte[] instanceBytes = Arrays.copyOfRange(serviceData, 12, 18);
                         String instanceHexString = convertBytesToHex(instanceBytes);
 
-                        Region discoveredRegion = new Region(namespaceHexString, instanceHexString);
+                        Region discoveredRegion = new Region(device.getAddress(), namespaceHexString, instanceHexString);
+
+                        discoveredRegion.setRssi(receivedSignalStrength);
+                        discoveredRegion.setTxPower(txPower);
 
                         processRegionRSSI(device, receivedSignalStrength, discoveredRegion);
 
                         break;
+
                     case EddystoneConstants.TLM_FRAME_TYPE:
-                        // ignore for now
+
+                        Region region = foundRegionCache.get(device.getAddress());
+                        if (region != null) {
+                            processTelemetryPacket(region, serviceData);
+                        }
+
                         break;
                     case EddystoneConstants.URL_FRAME_TYPE:
                         // ignore for now
@@ -278,7 +295,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
             private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, Region discoveredRegion) {
                 if (receivedSignalStrength > beaconDetectionThresholdDbms) {
                     Log.d(TAG, "Region with ACCEPTABLE RSSI '" + receivedSignalStrength + "' (" + discoveredRegion + "'!");
-                    postRegionFoundEvent(discoveredRegion);
+                    processRegionFound(discoveredRegion);
 
                     successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                     regionToLostMetricMap.put(discoveredRegion, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
@@ -296,10 +313,38 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     // spurious.
                     if (inferiorRSSIInteger.value >= beaconInferiorRSSICountThreshold) {
                         successiveInferiorRSSICountMap.remove(device);
-                        postRegionLostEvent(discoveredRegion);
+                        processRegionLost(discoveredRegion);
                         regionToLostMetricMap.remove(discoveredRegion);
                     }
                 }
+            }
+
+            private void processTelemetryPacket(Region region, final byte[] serviceData)  {
+
+                // NJD TODO - need to debounce TLM pakets.. could be LOTS...
+
+                ByteBuffer buf = ByteBuffer.wrap(serviceData);
+                buf.get();  // We already know the frame type byte is 0x20.
+
+                // The version should be zero.
+                byte version = buf.get();
+                Log.d(TAG, "Telemetry packet version ')" + String.format("0x%02X", version) + "'.");
+
+                // Battery voltage should be sane. Zero is fine if the device is externally powered, but
+                // it shouldn't be negative or unreasonably high.
+                short voltage = buf.getShort();
+                region.setBatteryVoltage(voltage);
+
+                // Temp varies a lot with the hardware and the margins appear to be very wide. USB beacons
+                // in particular can report quite high temps. Let's at least check they're partially sane.
+                byte tempIntegral = buf.get();
+                int tempFractional = (buf.get() & 0xff);
+                float temperature = tempIntegral + (tempFractional / 256.0f);
+                if (temperature != EddystoneConstants.TEMPERATURE_NOT_SUPPORTED) {
+                    region.setTemperature(temperature);
+                }
+
+                postRegionFoundEvent(region);
             }
         };
     }
@@ -327,6 +372,12 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
     protected int getBeaconScanRestPeriod() {
         return inBackground ? beaconScanIntervalMillis*(1-beaconScanDutyCycePercent/100)  : 0;
     }
+
+
+    protected void processRegionFound(final com.ndipatri.roboButton.models.Region region) {
+        foundRegionCache.put(region.getHardwareAddress(), region);
+        postRegionFoundEvent(region);
+    }
     
     protected void postRegionFoundEvent(final com.ndipatri.roboButton.models.Region region) {
         new Handler(context.getMainLooper()).post(new Runnable() {
@@ -336,6 +387,11 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                 bus.post(new RegionFoundEvent(region));
             }
         });
+    }
+
+    protected void processRegionLost(final com.ndipatri.roboButton.models.Region region) {
+        foundRegionCache.remove(region.getHardwareAddress());
+        postRegionLostEvent(region);
     }
 
     protected void postRegionLostEvent(final com.ndipatri.roboButton.models.Region region) {
@@ -365,15 +421,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
          */
         static final byte TLM_FRAME_TYPE = 0x20;
 
-        /**
-         * Minimum expected Tx power (in dBm) in UID and URL frames.
-         */
-        static final int MIN_EXPECTED_TX_POWER = -100;
 
-        /**
-         * Maximum expected Tx power (in dBm) in UID and URL frames.
-         */
-        static final int MAX_EXPECTED_TX_POWER = 20;
-
+        // Value indicating temperature not supported. temp[0] == 0x80, temp[1] == 0x00.
+        static final float TEMPERATURE_NOT_SUPPORTED = -128.0f;
     }
 }

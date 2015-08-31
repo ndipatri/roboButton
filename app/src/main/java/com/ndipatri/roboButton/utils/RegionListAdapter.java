@@ -107,16 +107,10 @@ public class RegionListAdapter extends BaseAdapter {
 
         holder.nameTextView.setText(localRegion.getName());
 
-        /**
-         *
-         *  NJD - When region contains more details, put it here.
-         *
-        holder.macTextView.setText(String.format("MAC: %s (%.2fm)", beacon.getMacAddress(), Utils.computeAccuracy(beacon)));
-        holder.majorTextView.setText("Major: " + beacon.getMajor());
-        holder.minorTextView.setText("Minor: " + beacon.getMinor());
-        holder.measuredPowerTextView.setText("MPower: " + beacon.getMeasuredPower());
-        holder.rssiTextView.setText("RSSI: " + beacon.getRssi());
-         **/
+        holder.macTextView.setText(localRegion.getHardwareAddress());
+        holder.rssiTextView.setText("RSSI: " + localRegion.getRssi());
+        holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower());
+        holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature());
 
         holder.infoImageView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -141,9 +135,8 @@ public class RegionListAdapter extends BaseAdapter {
     static class ViewHolder {
         final TextView nameTextView;
         final TextView macTextView;
-        final TextView majorTextView;
-        final TextView minorTextView;
-        final TextView measuredPowerTextView;
+        final TextView txPowerTextView;
+        final TextView temperatureTextView;
         final TextView rssiTextView;
         final ViewGroup detailViewGroup;
         final View infoImageView;
@@ -151,9 +144,8 @@ public class RegionListAdapter extends BaseAdapter {
         ViewHolder(View view) {
             nameTextView = (TextView) view.findViewWithTag("name");
             macTextView = (TextView) view.findViewWithTag("mac");
-            majorTextView = (TextView) view.findViewWithTag("major");
-            minorTextView = (TextView) view.findViewWithTag("minor");
-            measuredPowerTextView = (TextView) view.findViewWithTag("mpower");
+            txPowerTextView = (TextView) view.findViewWithTag("txPower");
+            temperatureTextView = (TextView) view.findViewWithTag("temperature");
             rssiTextView = (TextView) view.findViewWithTag("rssi");
             detailViewGroup = (ViewGroup) view.findViewWithTag("detailViewGroup");
             infoImageView = (View) view.findViewWithTag("infoImageView");
