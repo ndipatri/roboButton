@@ -112,7 +112,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         }
         scanner = mBluetoothAdapter.getBluetoothLeScanner();
 
-        beaconDetectionThresholdDbms = context.getResources().getInteger(R.integer.gele_beacon_detection_threshold);
+        beaconDetectionThresholdDbms = context.getResources().getInteger(R.integer.beacon_detection_threshold);
         beaconLostScanIntervals = context.getResources().getInteger(R.integer.beacon_lost_scan_intervals);
         beaconInferiorRSSICountThreshold = context.getResources().getInteger(R.integer.beacon_inferior_rssi_count_threshold);
         beaconScanIntervalMillis = context.getResources().getInteger(R.integer.beacon_scan_interval_millis);

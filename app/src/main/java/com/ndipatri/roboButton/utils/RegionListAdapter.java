@@ -1,51 +1,95 @@
 package com.ndipatri.roboButton.utils;
 
 import android.content.Context;
+import android.os.RemoteException;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.TextView;
 
-import com.estimote.sdk.Beacon;
-import com.estimote.sdk.Utils;
+import com.google.android.apps.common.testing.deps.guava.eventbus.Subscribe;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
+import com.ndipatri.roboButton.events.RegionFoundEvent;
+import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.models.Region;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
-/**
- * Created by ndipatri on 7/9/14.
- */
-public class LeDeviceListAdapter extends BaseAdapter {
-    private ArrayList<Beacon> beacons;
+import javax.inject.Inject;
+
+public class RegionListAdapter extends BaseAdapter {
+
+    private static final String TAG = RegionListAdapter.class.getCanonicalName();
+
+    @Inject
+    RegionDiscoveryProvider regionDiscoveryProvider;
+
+    @Inject
+    BusProvider busProvider;
+
+    private List<Region> regionList = new ArrayList<>();
     private LayoutInflater inflater;
     private Context context;
 
-    public LeDeviceListAdapter(Context context) {
+    public RegionListAdapter(Context context) {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
-        this.beacons = new ArrayList<Beacon>();
 
         ((RBApplication)context.getApplicationContext()).getGraph().inject(this);
     }
 
-    public void replaceWith(Collection<Beacon> newBeacons) {
-        this.beacons.clear();
-        this.beacons.addAll(newBeacons);
+    public void start() {
+        busProvider.register(this);
+        regionDiscoveryProvider.startRegionDiscovery(false);
+    }
+
+    public void stop() {
+        try {
+            regionDiscoveryProvider.stopRegionDiscovery();
+        } catch (RemoteException e) {
+            Log.e(TAG, "Exception while stopping RegionDiscovery.", e);
+        }
+
+        busProvider.unregister(this);
+    }
+
+    @Subscribe
+    public void onRegionFound(RegionFoundEvent regionFoundEvent) {
+        addRegion(regionFoundEvent.region);
+    }
+
+    public void addRegion(Region foundRegion) {
+        regionList.add(foundRegion);
+
+        notifyDataSetChanged();
+    }
+
+    @Subscribe
+    public void onRegionLost(RegionLostEvent regionLostEvent) {
+        removeRegion(regionLostEvent.region);
+    }
+
+    public void removeRegion(Region lostRegion) {
+        regionList.remove(lostRegion);
+
         notifyDataSetChanged();
     }
 
     @Override
     public int getCount() {
-        return beacons.size();
+        return regionList.size();
     }
 
     @Override
-    public Beacon getItem(int position) {
-        return beacons.get(position);
+    public Region getItem(int position) {
+        return regionList.get(position);
     }
 
     @Override
@@ -60,21 +104,21 @@ public class LeDeviceListAdapter extends BaseAdapter {
         return view;
     }
 
-    private void bind(Beacon beacon, View view) {
+    private void bind(Region localRegion, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
 
-        Need to change this adapter to NOT use Estimote Beacon object (which imlies major,minor, ec..) .. need
-                to move over to eddystone!
-
-
-        Region localRegion = new Region(beacon.getMinor(), beacon.getMajor(), beacon.getProximityUUID());
         holder.nameTextView.setText(localRegion.getName());
 
+        /**
+         *
+         *  NJD - When region contains more details, put it here.
+         *
         holder.macTextView.setText(String.format("MAC: %s (%.2fm)", beacon.getMacAddress(), Utils.computeAccuracy(beacon)));
         holder.majorTextView.setText("Major: " + beacon.getMajor());
         holder.minorTextView.setText("Minor: " + beacon.getMinor());
         holder.measuredPowerTextView.setText("MPower: " + beacon.getMeasuredPower());
         holder.rssiTextView.setText("RSSI: " + beacon.getRssi());
+         **/
 
         holder.infoImageView.setOnClickListener(new View.OnClickListener() {
             @Override

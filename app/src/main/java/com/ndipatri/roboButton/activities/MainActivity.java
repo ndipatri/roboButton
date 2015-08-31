@@ -13,7 +13,6 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Toast;
 
 import com.ndipatri.roboButton.R;
@@ -63,8 +62,6 @@ public class MainActivity extends Activity {
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
 
-    @InjectView(R.id.mainViewGroup) ViewGroup mainViewGroup;
-
     @InjectView(R.id.enableBluetoothButton) android.widget.Button enableBluetoothButton;
     //endregion
     
@@ -82,26 +79,11 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
+    public void onResume() {
+        super.onResume();
 
         Intent intent = new Intent(this, MonitoringService.class);
         bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-
-        if (monitoringServiceStarted) {
-            unbindService(serviceConnection);
-            monitoringServiceStarted = false;
-        }
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
 
         if (monitoringServiceStarted) {
             resumeActivity();
@@ -113,6 +95,9 @@ public class MainActivity extends Activity {
         super.onPause();
 
         Log.d(TAG, "onPause()");
+
+        unbindService(serviceConnection);
+        monitoringServiceStarted = false;
 
         bus.unregister(this);
 
@@ -305,10 +290,6 @@ public class MainActivity extends Activity {
                 getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
             }
         }
-    }
-
-    public BluetoothProvider getBluetoothProvider() {
-        return bluetoothProvider;
     }
 
     protected boolean isAutoModeEnabled() {

@@ -12,10 +12,6 @@ import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.utils.BusProvider;
-import com.ndipatri.roboButton.utils.RegionUtils;
-
-import java.util.Arrays;
-import java.util.List;
 
 import javax.inject.Inject;
 
@@ -39,38 +35,28 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
 
     private static final String TAG = GenericRegionDiscoveryProviderStub.class.getCanonicalName();
 
-    final static char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
-
-    // List of desired Regions.
-    protected List<String> regionUUIDPatternList;
-
-    // List of parse offsets associated with each Region UUID.
-    protected List<Integer> regionUUIDOffsetList;
-
     private Context context;
 
     private boolean running = false;
 
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
-    private boolean shouldCycle = true;
+    public static final boolean SHOULD_CYCLE = true;
 
-    //private long beaconFoundInterval = -1; // if '-1', the beacon is always present.
-    private long beaconFoundInterval = 10000; // how long the beacon is found
+    //private long BEACON_FOUND_INTERVAL = -1; // if '-1', the beacon is always present.
+    public static final  long BEACON_FOUND_INTERVAL = 10000; // how long the beacon is found
 
-    private long beaconLostInterval = 10000; // how long the beacon is lost
+    public static final long BEACON_LOST_INTERVAL = 10000; // how long the beacon is lost
 
-    private long startupInterval = 1000; // how long the beacon is found first
+    public static final long STARTUP_INTERVAL = 1000; // how long the beacon is found first
 
     private Handler mainThreadHandler = new Handler();
 
     @Inject
     BusProvider bus;
 
-    public GenericRegionDiscoveryProviderStub(final Context context, final String[] regionUUIDPatternArray, final Integer[] regionUUIDOffsetArray) {
+    public GenericRegionDiscoveryProviderStub(final Context context) {
         
         this.context = context;
-        this.regionUUIDPatternList = Arrays.asList(regionUUIDPatternArray);
-        this.regionUUIDOffsetList= Arrays.asList(regionUUIDOffsetArray);
 
         RBApplication.getInstance().getGraph().inject(this);
 
@@ -86,7 +72,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         Log.d(TAG, "Beginning Beacon Monitoring Process...");
 
         removeAllCallbacks();
-        mainThreadHandler.postDelayed(beaconFoundRunnable, startupInterval);
+        mainThreadHandler.postDelayed(beaconFoundRunnable, STARTUP_INTERVAL);
     }
 
     private void removeAllCallbacks() {
@@ -109,9 +95,11 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
                 Toast.makeText(context, "Beacon region found.", Toast.LENGTH_SHORT).show();
                 postRegionFoundEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
 
-                if (beaconFoundInterval > -1) {
+                // This is test code.. it's meant to be recompiled with value below for various behaviors.
+                //noinspection ConstantConditions
+                if (BEACON_FOUND_INTERVAL > -1) {
                     removeAllCallbacks();
-                    mainThreadHandler.postDelayed(beaconLostRunnable, beaconFoundInterval);
+                    mainThreadHandler.postDelayed(beaconLostRunnable, BEACON_FOUND_INTERVAL);
                 }
             }
         }
@@ -122,11 +110,11 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region lost.", Toast.LENGTH_SHORT).show();
-                postRegionFoundEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
+                postRegionLostEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
 
                 removeAllCallbacks();
-                if (shouldCycle) {
-                    mainThreadHandler.postDelayed(beaconFoundRunnable, beaconLostInterval);
+                if (SHOULD_CYCLE) {
+                    mainThreadHandler.postDelayed(beaconFoundRunnable, BEACON_LOST_INTERVAL);
                 }
             }
         }

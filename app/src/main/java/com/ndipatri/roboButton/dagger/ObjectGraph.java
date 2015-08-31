@@ -19,7 +19,7 @@ import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.roboButton.fragments.ButtonFragment;
 import com.ndipatri.roboButton.services.MonitoringService;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
-import com.ndipatri.roboButton.utils.LeDeviceListAdapter;
+import com.ndipatri.roboButton.utils.RegionListAdapter;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
 
 import javax.inject.Singleton;
@@ -41,7 +41,7 @@ public interface ObjectGraph {
 
     void inject(ButtonDetailsDialogFragment thingy);
 
-    void inject(LeDeviceListAdapter thingy);
+    void inject(RegionListAdapter thingy);
 
     void inject(MonitoringService thingy);
 
