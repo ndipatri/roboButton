@@ -10,6 +10,7 @@ import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
+import com.ndipatri.roboButton.events.RegionTelemetryEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.utils.BusProvider;
 
@@ -93,7 +94,8 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region found.", Toast.LENGTH_SHORT).show();
-                postRegionFoundEvent(getEddystoneRegion());
+                postRegionFoundEvent(getEddystoneJustRegion());
+                postRegionTelemetryEvent(getEddystoneTelemetryRegion());
 
                 // This is test code.. it's meant to be recompiled with value below for various behaviors.
                 //noinspection ConstantConditions
@@ -110,7 +112,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region lost.", Toast.LENGTH_SHORT).show();
-                postRegionLostEvent(getEddystoneRegion());
+                postRegionLostEvent(getEddystoneJustRegion());
 
                 removeAllCallbacks();
                 if (SHOULD_CYCLE) {
@@ -120,7 +122,13 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         }
     };
 
-    private Region getEddystoneRegion() {
+    private Region getEddystoneJustRegion() {
+        Region region = new Region("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
+
+        return region;
+    }
+
+    private Region getEddystoneTelemetryRegion() {
         Region region = new Region("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
         region.setRssi(10);
         region.setTxPower(20);
@@ -135,6 +143,15 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
             @Override
             public void run() {
                 bus.post(new RegionFoundEvent(region));
+            }
+        });
+    }
+
+    protected void postRegionTelemetryEvent(final com.ndipatri.roboButton.models.Region region) {
+        new Handler(context.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                bus.post(new RegionTelemetryEvent(region));
             }
         });
     }

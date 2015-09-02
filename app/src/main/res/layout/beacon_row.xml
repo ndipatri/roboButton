@@ -82,6 +82,12 @@
                         android:layout_height="wrap_content"
                         tools:text="temperature"/>
 
+                    <TextView
+                        android:tag="voltage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        tools:text="voltage"/>
+
                 </LinearLayout>
 
             </LinearLayout>

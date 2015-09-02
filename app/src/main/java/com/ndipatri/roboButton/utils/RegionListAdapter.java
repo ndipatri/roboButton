@@ -11,6 +11,7 @@ import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
+import com.ndipatri.roboButton.events.RegionTelemetryEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.squareup.otto.Subscribe;
 
@@ -54,11 +55,19 @@ public class RegionListAdapter extends BaseAdapter {
 
     @Subscribe
     public void onRegionFound(RegionFoundEvent regionFoundEvent) {
-        addRegion(regionFoundEvent.region);
+        addRegion(regionFoundEvent.region, false);
     }
 
-    public void addRegion(Region foundRegion) {
-        regionSet.add(foundRegion);
+    @Subscribe
+    public void onRegionTelemetryEvent(RegionTelemetryEvent regionTelemetryEvent) {
+        addRegion(regionTelemetryEvent.region, true);
+    }
+
+    public void addRegion(Region foundRegion, boolean overwrite) {
+        if (overwrite || !regionSet.contains(foundRegion)) {
+            regionSet.remove(foundRegion);
+            regionSet.add(foundRegion);
+        }
 
         regionList.clear();
         regionList.addAll(regionSet);
@@ -108,9 +117,22 @@ public class RegionListAdapter extends BaseAdapter {
         holder.nameTextView.setText(localRegion.getName());
 
         holder.macTextView.setText(localRegion.getHardwareAddress());
-        holder.rssiTextView.setText("RSSI: " + localRegion.getRssi().get());
-        holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower().get());
-        holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature().get());
+
+        if (localRegion.getRssi().isPresent()) {
+            holder.rssiTextView.setText("RSSI: " + localRegion.getRssi().get());
+        }
+
+        if (localRegion.getTxPower().isPresent()) {
+            holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower().get());
+        }
+
+        if (localRegion.getTemperature().isPresent()) {
+            holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature().get());
+        }
+
+        if (localRegion.getBatteryVoltage().isPresent()) {
+            holder.voltageTextView.setText("Volts: " + localRegion.getBatteryVoltage().get());
+        }
 
         holder.infoImageView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -138,6 +160,7 @@ public class RegionListAdapter extends BaseAdapter {
         final TextView txPowerTextView;
         final TextView temperatureTextView;
         final TextView rssiTextView;
+        final TextView voltageTextView;
         final ViewGroup detailViewGroup;
         final View infoImageView;
 
@@ -147,6 +170,7 @@ public class RegionListAdapter extends BaseAdapter {
             txPowerTextView = (TextView) view.findViewWithTag("txPower");
             temperatureTextView = (TextView) view.findViewWithTag("temperature");
             rssiTextView = (TextView) view.findViewWithTag("rssi");
+            voltageTextView = (TextView) view.findViewWithTag("voltage");
             detailViewGroup = (ViewGroup) view.findViewWithTag("detailViewGroup");
             infoImageView = (View) view.findViewWithTag("infoImageView");
         }

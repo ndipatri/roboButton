@@ -3,6 +3,8 @@ package com.ndipatri.roboButton.models;
 
 import com.google.android.apps.common.testing.deps.guava.base.Optional;
 
+import org.apache.commons.cli.Option;
+
 /**
  * Created by ndipatri on 5/28/14.
  */
@@ -12,10 +14,10 @@ public class Region implements Comparable {
     private String namespace;
     private String instance;
     private String name;
-    private short batteryVoltage;
-    private Optional<Float> temperature;
-    private Optional<Integer> rssi;
-    private Optional<Integer> txPower;
+    private Optional<Short> batteryVoltage = Optional.absent();
+    private Optional<Float> temperature = Optional.absent();
+    private Optional<Integer> rssi = Optional.absent();
+    private Optional<Integer> txPower = Optional.absent();
 
     public Region() {
     }
@@ -70,12 +72,12 @@ public class Region implements Comparable {
         this.name = name;
     }
 
-    public short getBatteryVoltage() {
+    public Optional<Short> getBatteryVoltage() {
         return batteryVoltage;
     }
 
     public void setBatteryVoltage(short batteryVoltage) {
-        this.batteryVoltage = batteryVoltage;
+        this.batteryVoltage = Optional.of(batteryVoltage);
     }
 
     public Optional<Float> getTemperature() {
@@ -109,20 +111,13 @@ public class Region implements Comparable {
 
         Region region = (Region) o;
 
-        if (hardwareAddress != null ? !hardwareAddress.equals(region.hardwareAddress) : region.hardwareAddress != null)
-            return false;
-        if (namespace != null ? !namespace.equals(region.namespace) : region.namespace != null)
-            return false;
-        return !(instance != null ? !instance.equals(region.instance) : region.instance != null);
+        return !(hardwareAddress != null ? !hardwareAddress.equals(region.hardwareAddress) : region.hardwareAddress != null);
 
     }
 
     @Override
     public int hashCode() {
-        int result = hardwareAddress != null ? hardwareAddress.hashCode() : 0;
-        result = 31 * result + (namespace != null ? namespace.hashCode() : 0);
-        result = 31 * result + (instance != null ? instance.hashCode() : 0);
-        return result;
+        return hardwareAddress != null ? hardwareAddress.hashCode() : 0;
     }
 
     @Override

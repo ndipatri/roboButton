@@ -20,6 +20,7 @@ import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
+import com.ndipatri.roboButton.events.RegionTelemetryEvent;
 import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.utils.BusProvider;
 
@@ -344,7 +345,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     region.setTemperature(temperature);
                 }
 
-                postRegionFoundEvent(region);
+                postRegionTelemetryEvent(region);
             }
         };
     }
@@ -385,6 +386,16 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
             public void run() {
                 Log.d(TAG, "Region Found");
                 bus.post(new RegionFoundEvent(region));
+            }
+        });
+    }
+
+    protected void postRegionTelemetryEvent(final com.ndipatri.roboButton.models.Region region) {
+        new Handler(context.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                Log.d(TAG, "Region Telemetry Found");
+                bus.post(new RegionTelemetryEvent(region));
             }
         });
     }
