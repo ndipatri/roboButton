@@ -93,7 +93,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region found.", Toast.LENGTH_SHORT).show();
-                postRegionFoundEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
+                postRegionFoundEvent(getEddystoneRegion());
 
                 // This is test code.. it's meant to be recompiled with value below for various behaviors.
                 //noinspection ConstantConditions
@@ -110,7 +110,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         public void run() {
             if (running) {
                 Toast.makeText(context, "Beacon region lost.", Toast.LENGTH_SHORT).show();
-                postRegionLostEvent(new Region("edd1ebeac04e5defa017", "e7c091f6d602"));
+                postRegionLostEvent(getEddystoneRegion());
 
                 removeAllCallbacks();
                 if (SHOULD_CYCLE) {
@@ -119,6 +119,16 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
             }
         }
     };
+
+    private Region getEddystoneRegion() {
+        Region region = new Region("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
+        region.setRssi(10);
+        region.setTxPower(20);
+        region.setTemperature(75.2f);
+        region.setBatteryVoltage((short) 3);
+
+        return region;
+    }
 
     protected void postRegionFoundEvent(final com.ndipatri.roboButton.models.Region region) {
         new Handler(context.getMainLooper()).post(new Runnable() {

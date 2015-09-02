@@ -108,9 +108,9 @@ public class RegionListAdapter extends BaseAdapter {
         holder.nameTextView.setText(localRegion.getName());
 
         holder.macTextView.setText(localRegion.getHardwareAddress());
-        holder.rssiTextView.setText("RSSI: " + localRegion.getRssi());
-        holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower());
-        holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature());
+        holder.rssiTextView.setText("RSSI: " + localRegion.getRssi().get());
+        holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower().get());
+        holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature().get());
 
         holder.infoImageView.setOnClickListener(new View.OnClickListener() {
             @Override

@@ -2,6 +2,7 @@
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
+              xmlns:tools="http://schemas.android.com/tools"
               android:layout_height="wrap_content"
               android:orientation="horizontal">
 
@@ -17,7 +18,7 @@
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_weight="1"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content">
 
         <TextView
             android:tag="name"
@@ -34,7 +35,7 @@
         <LinearLayout
             android:tag="detailViewGroup"
             android:layout_width="wrap_content"
-            android:visibility="gone"
+            android:visibility="visible"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:orientation="vertical">
@@ -44,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:text="Device MAC"/>
+                tools:text="Device MAC"/>
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -59,12 +60,14 @@
                     <TextView
                         android:tag="txPower"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                        android:layout_height="wrap_content"
+                        tools:text="txPower"/>
 
                     <TextView
                         android:tag="rssi"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                        android:layout_height="wrap_content"
+                        tools:text="rssi"/>
 
                 </LinearLayout>
 
@@ -76,7 +79,8 @@
                     <TextView
                         android:tag="temperature"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                        android:layout_height="wrap_content"
+                        tools:text="temperature"/>
 
                 </LinearLayout>
 
