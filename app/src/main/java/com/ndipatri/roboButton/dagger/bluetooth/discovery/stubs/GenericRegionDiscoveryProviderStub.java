@@ -11,7 +11,7 @@ import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDisco
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.events.RegionTelemetryEvent;
-import com.ndipatri.roboButton.models.Region;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.utils.BusProvider;
 
 import javax.inject.Inject;
@@ -26,7 +26,7 @@ import javax.inject.Inject;
 
 
 /**
-modify this so it can stay in region .. becuase i want to test the case where i background
+modify this so it can stay in eddystoneBeacon .. becuase i want to test the case where i background
 the appa nd come back and see no fragment becuase the MainActivty only creates the fragment wit
 a ButtonDisvoeryEvent (not ButtonUpdateEvent as before)
  **/
@@ -83,7 +83,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
 
     @Override
     public void stopRegionDiscovery() throws RemoteException {
-        Log.d(TAG, "Stopping region discovery ...");
+        Log.d(TAG, "Stopping eddystoneBeacon discovery ...");
 
         running = false;
     }
@@ -93,7 +93,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         @Override
         public void run() {
             if (running) {
-                Toast.makeText(context, "Beacon region found.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "Beacon eddystoneBeacon found.", Toast.LENGTH_SHORT).show();
                 postRegionFoundEvent(getEddystoneJustRegion());
                 postRegionTelemetryEvent(getEddystoneTelemetryRegion());
 
@@ -111,7 +111,7 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         @Override
         public void run() {
             if (running) {
-                Toast.makeText(context, "Beacon region lost.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "Beacon eddystoneBeacon lost.", Toast.LENGTH_SHORT).show();
                 postRegionLostEvent(getEddystoneJustRegion());
 
                 removeAllCallbacks();
@@ -122,45 +122,45 @@ public class GenericRegionDiscoveryProviderStub implements RegionDiscoveryProvid
         }
     };
 
-    private Region getEddystoneJustRegion() {
-        Region region = new Region("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
+    private EddystoneBeacon getEddystoneJustRegion() {
+        EddystoneBeacon eddystoneBeacon = new EddystoneBeacon("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
 
-        return region;
+        return eddystoneBeacon;
     }
 
-    private Region getEddystoneTelemetryRegion() {
-        Region region = new Region("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
-        region.setRssi(10);
-        region.setTxPower(20);
-        region.setTemperature(75.2f);
-        region.setBatteryVoltage((short) 3);
+    private EddystoneBeacon getEddystoneTelemetryRegion() {
+        EddystoneBeacon eddystoneBeacon = new EddystoneBeacon("aa:bb:cc:dd:ee", "edd1ebeac04e5defa017", "e7c091f6d602");
+        eddystoneBeacon.setRssi(10);
+        eddystoneBeacon.setTxPower(20);
+        eddystoneBeacon.setTemperature(75.2f);
+        eddystoneBeacon.setBatteryVoltage((short) 3);
 
-        return region;
+        return eddystoneBeacon;
     }
 
-    protected void postRegionFoundEvent(final com.ndipatri.roboButton.models.Region region) {
+    protected void postRegionFoundEvent(final EddystoneBeacon eddystoneBeacon) {
         new Handler(context.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                bus.post(new RegionFoundEvent(region));
+                bus.post(new RegionFoundEvent(eddystoneBeacon));
             }
         });
     }
 
-    protected void postRegionTelemetryEvent(final com.ndipatri.roboButton.models.Region region) {
+    protected void postRegionTelemetryEvent(final EddystoneBeacon eddystoneBeacon) {
         new Handler(context.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                bus.post(new RegionTelemetryEvent(region));
+                bus.post(new RegionTelemetryEvent(eddystoneBeacon));
             }
         });
     }
 
-    protected void postRegionLostEvent(final com.ndipatri.roboButton.models.Region region) {
+    protected void postRegionLostEvent(final EddystoneBeacon eddystoneBeacon) {
         new Handler(context.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                bus.post(new RegionLostEvent(region));
+                bus.post(new RegionLostEvent(eddystoneBeacon));
             }
         });
     }

@@ -14,7 +14,7 @@ public class GenericButtonCommunicatorStub extends ButtonCommunicator {
     protected long STUB_DELAY_MILLIS = 1000;
 
     // This is our fake remote button's state.. This needs to persist across various instances
-    // of communicator (as we go in and out of region)
+    // of communicator (as we go in and out of eddystoneBeacon)
     //
     // We maintain a separate notion of the remote button state as synchronizing this and 'localButtonState'
     // is the main job of a ButtonCommunicator.

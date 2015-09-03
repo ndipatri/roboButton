@@ -25,14 +25,14 @@ import java.util.List;
 import javax.inject.Inject;
 
 /**
- * This service constantly monitors for a nearby beacon Region.  If it finds one, it then tries to discover a nearby
+ * This service constantly monitors for a nearby beacon EddystoneBeacon.  If it finds one, it then tries to discover a nearby
  * Button.  If it finds one, it then spawns a ButtonCommunicator object which is responsible for communicating with
  * the Button.
  * <p/>
  * Once the ButtonCommunicator exists, this service does not search for any more Buttons,
- * but it continues to scan for nearby Beacons to detect when we've left a beacon Region.
+ * but it continues to scan for nearby Beacons to detect when we've left a beacon EddystoneBeacon.
  * <p/>
- * Upon leaving a Region, an existing ButtonCommunicator is destroyed, thus ending communications with the Button.
+ * Upon leaving a EddystoneBeacon, an existing ButtonCommunicator is destroyed, thus ending communications with the Button.
  * <p/>
  * The Service is purely driven by external events:
  */
@@ -132,7 +132,7 @@ public class MonitoringService extends Service {
     @Subscribe
     public void onRegionFound(RegionFoundEvent regionFoundEvent) {
 
-        Log.d(TAG, "RegionFound: ('" + regionFoundEvent.getRegion().toString() + "'.)");
+        Log.d(TAG, "RegionFound: ('" + regionFoundEvent.getEddystoneBeacon().toString() + "'.)");
 
         if (notCommunicatingWithButtons()) {
             Log.d(TAG, ".. currently not talking to a button, so let's look for one!");
@@ -144,7 +144,7 @@ public class MonitoringService extends Service {
     @Subscribe
     public void onRegionLost(RegionLostEvent regionLostEvent) {
 
-        Log.d(TAG, "RegionLost: ('" + regionLostEvent.getRegion().toString() + "'.)");
+        Log.d(TAG, "RegionLost: ('" + regionLostEvent.getEddystoneBeacon().toString() + "'.)");
 
         stopButtonDiscovery();
     }

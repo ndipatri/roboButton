@@ -12,7 +12,7 @@ import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.events.RegionFoundEvent;
 import com.ndipatri.roboButton.events.RegionLostEvent;
 import com.ndipatri.roboButton.events.RegionTelemetryEvent;
-import com.ndipatri.roboButton.models.Region;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.squareup.otto.Subscribe;
 
 import java.util.ArrayList;
@@ -32,9 +32,9 @@ public class RegionListAdapter extends BaseAdapter {
     @Inject
     BusProvider busProvider;
 
-    private Set<Region> regionSet = new TreeSet<>();
+    private Set<EddystoneBeacon> eddystoneBeaconSet = new TreeSet<>();
 
-    private List<Region> regionList = new ArrayList<>();
+    private List<EddystoneBeacon> eddystoneBeaconList = new ArrayList<>();
     private LayoutInflater inflater;
     private Context context;
 
@@ -55,48 +55,48 @@ public class RegionListAdapter extends BaseAdapter {
 
     @Subscribe
     public void onRegionFound(RegionFoundEvent regionFoundEvent) {
-        addRegion(regionFoundEvent.region, false);
+        addRegion(regionFoundEvent.eddystoneBeacon, false);
     }
 
     @Subscribe
     public void onRegionTelemetryEvent(RegionTelemetryEvent regionTelemetryEvent) {
-        addRegion(regionTelemetryEvent.region, true);
+        addRegion(regionTelemetryEvent.eddystoneBeacon, true);
     }
 
-    public void addRegion(Region foundRegion, boolean overwrite) {
-        if (overwrite || !regionSet.contains(foundRegion)) {
-            regionSet.remove(foundRegion);
-            regionSet.add(foundRegion);
+    public void addRegion(EddystoneBeacon foundEddystoneBeacon, boolean overwrite) {
+        if (overwrite || !eddystoneBeaconSet.contains(foundEddystoneBeacon)) {
+            eddystoneBeaconSet.remove(foundEddystoneBeacon);
+            eddystoneBeaconSet.add(foundEddystoneBeacon);
         }
 
-        regionList.clear();
-        regionList.addAll(regionSet);
+        eddystoneBeaconList.clear();
+        eddystoneBeaconList.addAll(eddystoneBeaconSet);
 
         notifyDataSetChanged();
     }
 
     @Subscribe
     public void onRegionLost(RegionLostEvent regionLostEvent) {
-        removeRegion(regionLostEvent.region);
+        removeRegion(regionLostEvent.eddystoneBeacon);
     }
 
-    public void removeRegion(Region lostRegion) {
-        regionSet.remove(lostRegion);
+    public void removeRegion(EddystoneBeacon lostEddystoneBeacon) {
+        eddystoneBeaconSet.remove(lostEddystoneBeacon);
 
-        regionList.clear();
-        regionList.addAll(regionSet);
+        eddystoneBeaconList.clear();
+        eddystoneBeaconList.addAll(eddystoneBeaconSet);
 
         notifyDataSetChanged();
     }
 
     @Override
     public int getCount() {
-        return regionList.size();
+        return eddystoneBeaconList.size();
     }
 
     @Override
-    public Region getItem(int position) {
-        return regionList.get(position);
+    public EddystoneBeacon getItem(int position) {
+        return eddystoneBeaconList.get(position);
     }
 
     @Override
@@ -111,27 +111,27 @@ public class RegionListAdapter extends BaseAdapter {
         return view;
     }
 
-    private void bind(Region localRegion, View view) {
+    private void bind(EddystoneBeacon localEddystoneBeacon, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
 
-        holder.nameTextView.setText(localRegion.getName());
+        holder.nameTextView.setText(localEddystoneBeacon.getName());
 
-        holder.macTextView.setText(localRegion.getHardwareAddress());
+        holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
 
-        if (localRegion.getRssi().isPresent()) {
-            holder.rssiTextView.setText("RSSI: " + localRegion.getRssi().get());
+        if (localEddystoneBeacon.getRssi().isPresent()) {
+            holder.rssiTextView.setText("RSSI: " + localEddystoneBeacon.getRssi().get());
         }
 
-        if (localRegion.getTxPower().isPresent()) {
-            holder.txPowerTextView.setText("TxPower: " + localRegion.getTxPower().get());
+        if (localEddystoneBeacon.getTxPower().isPresent()) {
+            holder.txPowerTextView.setText("TxPower: " + localEddystoneBeacon.getTxPower().get());
         }
 
-        if (localRegion.getTemperature().isPresent()) {
-            holder.temperatureTextView.setText("Temp: " + localRegion.getTemperature().get());
+        if (localEddystoneBeacon.getTemperature().isPresent()) {
+            holder.temperatureTextView.setText("Temp: " + localEddystoneBeacon.getTemperature().get());
         }
 
-        if (localRegion.getBatteryVoltage().isPresent()) {
-            holder.voltageTextView.setText("Volts: " + localRegion.getBatteryVoltage().get());
+        if (localEddystoneBeacon.getBatteryVoltage().isPresent()) {
+            holder.voltageTextView.setText("Volts: " + localEddystoneBeacon.getBatteryVoltage().get());
         }
 
         holder.infoImageView.setOnClickListener(new View.OnClickListener() {

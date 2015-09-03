@@ -3,12 +3,10 @@ package com.ndipatri.roboButton.models;
 
 import com.google.android.apps.common.testing.deps.guava.base.Optional;
 
-import org.apache.commons.cli.Option;
-
 /**
  * Created by ndipatri on 5/28/14.
  */
-public class Region implements Comparable {
+public class EddystoneBeacon implements Comparable {
 
     private String hardwareAddress;
     private String namespace;
@@ -19,10 +17,9 @@ public class Region implements Comparable {
     private Optional<Integer> rssi = Optional.absent();
     private Optional<Integer> txPower = Optional.absent();
 
-    public Region() {
-    }
+    public EddystoneBeacon() {}
 
-    public Region(final String hardwareAddress, final String namespace, final String instance) {
+    public EddystoneBeacon(final String hardwareAddress, final String namespace, final String instance) {
         this.hardwareAddress = hardwareAddress;
         this.namespace = namespace;
         this.instance = instance;
@@ -31,7 +28,7 @@ public class Region implements Comparable {
     }
 
     protected String generateRegionName(final String hardwareAddress, final String namespace, final String instance) {
-        return "Region('" + hardwareAddress + ":" + namespace + ":" + instance + "')";
+        return "EddystoneBeacon('" + hardwareAddress + ":" + namespace + ":" + instance + "')";
     }
 
 
@@ -109,9 +106,9 @@ public class Region implements Comparable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
 
-        Region region = (Region) o;
+        EddystoneBeacon eddystoneBeacon = (EddystoneBeacon) o;
 
-        return !(hardwareAddress != null ? !hardwareAddress.equals(region.hardwareAddress) : region.hardwareAddress != null);
+        return !(hardwareAddress != null ? !hardwareAddress.equals(eddystoneBeacon.hardwareAddress) : eddystoneBeacon.hardwareAddress != null);
 
     }
 
@@ -122,7 +119,7 @@ public class Region implements Comparable {
 
     @Override
     public String toString() {
-        return "Region{" +
+        return "EddystoneBeacon{" +
                 "hardwareAddress='" + hardwareAddress + '\'' +
                 ", namespace='" + namespace + '\'' +
                 ", instance='" + instance + '\'' +

@@ -32,7 +32,7 @@ For the BLE RoboButton, the major hardware components include a [Light Blue Bean
 1. Purchase a pack of [Estimote](http://estimote.com/) Bluetooth LE Beacons.  They're not cheap - $99.  Download the [Esimote App](https://play.google.com/store/apps/details?id=com.estimote.apps.main&hl=en) from the Google Play Store.  Launch the app and select the 'Beacons' item from the [opening screen](https://drive.google.com/file/d/0BxujY_Gv8MOgb0kxMlFWdHN6RU0/view?usp=sharing).
 2. You should [see your beacon in range](https://drive.google.com/file/d/0BxujY_Gv8MOgVzc4a1dac3diZzg/view?usp=sharing).  It will be the little 'estimote' shaped icon (duh).  Click on the beacon to edit.
 3. Once in the [beacon edit screen](https://drive.google.com/file/d/0BxujY_Gv8MOgOHotMTU0NVB4U0E/view?usp=sharing), wait for the text below the beacon near the top to say 'Connected'.  Then edit the 'UUID' value to '**b9407f30f5f8466e211225556b57fe6d**'.
-4. By assigning the UUID value to this beacon, you've created a specific 'region' (by default, all Estimote beacons have the same UUID).  Whenver the app detects this region, it will begin to look for a button.
+4. By assigning the UUID value to this beacon, you've created a specific 'eddystoneBeacon' (by default, all Estimote beacons have the same UUID).  Whenver the app detects this eddystoneBeacon, it will begin to look for a button.
 
 ### Build the Classic Robo Button
 

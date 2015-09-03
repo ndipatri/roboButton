@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     @Inject
     BusProvider bus;
 
-    // region localVariables
+    // eddystoneBeacon localVariables
     @Inject protected BluetoothProvider bluetoothProvider;
 
     private static final int REQUEST_ENABLE_BT = -101;
@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // region OTTO Subscriptions
+    // eddystoneBeacon OTTO Subscriptions
 
     private ButtonFragment lookupButtonFragment(String buttonId) {
         return (ButtonFragment) getFragmentManager().findFragmentByTag(getButtonFragmentTag(buttonId));

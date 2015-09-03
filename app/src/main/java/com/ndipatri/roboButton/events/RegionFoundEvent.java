@@ -1,22 +1,20 @@
 package com.ndipatri.roboButton.events;
 
-import android.bluetooth.BluetoothDevice;
-
-import com.ndipatri.roboButton.models.Region;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 
 /**
  * Created by ndipatri on 1/1/14.
  */
 public class RegionFoundEvent {
 
-    public Region region;
+    public EddystoneBeacon eddystoneBeacon;
 
-    public RegionFoundEvent(final Region region) {
-        this.region = region;
+    public RegionFoundEvent(final EddystoneBeacon eddystoneBeacon) {
+        this.eddystoneBeacon = eddystoneBeacon;
     }
 
-    public Region getRegion() {
-        return region;
+    public EddystoneBeacon getEddystoneBeacon() {
+        return eddystoneBeacon;
     }
 
     // The particular associated device for this RegionFoundEvent isn't important for
@@ -28,13 +26,13 @@ public class RegionFoundEvent {
 
         RegionFoundEvent that = (RegionFoundEvent) o;
 
-        if (region != null ? !region.equals(that.region) : that.region != null) return false;
+        if (eddystoneBeacon != null ? !eddystoneBeacon.equals(that.eddystoneBeacon) : that.eddystoneBeacon != null) return false;
 
         return true;
     }
 
     @Override
     public int hashCode() {
-        return region != null ? region.hashCode() : 0;
+        return eddystoneBeacon != null ? eddystoneBeacon.hashCode() : 0;
     }
 }

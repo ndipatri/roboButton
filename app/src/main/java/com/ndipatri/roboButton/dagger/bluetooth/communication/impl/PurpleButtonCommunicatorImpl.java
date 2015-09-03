@@ -44,7 +44,7 @@ public class PurpleButtonCommunicatorImpl extends ButtonCommunicator {
     @Named(RBModule.PURPLE_BUTTON)
     protected ButtonDiscoveryProvider purpleButtonDiscoveryProvider;
 
-    // region localArgs
+    // eddystoneBeacon localArgs
     private BluetoothSocket socket = null;
 
     protected static final int QUERY_STATE_MESSAGE = 0;

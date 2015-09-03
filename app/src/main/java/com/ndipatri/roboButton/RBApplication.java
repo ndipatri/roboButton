@@ -25,7 +25,7 @@ public class RBApplication extends Application {
 
     private ActivityWatcher activityWatcher;
 
-    // region localVars
+    // eddystoneBeacon localVars
     private boolean inBackground = true;
 
     private ObjectGraph graph;

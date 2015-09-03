@@ -7,7 +7,7 @@
 
     <integer name="light_blue_button_discovery_period_millis">20000</integer>
 
-    <!-- region parameters -->
+    <!-- eddystoneBeacon parameters -->
     <integer name="beacon_scan_interval_millis">5000</integer>
     <integer name="beacon_scan_duty_cyce_percent">95</integer>
     <integer name="beacon_lost_scan_intervals">1</integer>

@@ -9,7 +9,6 @@ import android.content.Intent;
 import com.j256.ormlite.android.apptools.OpenHelperManager;
 import com.j256.ormlite.table.TableUtils;
 import com.ndipatri.roboButton.database.OrmLiteDatabaseHelper;
-import com.ndipatri.roboButton.models.Region;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.services.MonitoringService;
 

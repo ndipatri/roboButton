@@ -1,20 +1,20 @@
 package com.ndipatri.roboButton.events;
 
-import com.ndipatri.roboButton.models.Region;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 
 /**
  * Created by ndipatri on 1/1/14.
  */
 public class RegionLostEvent {
 
-    public Region region;
+    public EddystoneBeacon eddystoneBeacon;
 
-    public RegionLostEvent(final Region region) {
-        this.region = region;
+    public RegionLostEvent(final EddystoneBeacon eddystoneBeacon) {
+        this.eddystoneBeacon = eddystoneBeacon;
     }
 
-    public Region getRegion() {
-        return region;
+    public EddystoneBeacon getEddystoneBeacon() {
+        return eddystoneBeacon;
     }
 
     @Override
@@ -24,13 +24,13 @@ public class RegionLostEvent {
 
         RegionLostEvent that = (RegionLostEvent) o;
 
-        if (region != null ? !region.equals(that.region) : that.region != null) return false;
+        if (eddystoneBeacon != null ? !eddystoneBeacon.equals(that.eddystoneBeacon) : that.eddystoneBeacon != null) return false;
 
         return true;
     }
 
     @Override
     public int hashCode() {
-        return region != null ? region.hashCode() : 0;
+        return eddystoneBeacon != null ? eddystoneBeacon.hashCode() : 0;
     }
 }
