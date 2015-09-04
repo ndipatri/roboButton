@@ -31,9 +31,16 @@ public class EddystoneBeacon implements Comparable {
         return "EddystoneBeacon('" + hardwareAddress + ":" + namespace + ":" + instance + "')";
     }
 
-
     @Override
     public int compareTo(Object another) {
+
+        EddystoneBeacon otherBeacon = (EddystoneBeacon)another;
+
+        if (this.rssi.isPresent() && otherBeacon.rssi.isPresent())  {
+            // The higher the RSSI, the lower in the list it should appear
+            return (this.rssi.get() > otherBeacon.rssi.get() ? -1 : 1);
+        }
+
         return 0;
     }
 
