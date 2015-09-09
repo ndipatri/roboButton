@@ -1,30 +1,49 @@
 package com.ndipatri.roboButton.models;
 
 
-import com.google.android.apps.common.testing.deps.guava.base.Optional;
+import android.support.annotation.NonNull;
 
-/**
- * Created by ndipatri on 5/28/14.
- */
+import com.j256.ormlite.field.DatabaseField;
+import com.j256.ormlite.table.DatabaseTable;
+
+@DatabaseTable(tableName = "beacons")
 public class EddystoneBeacon implements Comparable {
 
+    public static final String HARDWARE_ADDRESS_COLUMN_NAME = "hardware_address";
+    @DatabaseField(id = true, columnName = HARDWARE_ADDRESS_COLUMN_NAME)
     private String hardwareAddress;
-    private String namespace;
-    private String instance;
-    private String name;
-    private Optional<Short> batteryVoltage = Optional.absent();
-    private Optional<Float> temperature = Optional.absent();
-    private Optional<Integer> rssi = Optional.absent();
-    private Optional<Integer> txPower = Optional.absent();
 
+    public static final String NAMESPACE_COLUMN_NAME = "namespace";
+    @DatabaseField(columnName = NAMESPACE_COLUMN_NAME)
+    private String namespace;
+
+    public static final String INSTANCE_COLUMN_NAME = "instance";
+    @DatabaseField(columnName = INSTANCE_COLUMN_NAME)
+    private String instance;
+
+    public static final String VOLTAGE_COLUMN_NAME = "voltage";
+    @DatabaseField(columnName = VOLTAGE_COLUMN_NAME)
+    private Short batteryVoltage = null;
+
+    public static final String TEMP_COLUMN_NAME = "temperature";
+    @DatabaseField(columnName = TEMP_COLUMN_NAME)
+    private Float temperature = null;
+
+    public static final String RSSI_COLUMN_NAME = "rssi";
+    @DatabaseField(columnName = RSSI_COLUMN_NAME)
+    private Integer rssi = null;
+
+    public static final String TX_POWER_COLUMN_NAME = "tx_power";
+    @DatabaseField(columnName = TX_POWER_COLUMN_NAME)
+    private Integer txPower = null;
+
+    @SuppressWarnings("unused")
     public EddystoneBeacon() {}
 
     public EddystoneBeacon(final String hardwareAddress, final String namespace, final String instance) {
         this.hardwareAddress = hardwareAddress;
         this.namespace = namespace;
         this.instance = instance;
-
-        this.name = generateRegionName(hardwareAddress, namespace, instance);
     }
 
     protected String generateRegionName(final String hardwareAddress, final String namespace, final String instance) {
@@ -32,13 +51,13 @@ public class EddystoneBeacon implements Comparable {
     }
 
     @Override
-    public int compareTo(Object another) {
+    public int compareTo(@NonNull Object another) {
 
         EddystoneBeacon otherBeacon = (EddystoneBeacon)another;
 
-        if (this.rssi.isPresent() && otherBeacon.rssi.isPresent())  {
+        if (this.rssi != null && otherBeacon.rssi != null)  {
             // The higher the RSSI, the lower in the list it should appear
-            return (this.rssi.get() > otherBeacon.rssi.get() ? -1 : 1);
+            return (this.rssi > otherBeacon.rssi ? -1 : 1);
         }
 
         return 0;
@@ -48,16 +67,8 @@ public class EddystoneBeacon implements Comparable {
         return hardwareAddress;
     }
 
-    public void setHardwareAddress(String hardwareAddress) {
-        this.hardwareAddress = hardwareAddress;
-    }
-
     public String getNamespace() {
         return namespace;
-    }
-
-    public void setNamespace(String namespace) {
-        this.namespace = namespace;
     }
 
     public String getInstance() {
@@ -69,43 +80,39 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public String getName() {
-        return name;
+        return generateRegionName(hardwareAddress, namespace, instance);
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public Optional<Short> getBatteryVoltage() {
+    public Short getBatteryVoltage() {
         return batteryVoltage;
     }
 
     public void setBatteryVoltage(short batteryVoltage) {
-        this.batteryVoltage = Optional.of(batteryVoltage);
+        this.batteryVoltage = batteryVoltage;
     }
 
-    public Optional<Float> getTemperature() {
+    public Float getTemperature() {
         return temperature;
     }
 
     public void setTemperature(float temperature) {
-        this.temperature = Optional.of(temperature);
+        this.temperature = temperature;
     }
 
-    public Optional<Integer> getRssi() {
+    public Integer getRssi() {
         return rssi;
     }
 
     public void setRssi(int rssi) {
-        this.rssi = Optional.of(rssi);
+        this.rssi = rssi;
     }
 
-    public Optional<Integer> getTxPower() {
+    public Integer getTxPower() {
         return txPower;
     }
 
     public void setTxPower(int txPower) {
-        this.txPower = Optional.of(txPower);
+        this.txPower = txPower;
     }
 
     @Override
@@ -130,7 +137,7 @@ public class EddystoneBeacon implements Comparable {
                 "hardwareAddress='" + hardwareAddress + '\'' +
                 ", namespace='" + namespace + '\'' +
                 ", instance='" + instance + '\'' +
-                ", name='" + name + '\'' +
+                ", name='" + getName() + '\'' +
                 ", batteryVoltage=" + batteryVoltage +
                 ", temperature=" + temperature +
                 ", rssi=" + rssi +

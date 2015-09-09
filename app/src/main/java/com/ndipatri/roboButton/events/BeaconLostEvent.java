@@ -5,11 +5,11 @@ import com.ndipatri.roboButton.models.EddystoneBeacon;
 /**
  * Created by ndipatri on 1/1/14.
  */
-public class RegionLostEvent {
+public class BeaconLostEvent {
 
     public EddystoneBeacon eddystoneBeacon;
 
-    public RegionLostEvent(final EddystoneBeacon eddystoneBeacon) {
+    public BeaconLostEvent(final EddystoneBeacon eddystoneBeacon) {
         this.eddystoneBeacon = eddystoneBeacon;
     }
 
@@ -22,7 +22,7 @@ public class RegionLostEvent {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
 
-        RegionLostEvent that = (RegionLostEvent) o;
+        BeaconLostEvent that = (BeaconLostEvent) o;
 
         if (eddystoneBeacon != null ? !eddystoneBeacon.equals(that.eddystoneBeacon) : that.eddystoneBeacon != null) return false;
 

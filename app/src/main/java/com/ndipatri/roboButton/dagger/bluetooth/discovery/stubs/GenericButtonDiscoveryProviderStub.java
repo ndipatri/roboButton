@@ -66,23 +66,6 @@ public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider 
     public synchronized void _stopButtonDiscovery() {}
 
     protected void startButtonCommunicator(BluetoothDevice discoveredDevice) {
-        new GenericButtonCommunicatorStub(context, discoveredDevice, getButtonId());
-    }
-
-    private String[] octets = new String[] {"aa", "bb", "cc"};
-    private String getButtonId() {
-
-        StringBuilder buttonIdBuf = new StringBuilder(buttonLabelPrefix).append(":");
-
-        for (int i=0; i < octets.length; i++) {
-            int index = (int)(Math.random()*octets.length);
-
-            buttonIdBuf.append(octets[index]);
-
-            if (i < octets.length-1) {
-                buttonIdBuf.append(":");
-            }
-        }
-        return buttonIdBuf.toString();
+        new GenericButtonCommunicatorStub(context, discoveredDevice, buttonLabelPrefix + (int)(Math.random()*64));
     }
 }

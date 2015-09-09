@@ -8,18 +8,20 @@ import com.ndipatri.roboButton.activities.MainActivityInstrumentation;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.PurpleButtonCommunicatorImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.stubs.GenericButtonCommunicatorStub;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryManager;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericBeaconDiscoveryProviderStub;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericRegionDiscoveryProviderImpl;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.LightBlueButtonDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.PurpleButtonDiscoveryProviderImpl;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericRegionDiscoveryProviderStub;
 import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.roboButton.fragments.ButtonFragment;
 import com.ndipatri.roboButton.services.MonitoringService;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
-import com.ndipatri.roboButton.utils.RegionListAdapter;
+import com.ndipatri.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
 
 import javax.inject.Singleton;
@@ -30,8 +32,8 @@ import dagger.Component;
 @Component(modules = {RBModule.class})
 public interface ObjectGraph {
 
-    void inject(GenericRegionDiscoveryProviderImpl thingy);
-    void inject(GenericRegionDiscoveryProviderStub thingy);
+    void inject(GenericBeaconDiscoveryProviderImpl thingy);
+    void inject(GenericBeaconDiscoveryProviderStub thingy);
 
     void inject(PurpleButtonCommunicatorImpl thingy);
 
@@ -41,7 +43,7 @@ public interface ObjectGraph {
 
     void inject(ButtonDetailsDialogFragment thingy);
 
-    void inject(RegionListAdapter thingy);
+    void inject(BeaconListAdapter thingy);
 
     void inject(MonitoringService thingy);
 
@@ -52,12 +54,15 @@ public interface ObjectGraph {
     void inject(BluetoothProviderImpl thingy);
 
     void inject(ButtonDao thingy);
+    void inject(BeaconDao thingy);
 
     void inject(PurpleButtonDiscoveryProviderImpl thingy);
 
     void inject(MainActivityInstrumentation thingy);
 
     void inject(ButtonDiscoveryProvider thingy);
+
+    void inject(BeaconDiscoveryProvider thingy);
 
     void inject(LightBlueButtonDiscoveryProviderImpl thingy);
 

@@ -12,17 +12,12 @@ import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.os.Handler;
 import android.os.ParcelUuid;
-import android.os.RemoteException;
 import android.util.Log;
 
 import com.ndipatri.roboButton.R;
-import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
-import com.ndipatri.roboButton.events.RegionFoundEvent;
-import com.ndipatri.roboButton.events.RegionLostEvent;
-import com.ndipatri.roboButton.events.RegionTelemetryEvent;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
-import com.ndipatri.roboButton.utils.BusProvider;
+import com.ndipatri.roboButton.utils.ByteUtils;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -31,10 +26,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-import javax.inject.Inject;
-
 /**
- * When 'startRegionDiscovery()' is called, this class will perform a scan for a defined period of time looking for Regions.
+ * When 'startBeaconDiscovery()' is called, this class will perform a scan for a defined period of time looking for Regions.
  * A EddystoneBeacon is considered 'Found' only if its RSSI is above a threshold.  If a previously found EddystoneBeacon's RSSI goes below that
  * threshold, it will be declared lost even though it is still reported back in scan results.
  * 
@@ -50,11 +43,9 @@ import javax.inject.Inject;
  * various Regions can require a different 'offset' from the beginning to find the UUID.  THis offset must also be passed
  * in when constructing this provider.
  */
-public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvider {
+public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
-    private static final String TAG = GenericRegionDiscoveryProviderImpl.class.getCanonicalName();
-
-    final static char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
+    private static final String TAG = GenericBeaconDiscoveryProviderImpl.class.getCanonicalName();
 
     // The Eddystone Service UUID, 0xFEAA.
     private static final ParcelUuid EDDYSTONE_SERVICE_UUID =
@@ -74,12 +65,6 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
     // This is how many consecutive 'INFERIOR' RSSI measurements we need before declaring the eddystoneBeacon lost.
     private int beaconInferiorRSSICountThreshold;
-    
-    private boolean scanning = false;
-    
-    private boolean inBackground = false;
-    
-    private Context context;
 
     private ScanCallback scanRunnable = getScanRunnable();
 
@@ -88,11 +73,6 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
     private BluetoothLeScanner scanner;
 
     private final ScanSettings scanSettings;
-
-    private HashMap<String, EddystoneBeacon> foundRegionCache = new HashMap<>();
-
-    @Inject
-    BusProvider bus;
 
     /**
      * Key: Found EddystoneBeacon
@@ -104,11 +84,8 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
      */
     Map<EddystoneBeacon, MutableInteger> regionToLostMetricMap = new HashMap<>();
 
-    public GenericRegionDiscoveryProviderImpl(final Context context) {
-        
-        this.context = context;
-
-        RBApplication.getInstance().getGraph().inject(this);
+    public GenericBeaconDiscoveryProviderImpl(final Context context) {
+        super(context);
 
         BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         if (mBluetoothManager != null) {
@@ -132,24 +109,10 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
         scanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build();
     }
 
-    // This is a non-blocking call.
     @Override
-    public void startRegionDiscovery(final boolean inBackground) {
-        this.inBackground = inBackground;
+    protected void onStartBeaconDiscovery() {
 
-        foundRegionCache.clear();
-        startRegionDiscovery();
-    }
-
-    protected void startRegionDiscovery() {
-        
-        Log.d(TAG, "Starting eddystoneBeacon discovery process...");
-        
-        if (scanning) {
-            // make this request idempotent
-            return;
-        }
-        scanning = true;
+        Log.d(TAG, "Starting EddystoneBeacon discovery process...");
 
         //Check to see if the device supports Bluetooth and that it's turned on
         if (mBluetoothAdapter != null && mBluetoothAdapter.isEnabled()) {
@@ -160,17 +123,15 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
             // We should not let scan run indefinitely as it consumes POWER!
             new Handler().postDelayed(scanTimeoutRunnable, beaconScanIntervalMillis);
         } else {
-            scanning = false;
+            stopBeaconDiscovery();
         }
     }
 
     @Override
-    public void stopRegionDiscovery() throws RemoteException {
-        Log.d(TAG, "Stopping eddystoneBeacon discovery ...");
-        
-        scanning = false;
-        foundRegionCache.clear();
+    protected void onStopBeaconDiscovery() {
 
+        Log.d(TAG, "Stopping EddystoneBeacon discovery ...");
+        
         //Check to see if the device supports Bluetooth and that it's turned on
         if (scanner != null) {
             scanner.stopScan(scanRunnable);
@@ -183,11 +144,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
             if (scanning) {
 
-                try {
-                    stopRegionDiscovery();
-                } catch (RemoteException e) {
-                    Log.e(TAG, "Exception while stopping discovery.", e);
-                }
+                stopBeaconDiscovery();
 
                 // All nearby Regions that still exist at the end of a scan get a 'LostMetric' value of '1'.  Presumably,
                 // if the EddystoneBeacon is still present, it will get reset to '0' at the next scan.  If not, it will be
@@ -199,7 +156,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     MutableInteger lostMetric = regionToLostMetricMap.get(lostEddystoneBeacon);
 
                     if (lostMetric.value >= beaconLostScanIntervals) {
-                        processRegionLost(lostEddystoneBeacon);
+                        processBeaconLost(lostEddystoneBeacon);
                         lostRegionIterator.remove();
                     } else {
                         lostMetric.value += 1;
@@ -209,7 +166,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                 new Handler().postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        startRegionDiscovery();
+                        startBeaconDiscovery(inBackground);
                     }
                 }, getBeaconScanRestPeriod());
             }
@@ -241,10 +198,10 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
                         // The namespace and instance bytes should not be all zeroes.
                         byte[] namespaceBytes = Arrays.copyOfRange(serviceData, 2, 12);
-                        String namespaceHexString = convertBytesToHex(namespaceBytes);
+                        String namespaceHexString = ByteUtils.convertBytesToHex(namespaceBytes);
 
                         byte[] instanceBytes = Arrays.copyOfRange(serviceData, 12, 18);
-                        String instanceHexString = convertBytesToHex(instanceBytes);
+                        String instanceHexString = ByteUtils.convertBytesToHex(instanceBytes);
 
                         EddystoneBeacon discoveredEddystoneBeacon = new EddystoneBeacon(device.getAddress(), namespaceHexString, instanceHexString);
 
@@ -257,7 +214,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
                     case EddystoneConstants.TLM_FRAME_TYPE:
 
-                        EddystoneBeacon eddystoneBeacon = foundRegionCache.get(device.getAddress());
+                        EddystoneBeacon eddystoneBeacon = beaconDao.getBeacon(device.getAddress());
                         if (eddystoneBeacon != null) {
                             processTelemetryPacket(eddystoneBeacon, serviceData);
                         }
@@ -293,7 +250,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
             private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, EddystoneBeacon discoveredEddystoneBeacon) {
                 if (receivedSignalStrength > beaconDetectionThresholdDbms) {
                     Log.d(TAG, "EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "' (" + discoveredEddystoneBeacon + "'!");
-                    processRegionFound(discoveredEddystoneBeacon);
+                    processBeaconFound(discoveredEddystoneBeacon);
 
                     successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                     regionToLostMetricMap.put(discoveredEddystoneBeacon, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
@@ -311,7 +268,7 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     // spurious.
                     if (inferiorRSSIInteger.value >= beaconInferiorRSSICountThreshold) {
                         successiveInferiorRSSICountMap.remove(device);
-                        processRegionLost(discoveredEddystoneBeacon);
+                        processBeaconLost(discoveredEddystoneBeacon);
                         regionToLostMetricMap.remove(discoveredEddystoneBeacon);
                     }
                 }
@@ -342,22 +299,11 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
                     eddystoneBeacon.setTemperature(temperature);
                 }
 
-                postRegionTelemetryEvent(eddystoneBeacon);
+                processBeaconFound(eddystoneBeacon);
             }
         };
     }
 
-    private static String convertBytesToHex(byte[] bytes) {
-        char[] hex = new char[bytes.length * 2];
-        for (int i = 0; i < bytes.length; i++) {
-            int v = bytes[i] & 0xFF;
-            hex[i * 2] = HEX_ARRAY[v >>> 4];
-            hex[i * 2 + 1] = HEX_ARRAY[v & 0x0F];
-        }
-
-        return new String(hex);
-    }
-    
     private class MutableInteger {
         Integer value;
         
@@ -369,47 +315,6 @@ public class GenericRegionDiscoveryProviderImpl implements RegionDiscoveryProvid
 
     protected int getBeaconScanRestPeriod() {
         return inBackground ? beaconScanIntervalMillis*(1-beaconScanDutyCycePercent/100)  : 0;
-    }
-
-
-    protected void processRegionFound(final EddystoneBeacon eddystoneBeacon) {
-        foundRegionCache.put(eddystoneBeacon.getHardwareAddress(), eddystoneBeacon);
-        postRegionFoundEvent(eddystoneBeacon);
-    }
-    
-    protected void postRegionFoundEvent(final EddystoneBeacon eddystoneBeacon) {
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                Log.d(TAG, "EddystoneBeacon Found");
-                bus.post(new RegionFoundEvent(eddystoneBeacon));
-            }
-        });
-    }
-
-    protected void postRegionTelemetryEvent(final EddystoneBeacon eddystoneBeacon) {
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                Log.d(TAG, "EddystoneBeacon Telemetry Found");
-                bus.post(new RegionTelemetryEvent(eddystoneBeacon));
-            }
-        });
-    }
-
-    protected void processRegionLost(final EddystoneBeacon eddystoneBeacon) {
-        foundRegionCache.remove(eddystoneBeacon.getHardwareAddress());
-        postRegionLostEvent(eddystoneBeacon);
-    }
-
-    protected void postRegionLostEvent(final EddystoneBeacon eddystoneBeacon) {
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                Log.d(TAG, "EddystoneBeacon Lost");
-                bus.post(new RegionLostEvent(eddystoneBeacon));
-            }
-        });
     }
 
     private static class EddystoneConstants {

@@ -10,7 +10,7 @@ import android.widget.AdapterView;
 import android.widget.ListView;
 
 import com.ndipatri.roboButton.R;
-import com.ndipatri.roboButton.utils.RegionListAdapter;
+import com.ndipatri.roboButton.utils.BeaconListAdapter;
 
 /**
  * Displays list of found beacons sorted by RSSI.
@@ -18,7 +18,7 @@ import com.ndipatri.roboButton.utils.RegionListAdapter;
  */
 public class ViewNearbyBeaconsActivity extends Activity {
 
-    private RegionListAdapter regionListAdapter;
+    private BeaconListAdapter beaconListAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,9 +31,9 @@ public class ViewNearbyBeaconsActivity extends Activity {
         }
 
         // Configure device list.
-        regionListAdapter = new RegionListAdapter(this);
+        beaconListAdapter = new BeaconListAdapter(this);
         ListView list = (ListView) findViewById(R.id.device_list);
-        list.setAdapter(regionListAdapter);
+        list.setAdapter(beaconListAdapter);
         list.setOnItemClickListener(createOnItemClickListener());
     }
 
@@ -58,14 +58,14 @@ public class ViewNearbyBeaconsActivity extends Activity {
     protected void onResume() {
         super.onResume();
 
-        regionListAdapter.start();
+        beaconListAdapter.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
 
-        regionListAdapter.stop();
+        beaconListAdapter.stop();
     }
 
     private AdapterView.OnItemClickListener createOnItemClickListener() {

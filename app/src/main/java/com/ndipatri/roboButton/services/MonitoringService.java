@@ -9,13 +9,15 @@ import android.util.Log;
 
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryManager;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.events.MonitoringServiceDestroyedEvent;
-import com.ndipatri.roboButton.events.RegionFoundEvent;
-import com.ndipatri.roboButton.events.RegionLostEvent;
+import com.ndipatri.roboButton.events.BeaconFoundEvent;
+import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.roboButton.models.Button;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 import com.squareup.otto.Subscribe;
@@ -56,10 +58,13 @@ public class MonitoringService extends Service {
     ButtonDao buttonDao;
 
     @Inject
+    BeaconDao beaconDao;
+
+    @Inject
     NotificationHelper notificationHelper;
 
     @Inject
-    protected RegionDiscoveryProvider regionDiscoveryProvider;
+    protected BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     @Inject
     protected ButtonDiscoveryManager buttonDiscoveryManager;
@@ -123,38 +128,41 @@ public class MonitoringService extends Service {
 
         Log.d(TAG, "onStartCommand() (runInBackground='" + runInBackground + "').");
 
-        regionDiscoveryProvider.startRegionDiscovery(runInBackground);
+        beaconDiscoveryProvider.startBeaconDiscovery(runInBackground);
 
         return START_STICKY;
     }
 
 
     @Subscribe
-    public void onRegionFound(RegionFoundEvent regionFoundEvent) {
+    public void onRegionFound(BeaconFoundEvent beaconFoundEvent) {
 
-        Log.d(TAG, "RegionFound: ('" + regionFoundEvent.getEddystoneBeacon().toString() + "'.)");
+        Log.d(TAG, "RegionFound: ('" + beaconFoundEvent.getEddystoneBeacon().toString() + "'.)");
 
-        if (notCommunicatingWithButtons()) {
-            Log.d(TAG, ".. currently not talking to a button, so let's look for one!");
-            //stopRegionDiscovery();
-            startButtonDiscovery();
+        // Make sure at last one beacon is present ...
+        List<EddystoneBeacon> beacons = beaconDao.getBeacons();
+        if (beacons != null && !beacons.isEmpty()) {
+            if (notCommunicatingWithButtons()) {
+                Log.d(TAG, ".. currently not talking to a button, so let's look for one!");
+                startButtonDiscovery();
+            }
         }
     }
 
     @Subscribe
-    public void onRegionLost(RegionLostEvent regionLostEvent) {
+    public void onRegionLost(BeaconLostEvent beaconLostEvent) {
 
-        Log.d(TAG, "RegionLost: ('" + regionLostEvent.getEddystoneBeacon().toString() + "'.)");
+        Log.d(TAG, "RegionLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
 
-        stopButtonDiscovery();
+        // See if all beacons have been lost...
+        List<EddystoneBeacon> beacons = beaconDao.getBeacons();
+        if (beacons == null || beacons.isEmpty()) {
+            stopButtonDiscovery();
+        }
     }
 
     protected void stopRegionDiscovery() {
-        try {
-            regionDiscoveryProvider.stopRegionDiscovery();
-        } catch (RemoteException e) {
-            Log.e(TAG, "Failed to stop GELO discovery.");
-        }
+        beaconDiscoveryProvider.stopBeaconDiscovery();
     }
 
     protected void startButtonDiscovery() {

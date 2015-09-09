@@ -23,40 +23,28 @@ import java.util.List;
 
 import javax.inject.Inject;
 
-/**
- * Created by ndipatri on 5/29/14.
- */
 public class ButtonDao {
 
     private static final String TAG = ButtonDao.class.getCanonicalName();
 
-    private Context context;
-
     @Inject BusProvider bus;
 
-    public ButtonDao(Context context) {
-        this.context = context;
+    private RuntimeExceptionDao<Button, Long> buttonDao;
+
+    public ButtonDao(final OrmLiteDatabaseHelper ormLiteDatabaseHelper) {
 
         RBApplication.getInstance().getGraph().inject(this);
+
+        buttonDao = ormLiteDatabaseHelper.getButtonDao();
 
         bus.register(this);
     }
 
     public void createOrUpdateButton(final Button dirtyButton) {
-
-        OrmLiteDatabaseHelper helper = OpenHelperManager.getHelper(context, OrmLiteDatabaseHelper.class);
-        RuntimeExceptionDao<Button, Long> buttonDao = helper.getButtonDao();
-
         buttonDao.createOrUpdate(dirtyButton);
-
-        OpenHelperManager.releaseHelper();
     }
 
     public void clearStateOfAllButtons() {
-
-        OrmLiteDatabaseHelper helper = OpenHelperManager.getHelper(context, OrmLiteDatabaseHelper.class);
-        RuntimeExceptionDao<Button, Long> buttonDao = helper.getButtonDao();
-
         UpdateBuilder<Button, Long> updateBuilder = buttonDao.updateBuilder();
         try {
             updateBuilder.updateColumnValue(Button.STATE_COLUMN_NAME, ButtonState.OFFLINE);
@@ -65,7 +53,6 @@ public class ButtonDao {
         } catch (SQLException s) {
             Log.e(TAG, "Exception while clearing state of all buttons.");
         }
-        OpenHelperManager.releaseHelper();
     }
 
     public List<Button> getCommunicatingButtons() {
@@ -86,9 +73,6 @@ public class ButtonDao {
     private List<Button> getButtons(final List<String> buttonIdList, final boolean connectedOnly) {
 
         List<Button> buttons;
-
-        OrmLiteDatabaseHelper helper = OpenHelperManager.getHelper(context, OrmLiteDatabaseHelper.class);
-        RuntimeExceptionDao<Button, Long> buttonDao = helper.getButtonDao();
 
         QueryBuilder<Button, Long> queryBuilder = buttonDao.queryBuilder();
         try {
@@ -113,8 +97,6 @@ public class ButtonDao {
             Log.e(TAG, "Exception while retrieving button.", s);
             buttons = null;
         }
-        OpenHelperManager.releaseHelper();
-
         return buttons;
     }
 
@@ -122,11 +104,6 @@ public class ButtonDao {
         if (button == null) {
             return;
         }
-
-        OrmLiteDatabaseHelper helper = OpenHelperManager.getHelper(context, OrmLiteDatabaseHelper.class);
-        RuntimeExceptionDao<Button, Long> buttonDao = helper.getButtonDao();
-
         buttonDao.delete(button);
-        OpenHelperManager.releaseHelper();
     }
 }

@@ -10,6 +10,7 @@ import android.util.Log;
 
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.enums.ButtonState;
 import com.ndipatri.roboButton.events.ApplicationFocusChangeEvent;
@@ -18,13 +19,16 @@ import com.ndipatri.roboButton.events.ButtonLostEvent;
 import com.ndipatri.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.events.MonitoringServiceDestroyedEvent;
-import com.ndipatri.roboButton.events.RegionLostEvent;
+import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.roboButton.models.Button;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 import com.squareup.otto.Subscribe;
+
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -55,6 +59,9 @@ public abstract class ButtonCommunicator {
 
     @Inject
     ButtonDao buttonDao;
+
+    @Inject
+    BeaconDao beaconDao;
 
     @Inject
     NotificationHelper notificationHelper;
@@ -116,16 +123,19 @@ public abstract class ButtonCommunicator {
             setButtonPersistedState(ButtonState.OFFLINE);
             sendButtonStateNotificationIfChanged();
 
+            registerForScreenWakeBroadcast();
             startCommunicating();
         } else {
             bus.post(new BluetoothDisabledEvent());
             state = STATE.STOPPED;
         }
-
-        registerForScreenWakeBroadcast();
     }
 
     public void shutdown() {
+        if (state != STATE.RUNNING) {
+            return;
+        }
+
         if (isAutoModeEnabled() && getButton().isAutoModeEnabled()) {
             if (state == STATE.RUNNING) {
                 state = STATE.SHUTTING_DOWN;
@@ -141,6 +151,14 @@ public abstract class ButtonCommunicator {
 
     protected void stop() {
         Log.d(TAG, "stop()");
+
+        if (state == STATE.STOPPED) {
+            return;
+        }
+
+        if (state == STATE.RUNNING) {
+            unRegisterForScreenWakeBroadcast();
+        }
         state = STATE.STOPPED;
 
         postButtonLostEvent(buttonId);
@@ -148,8 +166,6 @@ public abstract class ButtonCommunicator {
         clearNotification();
 
         setLocalButtonState(ButtonState.OFFLINE);
-
-        unRegisterForScreenWakeBroadcast();
 
         new Handler(context.getMainLooper()).post(new Runnable() {
             @Override
@@ -219,9 +235,13 @@ public abstract class ButtonCommunicator {
     private class BusProxy {
 
         @Subscribe
-        public void onRegionLost(final RegionLostEvent event) {
-            shutdown();
-            clearNotification();
+        public void onRegionLost(final BeaconLostEvent event) {
+            // See if all beacons have been lost...
+            List<EddystoneBeacon> beacons = beaconDao.getBeacons();
+            if (beacons == null || beacons.isEmpty()) {
+                shutdown();
+                clearNotification();
+            }
         }
 
         @Subscribe

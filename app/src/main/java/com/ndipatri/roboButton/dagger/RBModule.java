@@ -2,19 +2,22 @@ package com.ndipatri.roboButton.dagger;
 
 import android.content.Context;
 
+import com.j256.ormlite.android.apptools.OpenHelperManager;
 import com.ndipatri.roboButton.BuildVariant;
 import com.ndipatri.roboButton.dagger.annotations.Named;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryManager;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericRegionDiscoveryProviderImpl;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.LightBlueButtonDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.PurpleButtonDiscoveryProviderImpl;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.RegionDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.BluetoothProviderStub;
+import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericBeaconDiscoveryProviderStub;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericButtonDiscoveryProviderStub;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericRegionDiscoveryProviderStub;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.roboButton.database.OrmLiteDatabaseHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 
@@ -54,11 +57,27 @@ public class RBModule {
 
     @Provides
     @Singleton
-    ButtonDao provideButtonProvider() {
+    public OrmLiteDatabaseHelper getOrmLiteHelper() {
+        return OpenHelperManager.getHelper(context, OrmLiteDatabaseHelper.class);
+    }
+
+    @Provides
+    @Singleton
+    ButtonDao provideButtonDao(OrmLiteDatabaseHelper ormLiteHelper) {
         if (BuildVariant.useMocks) {
             return mock(ButtonDao.class);
         } else {
-            return new ButtonDao(context);
+            return new ButtonDao(ormLiteHelper);
+        }
+    }
+
+    @Provides
+    @Singleton
+    BeaconDao provideBeaconDao(OrmLiteDatabaseHelper ormLiteHelper) {
+        if (BuildVariant.useMocks) {
+            return mock(BeaconDao.class);
+        } else {
+            return new BeaconDao(ormLiteHelper);
         }
     }
 
@@ -77,15 +96,15 @@ public class RBModule {
 
     @Provides
     @Singleton
-    RegionDiscoveryProvider provideRegionDiscoveryProvider() {
+    BeaconDiscoveryProvider provideRegionDiscoveryProvider() {
 
         if (BuildVariant.useMocks) {
-            return mock(RegionDiscoveryProvider.class);
+            return mock(BeaconDiscoveryProvider.class);
         } else
         if (BuildVariant.useStubs) {
-            return new GenericRegionDiscoveryProviderStub(context);
+            return new GenericBeaconDiscoveryProviderStub(context);
         } else {
-            return new GenericRegionDiscoveryProviderImpl(context);
+            return new GenericBeaconDiscoveryProviderImpl(context);
         }
     }
 
