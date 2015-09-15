@@ -14,12 +14,16 @@ import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
 import com.squareup.otto.Subscribe;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.inject.Inject;
+
+import rx.subscriptions.CompositeSubscription;
 
 /**
  * This class assumes that RegionDiscovery is already underway.
@@ -34,22 +38,29 @@ public class BeaconListAdapter extends BaseAdapter {
     @Inject
     BeaconDao beaconDao;
 
+    private CompositeSubscription subscriptions = new CompositeSubscription();
+    private ProximityBeaconProvider proximityBeaconProvider;
+
     private List<EddystoneBeacon> eddystoneBeaconList = new ArrayList<>();
     private LayoutInflater inflater;
 
-    public BeaconListAdapter(final Context context) {
+    public BeaconListAdapter(final Context context, String googleAccountName) {
         this.inflater = LayoutInflater.from(context);
 
         ((RBApplication)context.getApplicationContext()).getGraph().inject(this);
+
+        proximityBeaconProvider = new ProximityBeaconProviderImpl(context, googleAccountName);
 
         updateBeaconList();
     }
 
     public void start() {
+        subscriptions = RxUtils.getNewCompositeSubIfUnsubscribed(subscriptions);
         busProvider.register(this);
     }
 
     public void stop() {
+        RxUtils.unsubscribeIfNotNull(subscriptions);
         busProvider.unregister(this);
     }
 
@@ -100,6 +111,14 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
 
+        holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                TODO - Regiser Beacon using proximityBeaconProvider.. will need
+                        process OkHttp response.
+            }
+        });
+
         if (localEddystoneBeacon.getRssi() != null) {
             holder.rssiTextView.setText("RSSI: " + localEddystoneBeacon.getRssi());
         }
@@ -145,6 +164,7 @@ public class BeaconListAdapter extends BaseAdapter {
         final TextView voltageTextView;
         final ViewGroup detailViewGroup;
         final View infoImageView;
+        final View beaconIconImageView;
 
         ViewHolder(View view) {
             nameTextView = (TextView) view.findViewWithTag("name");
@@ -155,6 +175,7 @@ public class BeaconListAdapter extends BaseAdapter {
             voltageTextView = (TextView) view.findViewWithTag("voltage");
             detailViewGroup = (ViewGroup) view.findViewWithTag("detailViewGroup");
             infoImageView = (View) view.findViewWithTag("infoImageView");
+            beaconIconImageView = (View) view.findViewWithTag("beaconIconImageView");
         }
     }
 }

@@ -71,6 +71,10 @@ dependencies {
     compile 'org.mockito:mockito-core:1.10.19'
     compile 'com.jakewharton:butterknife:1.4.0'
 
+    compile 'com.google.android.gms:play-services:7.5.0'
+
+    compile 'com.squareup.okhttp:okhttp:2.4.0'
+
     // Dagger dependencies
     compile 'com.google.dagger:dagger:2.0'
     apt 'com.google.dagger:dagger-compiler:2.0'
