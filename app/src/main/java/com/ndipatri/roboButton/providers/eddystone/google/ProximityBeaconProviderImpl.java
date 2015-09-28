@@ -22,15 +22,29 @@ import android.content.Context;
 import android.os.AsyncTask;
 import android.util.Log;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.util.SecurityUtils;
+import com.google.common.io.Files;
+import com.ndipatri.roboButton.R;
 import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.MediaType;
 import com.squareup.okhttp.OkHttpClient;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.RequestBody;
+import com.squareup.okhttp.internal.http.HttpTransport;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.charset.Charset;
+import java.security.GeneralSecurityException;
+import java.security.PrivateKey;
+import java.util.Collections;
 
 public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
   private static final String TAG = ProximityBeaconProviderImpl.class.getSimpleName();
@@ -147,10 +161,36 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     @Override
     protected Void doInBackground(Void... params) {
       try {
-        final String token = GoogleAuthUtil.getToken(ctx, account, SCOPE);
+
+        NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
+
+        // NJD TODO .. we can protect the private key with the password and query the user
+        // for this password once.. (stored in shared prefs after)..
+        PrivateKey serviceAccountPrivateKey =
+                SecurityUtils.loadPrivateKeyFromKeyStore(
+                        SecurityUtils.getPkcs12KeyStore(),
+                        ctx.getResources().openRawResource(R.raw.proximityExperimentation_cd1fd895665b),
+                        "notasecret",
+                        "privatekey",
+                        "notasecret");
+
+
+          // service account credential (uncomment setServiceAccountUser for domain-wide delegation)
+        GoogleCredential credential = new GoogleCredential.Builder().setTransport(httpTransport)
+                .setJsonFactory(JacksonFactory.getDefaultInstance())
+                .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
+                .setServiceAccountScopes(Collections.singleton("oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry"))
+                .setServiceAccountPrivateKey(serviceAccountPrivateKey)
+                .build();
+
+        credential.refreshToken();
+        final String token = credential.getAccessToken();
+
+        // NJD TODO - if non-authorized request, we need to append 'key=<API_KEY>' to urlPart below..
         Request.Builder requestBuilder = new Request.Builder()
             .header(AUTHORIZATION, BEARER + token)
             .url(ENDPOINT + urlPart);
+
         switch (method) {
           case PUT:
             requestBuilder.put(RequestBody.create(MEDIA_TYPE_JSON, json));
@@ -165,14 +205,10 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
         }
         Request request = requestBuilder.build();
         httpClient.newCall(request).enqueue(new HttpCallback(callback));
-      } catch (UserRecoverableAuthException e) {
+      } catch (GeneralSecurityException e) {
         // GooglePlayServices.apk is either old, disabled, or not present
         // so we need to show the user some UI in the activity to recover.
-        Log.e(TAG, "UserRecoverableAuthException", e);
-      } catch (GoogleAuthException e) {
-        // Some other type of unrecoverable exception has occurred.
-        // Report and log the error as appropriate for your app.
-        Log.e(TAG, "GoogleAuthException", e);
+        Log.e(TAG, "GeneralSecurityException", e);
       } catch (IOException e) {
         // The fetchToken() method handles Google-specific exceptions,
         // so this indicates something went wrong at a higher level.

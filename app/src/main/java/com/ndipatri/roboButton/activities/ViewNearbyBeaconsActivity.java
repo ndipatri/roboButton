@@ -31,7 +31,7 @@ public class ViewNearbyBeaconsActivity extends Activity {
         }
 
         // Configure device list.
-        beaconListAdapter = new BeaconListAdapter(this);
+        beaconListAdapter = new BeaconListAdapter(this, "ndipatri@gmail.com");
         ListView list = (ListView) findViewById(R.id.device_list);
         list.setAdapter(beaconListAdapter);
         list.setOnItemClickListener(createOnItemClickListener());

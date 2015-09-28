@@ -1,0 +1,96 @@
+-dontpreverify
+-dontobfuscate
+-dontoptimize
+-keepattributes *Annotation*
+
+-dontwarn org.apache.commons.**
+-dontwarn org.apache.**
+-dontwarn javax.annotation.**
+-dontwarn javax.inject.**
+-dontwarn android.support.v4.**
+-dontwarn com.octo.android.**
+-dontwarn butterknife.**
+-dontwarn com.google.**
+-dontwarn com.octo.**
+-dontwarn junit.framework.TestCase
+-dontwarn com.squareup.**
+-dontwarn android.net.**
+-dontwarn org.codehaus.**
+-dontwarn org.ietf.**
+-dontwarn java.nio.file.**
+-dontwarn sun.misc.**
+-dontwarn javax.xml.bind.DatatypeConverter
+-dontwarn org.w3c.dom.bootstrap.DOMImplementationRegistry
+-dontwarn org.easymock.**
+-dontwarn org.mockito.**
+-dontwarn sun.reflect.**
+-dontwarn android.test.**
+-dontwarn com.android.support.**
+-dontwarn org.mockito.**
+-dontwarn org.hamcrest.**
+-dontwarn com.android.support.test.**
+-dontwarn org.slf4j.impl.*
+
+-dontnote
+
+-keep public class * extends android.app.Fragment
+-keep public class * extends android.support.v4.Fragment
+-keep public class * extends android.app.Activity
+-keep public class * extends android.app.Application
+-keep public class * extends android.app.Service
+-keep public class * extends android.content.BroadcastReceiver
+
+-keep public class * extends android.view.View {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+    public void set*(...);
+}
+
+-keepclasseswithmembers class * {
+    public <init>(android.content.Context, android.util.AttributeSet);
+}
+
+-keepclasseswithmembers class * {
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+}
+
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+-keep class android.support.v4.** { *; }
+
+-dontwarn butterknife.internal.**
+
+-keep class **$$ViewInjector { *; }
+
+-keepnames class * { @butterknife.InjectView *;}
+
+-dontwarn butterknife.Views$InjectViewProcessor
+
+-dontwarn com.gc.materialdesign.views.**
+
+-keep class org.jmock.core.Constraint { *; }
+-keepclassmembers class org.jmock.core.Constraint { public *; }
+
+-keepclassmembers class org.mockito.mock.MockCreationSettings { public *; }
+
+-keep class org.mockito.** { *; }
+-keepclassmembers class org.mockito.** { public *; }
+
+-keep class org.hamcrest.** { *; }
+-keepclassmembers class org.hamcrest.** { public *; }
+
+-keep class com.ndipatri.** { *; }
+-keepclassmembers class com.ndipatri.** { public *; }
+
+-keepclassmembers class ** {
+    @com.squareup.otto.Subscribe public *;
+    @com.squareup.otto.Produce public *;
+}
+
+#-keep class android.support.test.espresso.** { *; }
+#-keepclassmembers class android.support.test.espresso.** { public *; }
+
+

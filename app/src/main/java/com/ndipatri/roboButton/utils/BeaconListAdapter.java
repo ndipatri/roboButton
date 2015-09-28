@@ -7,7 +7,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import com.google.android.apps.common.testing.deps.guava.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
@@ -16,14 +18,20 @@ import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
+import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
+import com.squareup.okhttp.Callback;
+import com.squareup.okhttp.Request;
+import com.squareup.okhttp.Response;
 import com.squareup.otto.Subscribe;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.inject.Inject;
-
-import rx.subscriptions.CompositeSubscription;
 
 /**
  * This class assumes that RegionDiscovery is already underway.
@@ -38,7 +46,8 @@ public class BeaconListAdapter extends BaseAdapter {
     @Inject
     BeaconDao beaconDao;
 
-    private CompositeSubscription subscriptions = new CompositeSubscription();
+    protected Context context;
+
     private ProximityBeaconProvider proximityBeaconProvider;
 
     private List<EddystoneBeacon> eddystoneBeaconList = new ArrayList<>();
@@ -46,6 +55,8 @@ public class BeaconListAdapter extends BaseAdapter {
 
     public BeaconListAdapter(final Context context, String googleAccountName) {
         this.inflater = LayoutInflater.from(context);
+
+        this.context = context;
 
         ((RBApplication)context.getApplicationContext()).getGraph().inject(this);
 
@@ -55,12 +66,10 @@ public class BeaconListAdapter extends BaseAdapter {
     }
 
     public void start() {
-        subscriptions = RxUtils.getNewCompositeSubIfUnsubscribed(subscriptions);
         busProvider.register(this);
     }
 
     public void stop() {
-        RxUtils.unsubscribeIfNotNull(subscriptions);
         busProvider.unregister(this);
     }
 
@@ -104,20 +113,53 @@ public class BeaconListAdapter extends BaseAdapter {
         return view;
     }
 
-    private void bind(EddystoneBeacon localEddystoneBeacon, View view) {
+    private void bind(final EddystoneBeacon localEddystoneBeacon, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
+        final Beacon apiBeacon = new Beacon(localEddystoneBeacon);
 
         holder.nameTextView.setText(localEddystoneBeacon.getName());
 
         holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
+        holder.beaconIconImageView.setEnabled(true);
 
-        holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                TODO - Regiser Beacon using proximityBeaconProvider.. will need
-                        process OkHttp response.
-            }
-        });
+        final Optional<JSONObject> apiBeaconJson = apiBeacon.toJson();
+        if (apiBeaconJson.isPresent()) {
+            holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    holder.beaconIconImageView.setEnabled(false);
+                    proximityBeaconProvider.registerBeacon(new Callback() {
+                        public void onFailure(Request request, IOException e) {
+                            Toast.makeText(context, "ProximityAPI: Failed to register.", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onResponse(final Response response) throws IOException {
+                            String body = response.body().string();
+                            Log.d(TAG, "ProximityAPI: Response body (" + body + ").");
+                            if (response.isSuccessful()) {
+                                try {
+                                    JSONObject json = new JSONObject(body);
+                                    if (json.length() > 0) {
+                                        // Activate, deactivate and decommission return empty responses. Register returns
+                                        // a beacon object.
+
+                                        // NJD TODO - Could proceed to update beacon or set meta data... for now do nothing.
+                                        Beacon responseBeacon = new Beacon(json);
+                                    }
+                                } catch (JSONException e) {
+                                    Toast.makeText(context, "ProximityAPI: Failed to register.", Toast.LENGTH_SHORT).show();
+                                    Log.d(TAG, "Failed to render Beacon from JSON.");
+                                }
+                            } else {
+                                Toast.makeText(context, "ProximityAPI: Unsuccessful request.", Toast.LENGTH_SHORT).show();
+                            }
+                            holder.beaconIconImageView.setEnabled(true);
+                        }
+                    }, apiBeaconJson.get());
+                }
+            });
+        }
 
         if (localEddystoneBeacon.getRssi() != null) {
             holder.rssiTextView.setText("RSSI: " + localEddystoneBeacon.getRssi());

@@ -3,8 +3,12 @@ package com.ndipatri.roboButton.models;
 
 import android.support.annotation.NonNull;
 
+import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
+import com.ndipatri.roboButton.utils.ByteUtils;
+
+import java.math.BigInteger;
 
 @DatabaseTable(tableName = "beacons")
 public class EddystoneBeacon implements Comparable {
@@ -61,6 +65,14 @@ public class EddystoneBeacon implements Comparable {
         }
 
         return 0;
+    }
+
+    public byte[] getAdvertiseId() {
+
+        byte[] namespaceBytes = new BigInteger(getNamespace(), 16).toByteArray();
+        byte[] instanceBytes = new BigInteger(getInstance(), 16).toByteArray();
+
+        return Bytes.concat(namespaceBytes, instanceBytes);
     }
 
     public String getHardwareAddress() {
