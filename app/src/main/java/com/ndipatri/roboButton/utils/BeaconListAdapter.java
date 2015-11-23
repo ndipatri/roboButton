@@ -60,6 +60,7 @@ public class BeaconListAdapter extends BaseAdapter {
 
         ((RBApplication)context.getApplicationContext()).getGraph().inject(this);
 
+        // NJD TODO - Use DI for this
         proximityBeaconProvider = new ProximityBeaconProviderImpl(context, googleAccountName);
 
         updateBeaconList();
@@ -115,13 +116,13 @@ public class BeaconListAdapter extends BaseAdapter {
 
     private void bind(final EddystoneBeacon localEddystoneBeacon, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
-        final Beacon apiBeacon = new Beacon(localEddystoneBeacon);
 
         holder.nameTextView.setText(localEddystoneBeacon.getName());
 
         holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
         holder.beaconIconImageView.setEnabled(true);
 
+        final Beacon apiBeacon = new Beacon(localEddystoneBeacon);
         final Optional<JSONObject> apiBeaconJson = apiBeacon.toJson();
         if (apiBeaconJson.isPresent()) {
             holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
@@ -131,6 +132,7 @@ public class BeaconListAdapter extends BaseAdapter {
                     proximityBeaconProvider.registerBeacon(new Callback() {
                         public void onFailure(Request request, IOException e) {
                             Toast.makeText(context, "ProximityAPI: Failed to register.", Toast.LENGTH_SHORT).show();
+                            holder.beaconIconImageView.setEnabled(true);
                         }
 
                         @Override

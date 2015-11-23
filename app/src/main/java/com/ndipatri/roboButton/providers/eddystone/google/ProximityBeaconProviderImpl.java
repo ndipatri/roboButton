@@ -14,10 +14,6 @@
 
 package com.ndipatri.roboButton.providers.eddystone.google;
 
-import com.google.android.gms.auth.GoogleAuthException;
-import com.google.android.gms.auth.GoogleAuthUtil;
-import com.google.android.gms.auth.UserRecoverableAuthException;
-
 import android.content.Context;
 import android.os.AsyncTask;
 import android.util.Log;
@@ -27,21 +23,16 @@ import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.api.client.util.SecurityUtils;
-import com.google.common.io.Files;
 import com.ndipatri.roboButton.R;
 import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.MediaType;
 import com.squareup.okhttp.OkHttpClient;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.RequestBody;
-import com.squareup.okhttp.internal.http.HttpTransport;
 
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.charset.Charset;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.util.Collections;
@@ -70,72 +61,72 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
   @Override
   public void getForObserved(Callback callback, JSONObject requestBody, String apiKey) {
     // The authorization step here isn't strictly necessary. The API key is enough.
-    new AuthTask("beaconinfo:getforobserved?key=" + apiKey, POST, requestBody.toString(), callback).execute();
+    new AuthTask("beaconinfo:getforobserved", POST, false, requestBody.toString(), callback).execute();
   }
 
   @Override
   public void activateBeacon(Callback callback, String beaconName) {
-    new AuthTask(beaconName + ":activate", POST, "", callback).execute();
+    new AuthTask(beaconName + ":activate", POST, true, "", callback).execute();
   }
 
   @Override
   public void deactivateBeacon(Callback callback, String beaconName) {
-    new AuthTask(beaconName + ":deactivate", POST, "", callback).execute();
+    new AuthTask(beaconName + ":deactivate", POST, true, "", callback).execute();
   }
 
   @Override
   public void decommissionBeacon(Callback callback, String beaconName) {
-    new AuthTask(beaconName + ":decommission", POST, "", callback).execute();
+    new AuthTask(beaconName + ":decommission", POST, true, "", callback).execute();
   }
 
   @Override
   public void getBeacon(Callback callback, String beaconName) {
-    new AuthTask(beaconName, callback).execute();
+    new AuthTask(beaconName, GET, true, "", callback).execute();
   }
 
   @Override
   public void listBeacons(Callback callback, String query) {
-    new AuthTask("beacons" + "?q=" + query, callback).execute();
+    new AuthTask("beacons" + "?q=" + query, GET, true, "", callback).execute();
   }
 
   @Override
   public void registerBeacon(Callback callback, JSONObject requestBody) {
-    new AuthTask("beacons:register", POST, requestBody.toString(), callback).execute();
+    new AuthTask("beacons:register", POST, true, requestBody.toString(), callback).execute();
   }
 
   @Override
   public void updateBeacon(Callback callback, String beaconName, JSONObject requestBody) {
-    new AuthTask(beaconName, PUT, requestBody.toString(), callback).execute();
+    new AuthTask(beaconName, PUT, true, requestBody.toString(), callback).execute();
   }
 
   @Override
   public void batchDeleteAttachments(Callback callback, String beaconName) {
-    new AuthTask(beaconName + "/attachments:batchDelete", POST, "", callback).execute();
+    new AuthTask(beaconName + "/attachments:batchDelete", POST, true, "", callback).execute();
   }
 
   @Override
   public void createAttachment(Callback callback, String beaconName, JSONObject requestBody) {
-    new AuthTask(beaconName + "/attachments", POST, requestBody.toString(), callback).execute();
+    new AuthTask(beaconName + "/attachments", POST, true, requestBody.toString(), callback).execute();
   }
 
   @Override
   public void deleteAttachment(Callback callback, String attachmentName) {
-    new AuthTask(attachmentName, DELETE, "", callback).execute();
+    new AuthTask(attachmentName, DELETE, true, "", callback).execute();
   }
 
   @Override
   public void listAttachments(Callback callback, String beaconName) {
-    new AuthTask(beaconName + "/attachments?namespacedType=*/*", callback).execute();
+    new AuthTask(beaconName + "/attachments?namespacedType=*/*", GET, true, "", callback).execute();
   }
 
   @Override
   public void listDiagnostics(Callback callback, String beaconName) {
-    new AuthTask(beaconName + "/diagnostics", callback).execute();
+    new AuthTask(beaconName + "/diagnostics", GET, true, "", callback).execute();
   }
 
   @Override
   public void listNamespaces(Callback callback) {
-    new AuthTask("namespaces", callback).execute();
+    new AuthTask("namespaces", GET, true, "", callback).execute();
   }
 
   private class AuthTask extends AsyncTask<Void, Void, Void> {
@@ -144,16 +135,18 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     public static final String BEARER = "Bearer ";
     private final String urlPart;
     private final int method;
+    private final boolean authorizationRequired;
     private final String json;
     private final Callback callback;
 
-    AuthTask(String urlPart, Callback callback) {
-      this(urlPart, GET, "", callback);
-    }
+    //AuthTask(String urlPart, boolean authorizationRequired, Callback callback) {
+    //  this(urlPart, GET, authorizationRequired,  "", callback);
+    //}
 
-    AuthTask(String urlPart, int method, String json, Callback callback) {
+    AuthTask(String urlPart, int method, boolean authorizationRequired, String json, Callback callback) {
       this.urlPart = urlPart;
       this.method = method;
+      this.authorizationRequired = authorizationRequired;
       this.json = json;
       this.callback = callback;
     }
@@ -164,32 +157,40 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
 
         NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
 
-        // NJD TODO .. we can protect the private key with the password and query the user
-        // for this password once.. (stored in shared prefs after)..
-        PrivateKey serviceAccountPrivateKey =
-                SecurityUtils.loadPrivateKeyFromKeyStore(
-                        SecurityUtils.getPkcs12KeyStore(),
-                        ctx.getResources().openRawResource(R.raw.proximityExperimentation_cd1fd895665b),
-                        "notasecret",
-                        "privatekey",
-                        "notasecret");
+        Request.Builder requestBuilder = new Request.Builder();
+        if (authorizationRequired) {
 
+          // NJD TODO .. we can protect the private key with the password and query the user
+          // for this password once.. (stored in shared prefs after)..
+          PrivateKey serviceAccountPrivateKey =
+                  SecurityUtils.loadPrivateKeyFromKeyStore(
+                          SecurityUtils.getPkcs12KeyStore(),
+                          ctx.getResources().openRawResource(R.raw.proximity_experimentation_cd1fd895665b),
+                          "notasecret",
+                          "privatekey",
+                          "notasecret");
 
           // service account credential (uncomment setServiceAccountUser for domain-wide delegation)
-        GoogleCredential credential = new GoogleCredential.Builder().setTransport(httpTransport)
-                .setJsonFactory(JacksonFactory.getDefaultInstance())
-                .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
-                .setServiceAccountScopes(Collections.singleton("oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry"))
-                .setServiceAccountPrivateKey(serviceAccountPrivateKey)
-                .build();
+          GoogleCredential credential = new GoogleCredential.Builder().setTransport(httpTransport)
+                  .setJsonFactory(JacksonFactory.getDefaultInstance())
+                  .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
+                  .setServiceAccountScopes(Collections.singleton("oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry"))
+                  .setServiceAccountPrivateKey(serviceAccountPrivateKey)
+                  .build();
 
-        credential.refreshToken();
-        final String token = credential.getAccessToken();
+          credential.refreshToken();
+          String token = credential.getAccessToken();
 
-        // NJD TODO - if non-authorized request, we need to append 'key=<API_KEY>' to urlPart below..
-        Request.Builder requestBuilder = new Request.Builder()
-            .header(AUTHORIZATION, BEARER + token)
-            .url(ENDPOINT + urlPart);
+          requestBuilder.header(AUTHORIZATION, BEARER + token).url(ENDPOINT + urlPart);
+
+        } else {
+
+          String publicKey = "AIzaSyBB6lWhl4vwjogA-9aXHZR0Zrg8kBvfFDo";
+
+          StringBuilder urlPartBuilder = new StringBuilder(urlPart).append("?key=").append(publicKey);
+
+          requestBuilder.url(ENDPOINT + urlPartBuilder.toString());
+        }
 
         switch (method) {
           case PUT:
