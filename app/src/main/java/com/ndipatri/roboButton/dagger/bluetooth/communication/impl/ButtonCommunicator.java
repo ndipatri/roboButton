@@ -8,18 +8,19 @@ import android.content.IntentFilter;
 import android.os.Handler;
 import android.util.Log;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.enums.ButtonState;
 import com.ndipatri.roboButton.events.ApplicationFocusChangeEvent;
+import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.roboButton.events.ButtonLostEvent;
 import com.ndipatri.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.events.MonitoringServiceDestroyedEvent;
-import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.roboButton.models.Button;
@@ -28,18 +29,37 @@ import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 import com.squareup.otto.Subscribe;
 
-import java.util.List;
+import java.util.Set;
 
 import javax.inject.Inject;
 
 /**
- * Communicates with each individual Button.
- * <p/>
- * Implementations are expected to call 'setLocalButtonState(ButtonState)' when a new button state has been detected.
+ * This class communicates with a specific button.
+ *
+ * When a new button state is received from a connected button, we call this 'localButtonState'.
+ * Implementations are expected to call 'setLocalButtonState(ButtonState)' when a new remote
+ * button state has been detected.
+ *
+ * When localButtonState changes, this class updates the local BeaconDao for use by other application components,
+ * emits an Android Notification, and emits a 'ButtonUpdatedEvent' event on the Otto bus.
+ *
+ * This class detects a 'screen wake' broadcast and emits an Android Notification reflecting the current state of this
+ * button.
+ *
+ * When all nearby Beacons are lost (@see BeaconLostEvent) or if the MonitoringService is
+ * destroyed (@see MonitoringServiceDestroyedEvent), this class will shutdown button communications.
+ *
+ * If a button state change request is received (@see ButtonStateChangeRequest, @see ToggleButtonStateRequest), this
+ * class will call the implementation of the 'setRemoteState' method which will, presumably, send a new state quest to the
+ * connected button.
+ *
  */
 public abstract class ButtonCommunicator {
 
     private static final String TAG = ButtonCommunicator.class.getCanonicalName();
+
+    protected abstract void setRemoteState(ButtonState buttonState);
+    protected abstract void startCommunicating();
 
     protected enum STATE {
         RUNNING,
@@ -91,18 +111,15 @@ public abstract class ButtonCommunicator {
         createOrUpdateButton(buttonId);
     }
 
-    protected abstract void setRemoteState(ButtonState buttonState);
-
-    protected abstract void startCommunicating();
 
     protected Button createOrUpdateButton(final String buttonAddress) {
 
         Button discoveredButton;
 
-        Button persistedButton = buttonDao.getButton(buttonAddress);
+        Optional<Button> persistedButton = getButton();
 
-        if (persistedButton != null) {
-            discoveredButton = persistedButton;
+        if (persistedButton.isPresent()) {
+            discoveredButton = persistedButton.get();
         } else {
             discoveredButton = new Button(buttonAddress, buttonAddress, true);
         }
@@ -136,10 +153,12 @@ public abstract class ButtonCommunicator {
             return;
         }
 
-        if (isAutoModeEnabled() && getButton().isAutoModeEnabled()) {
+        Button button = getButton().get();
+
+        if (isAutoModeEnabled() && button.isAutoModeEnabled()) {
             if (state == STATE.RUNNING) {
                 state = STATE.SHUTTING_DOWN;
-                if (getButton().getState() != ButtonState.OFF) {
+                if (button.getState() != ButtonState.OFF) {
                     Log.d(TAG, "Auto Shutdown!");
                     setRemoteState(ButtonState.OFF);
                 }
@@ -185,9 +204,12 @@ public abstract class ButtonCommunicator {
     }
 
     private void setAutoOnIfApplicable(final ButtonState remoteState) {
+
+        Button button = getButton().get();
+
         if (state == STATE.RUNNING &&
-            getButton().getState() == ButtonState.OFFLINE &&
-            isAutoModeEnabled() && getButton().isAutoModeEnabled() &&
+            button.getState() == ButtonState.OFFLINE &&
+            isAutoModeEnabled() && button.isAutoModeEnabled() &&
             remoteState == ButtonState.OFF) {
 
             // Now that we've established we can communicate with newly discovered
@@ -197,7 +219,7 @@ public abstract class ButtonCommunicator {
     }
 
     protected void setButtonPersistedState(ButtonState buttonState) {
-        Button button = getButton();
+        Button button = getButton().get();
         button.setState(buttonState);
         buttonDao.createOrUpdateButton(button);
 
@@ -228,17 +250,17 @@ public abstract class ButtonCommunicator {
         });
     }
 
-    public Button getButton() {
+    public Optional<Button> getButton() {
         return buttonDao.getButton(buttonId);
     }
 
     private class BusProxy {
 
         @Subscribe
-        public void onRegionLost(final BeaconLostEvent event) {
+        public void onBeaconLost(final BeaconLostEvent event) {
             // See if all beacons have been lost...
-            List<EddystoneBeacon> beacons = beaconDao.getBeacons();
-            if (beacons == null || beacons.isEmpty()) {
+            Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
+            if (beacons.isEmpty()) {
                 shutdown();
                 clearNotification();
             }
@@ -286,7 +308,7 @@ public abstract class ButtonCommunicator {
     }
 
     protected void toggleButtonState() {
-        ButtonState requestedButtonState = getButton().getState();
+        ButtonState requestedButtonState = getButton().get().getState();
 
         if (requestedButtonState.value) {
             requestedButtonState = ButtonState.OFF;
@@ -320,14 +342,17 @@ public abstract class ButtonCommunicator {
     }
 
     protected void sendButtonStateNotificationIfChanged(boolean force) {
+
+        Button button = getButton().get();
+
         if (RBApplication.getInstance().isBackgrounded() &&
-                (force || lastNotifiedState == null || getButton().getState() != lastNotifiedState)) {
-            lastNotifiedState = getButton().getState();
-            notificationHelper.sendNotification(getButton().getId(), getButton().getName(), getButton().getState());
+                (force || lastNotifiedState == null || button.getState() != lastNotifiedState)) {
+            lastNotifiedState = button.getState();
+            notificationHelper.sendNotification(button.getId(), button.getName(), button.getState());
         }
     }
 
     protected void clearNotification() {
-        notificationHelper.clearNotification(getButton().getId());
+        notificationHelper.clearNotification(getButton().get().getId());
     }
 }

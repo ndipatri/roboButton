@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import butterknife.Views;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
@@ -27,12 +28,24 @@ import javax.inject.Inject;
 import butterknife.InjectView;
 
 /**
- * <p/>
- * This fragment presents the user with a button which can be pressed to toggle on/off state.  When
- * the button is pressed, the state is 'pending' and the button is disabled. A single attempt is then
- * made to change remote arduino button based on this state.
- * <p/>
- * Periodically, this fragment overwrites the current button state with the remote arduino button state.
+ * It is assumed that this Fragment is created with the 'buttonId' of a button that is currently
+ * communicating with our application.
+ *
+ * This fragment maintains a visual representation of the current state of the associated button.
+ *
+ * By tapping on the button, you request to toggle the current state of the device.  While this
+ * request is pending, the button will be shown 'yellow'.  The 'ON' state is green; the 'OFF' state
+ * is red.  A request is executed by emitting a 'ButtonStateChangeRequest event on the Otto bus.
+ *
+ * Long-pressing on the button launches the ButtonDetailsDialogFragment.
+ *
+ * In addition to responding to user input, this fragment also listens for incoming 'ButtonStateChange'
+ * events over the Otto bus.
+ *
+ * The current button state is maintained by the ButtonDao; this fragment is stateless.
+ *
+ * This fragment does not have to worry about button communication fails.  When the real button is no longer
+ * communicating with this application, this fragment will be destroyed automatically.
  */
 public class ButtonFragment extends Fragment {
 
@@ -76,10 +89,13 @@ public class ButtonFragment extends Fragment {
         rootView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ButtonState buttonState = getButton().getState();
-                if (buttonState != null && buttonState.enabled) {
-                    Log.d(TAG, "Button Pressed!");
-                    toggleButtonState();
+                Optional<Button> button = getButton();
+                if (button.isPresent()) {
+                    ButtonState buttonState = button.get().getState();
+                    if (buttonState.enabled) {
+                        Log.d(TAG, "Button Pressed!");
+                        toggleButtonState();
+                    }
                 }
             }
         });
@@ -102,16 +118,19 @@ public class ButtonFragment extends Fragment {
     public void toggleButtonState() {
 
         // We immediately change local state to pending...
-        ButtonState currentButtonState = getButton().getState();
-        ButtonState proposedButtonState;
-        if (currentButtonState.value) {
-            proposedButtonState = ButtonState.OFF_PENDING;
-        } else {
-            proposedButtonState = ButtonState.ON_PENDING;
-        }
+        Optional<Button> button = getButton();
+        if (button.isPresent()) {
+            ButtonState currentButtonState = button.get().getState();
+            ButtonState proposedButtonState;
+            if (currentButtonState.value) {
+                proposedButtonState = ButtonState.OFF_PENDING;
+            } else {
+                proposedButtonState = ButtonState.ON_PENDING;
+            }
 
-        updateButtonState(proposedButtonState);
-        bus.post(new ButtonStateChangeRequest(getButtonId(), proposedButtonState));
+            updateButtonState(proposedButtonState);
+            bus.post(new ButtonStateChangeRequest(getButtonId(), proposedButtonState));
+        }
     }
 
     @Override
@@ -130,7 +149,7 @@ public class ButtonFragment extends Fragment {
         bus.unregister(this);
     }
 
-    private Button getButton() {
+    private Optional<Button> getButton() {
         return buttonDao.getButton(getButtonId());
     }
 
@@ -143,23 +162,25 @@ public class ButtonFragment extends Fragment {
     }
 
     private void updateButtonState() {
-        Button button = getButton();
+        Optional<Button> button = getButton();
 
         // If communications is just starting with the button, it might not be created yet and
         // we're just waiting
-        if (button != null) {
-            updateButtonState(button.getState());
+        if (button.isPresent()) {
+            updateButtonState(button.get().getState());
         }
     }
 
     /**
      * Use this when we want to force a local button state representation regardless reality
      */
-    private void updateButtonState(ButtonState buttonState) {
-
-        buttonLabelTextView.setText(buttonState == null ? "" : getButton().getName());
-        imageView.setImageResource(buttonState.drawableResourceId);
-        progressView.render(buttonState);
+    private void updateButtonState(final ButtonState buttonState) {
+        Optional<Button> button = getButton();
+        if (button.isPresent()) {
+            buttonLabelTextView.setText(button.get().getName());
+            imageView.setImageResource(buttonState.drawableResourceId);
+            progressView.render(buttonState);
+        }
     }
 
     @Subscribe

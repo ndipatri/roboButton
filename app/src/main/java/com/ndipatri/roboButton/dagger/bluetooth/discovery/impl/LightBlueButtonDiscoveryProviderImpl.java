@@ -33,8 +33,19 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
         discoverableButtonPatternString = context.getString(R.string.button_discovery_pattern);
     }
 
-    @Override
     public synchronized void _startButtonDiscovery() {
+
+        if (discovering) {
+            // make this request idempotent
+            return;
+        }
+        this.discovering = true;
+
+
+        if (!bluetoothProvider.isBluetoothSupported() || !bluetoothProvider.isBluetoothEnabled()) {
+            discovering = false;
+            return;
+        }
 
         Log.d(TAG, "Beginning LightBlue Button Discovery Process...");
 
@@ -43,7 +54,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                buttonDiscoveryFinished();
+                stopButtonDiscovery();
             }
         }, context.getResources().getInteger(R.integer.light_blue_button_discovery_period_millis));
     }
@@ -60,7 +71,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
             public void onDiscoveryComplete() {
                 Log.d(TAG, "onBeanDiscoveryComplete():");
 
-                buttonDiscoveryFinished();
+                stopButtonDiscovery();
             }
         };
     }

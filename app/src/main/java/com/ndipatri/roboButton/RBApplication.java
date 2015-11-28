@@ -1,7 +1,6 @@
 package com.ndipatri.roboButton;
 
 import android.app.Application;
-import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -10,20 +9,39 @@ import android.util.Log;
 import com.facebook.stetho.Stetho;
 import com.ndipatri.roboButton.dagger.ObjectGraph;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.roboButton.services.MonitoringService;
 import com.ndipatri.roboButton.utils.ActivityWatcher;
 import com.ndipatri.roboButton.utils.BusProvider;
-import com.squareup.otto.Bus;
+import com.ndipatri.roboButton.utils.NotificationHelper;
 
 import javax.inject.Inject;
 
+/**
+ * This application singleton is currently responsible for three things:
+ *
+ * 1. Reset the state of any Button previously discovered by this application.
+ *
+ * 2. Registers ActivityWatcher callbacks so we can track when this application is no longer visible
+ *    to the user (aka 'backgrounded'). This is when the last resume Activity is paused.  We also
+ *    track when the first Activity is resumed (aka 'foregrounded').  In either situation, we emit
+ *    an 'ApplicationFocusChangeEvent' event on the Otto bus.
+ *
+ * 3. Start/Update the MonitoringService when the 'backgrounded' state of the application changes.
+ *
+ * 4. Clears out all notifications when our app is foregrounded.
+ *
+ * 5. Provide access API for storing/retrieving SharedPreferences.
+ *
+ * 6. Maintain the root Dagger object graph and provide access for other objects to inject themselves into
+ *    this graph.
+ */
 public class RBApplication extends Application {
 
     private static final String TAG = RBApplication.class.getCanonicalName();
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
-
-    private ActivityWatcher activityWatcher;
 
     // eddystoneBeacon localVars
     private boolean inBackground = true;
@@ -37,10 +55,20 @@ public class RBApplication extends Application {
         instance = this;
     }
 
-    @Inject BusProvider bus;
+    @Inject
+    BusProvider bus;
+
+    @Inject
+    ButtonDao buttonDao;
+
+    @Inject
+    BeaconDao beaconDao;
 
     @Inject
     BluetoothProvider bluetoothProvider;
+
+    @Inject
+    NotificationHelper notificationHelper;
 
     @Override
     public void onCreate() {
@@ -50,7 +78,10 @@ public class RBApplication extends Application {
 
         enableStetho();
 
-        activityWatcher = new ActivityWatcher();
+        // We need to reset the monitored state of all buttons...
+        buttonDao.clearStateOfAllButtons();
+
+        ActivityWatcher activityWatcher = new ActivityWatcher();
         activityWatcher.registerActivityWatcherCallbacks(new ActivityWatcher.ActivityWatcherCallbacks() {
 
             @Override
@@ -83,10 +114,6 @@ public class RBApplication extends Application {
         }
     }
 
-    public ActivityWatcher getActivityWatcher() {
-        return activityWatcher;
-    }
-
     public synchronized ObjectGraph getGraph() {
         if (graph == null) {
             graph = ObjectGraph.Initializer.init(this);
@@ -111,6 +138,7 @@ public class RBApplication extends Application {
         Log.d(TAG, "Application foregrounded...");
 
         foregroundBluetoothMonitoringService();
+        notificationHelper.clearAllNotifications();
         postApplicationForegroundedEvent();
     }
 
@@ -171,7 +199,6 @@ public class RBApplication extends Application {
     public void setAutoModeEnabledFlag(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
-
 
     protected void startMonitoringService(final boolean shouldBackground) {
 

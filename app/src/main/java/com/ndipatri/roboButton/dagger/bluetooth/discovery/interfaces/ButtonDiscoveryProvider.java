@@ -1,37 +1,86 @@
 package com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces;
 
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.util.Log;
+
 import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryListener;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.roboButton.events.BeaconFoundEvent;
+import com.ndipatri.roboButton.events.BeaconLostEvent;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.utils.BusProvider;
+import com.squareup.otto.Subscribe;
+
+import java.util.Set;
 
 import javax.inject.Inject;
 
+/**
+ * This class will begin scanning for buttons if at least one nearby beacon is found.
+ *
+ * This class will stop scanning for buttons if the last nearby beacon is lost.
+ *
+ * Implementations of this class will handle starting and stopping button discovery
+ * (@see _startButtonDiscovery() and @see _stopButtonDiscovery())
+ *
+ * Implementations of this class are also responsible for spawning their own ButtonCommunicator; this class is only
+ * concerned with button discovery.
+ */
 public abstract class ButtonDiscoveryProvider {
+
+    private static final String TAG = ButtonDiscoveryProvider.class.getCanonicalName();
 
     protected boolean discovering = false;
 
     @Inject
     protected BluetoothProvider bluetoothProvider;
 
-    private ButtonDiscoveryListener listener = null;
+    @Inject
+    protected BusProvider bus;
+
+    @Inject
+    BeaconDao beaconDao;
 
     protected Context context;
 
-    @Inject
-    protected BusProvider bus;
+    private BusProxy busProxy = new BusProxy();
 
     public ButtonDiscoveryProvider(Context context) {
         this.context = context;
 
         RBApplication.getInstance().getGraph().inject(this);
+
+        bus.register(busProxy);
     }
 
-    public void startButtonDiscovery(ButtonDiscoveryListener listener) {
+    private class BusProxy {
 
-        this.listener = listener;
+        @Subscribe
+        public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
+
+            Log.d(TAG, "BeaconFound: ('" + beaconFoundEvent.getEddystoneBeacon().toString() + "'.)");
+
+            // Make sure at last one beacon is present ...
+            Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+            if (!nearbyBeacons.isEmpty()) {
+                startButtonDiscovery();
+            }
+        }
+
+        @Subscribe
+        public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
+
+            Log.d(TAG, "RegionLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
+
+            // See if all beacons have been lost...
+            Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
+            if (beacons.isEmpty()) {
+                stopButtonDiscovery();
+            }
+        }
+    }
+
+    public void startButtonDiscovery() {
 
         if (discovering) {
             // make this request idempotent
@@ -47,22 +96,12 @@ public abstract class ButtonDiscoveryProvider {
     }
 
     public void stopButtonDiscovery() {
-        this.listener = null;
         this.discovering = false;
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             _stopButtonDiscovery();
         }
     }
-
-    protected void buttonDiscoveryFinished() {
-        if (listener != null) {
-            listener.buttonDiscoveryFinished();
-        }
-
-        stopButtonDiscovery();
-    }
-
 
     protected abstract void _startButtonDiscovery();
 

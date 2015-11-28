@@ -57,7 +57,7 @@ public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider 
                 if (buttonCount < NUMBER_OF_DISCOVERED_BUTTONS) {
                     discoverButtonAfterDelay();
                 } else {
-                    buttonDiscoveryFinished();
+                    stopButtonDiscovery();
                 }
             }
         }

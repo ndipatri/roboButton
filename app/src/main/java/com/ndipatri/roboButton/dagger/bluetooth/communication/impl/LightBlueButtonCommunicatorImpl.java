@@ -14,7 +14,7 @@ import java.io.UnsupportedEncodingException;
 
 
 /**
- * Communicates with each individual LightBlue Bean Button
+ * Implementation of @see ButtonCommunicator that talks to the LightBlue device.
  */
 public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
@@ -120,7 +120,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         if ((state == STATE.RUNNING || state == STATE.SHUTTING_DOWN) && discoveredBean != null && discoveredBean.isConnected()) {
             byte[] encodedButtonState = null;
 
-            if (getButton().getState() != buttonState) {
+            if (getButton().get().getState() != buttonState) {
                 if (buttonState.value) {
                     // For the LightBlue, 'ON' means unlocked
                     encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};

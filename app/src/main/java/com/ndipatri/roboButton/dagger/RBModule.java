@@ -6,10 +6,8 @@ import com.j256.ormlite.android.apptools.OpenHelperManager;
 import com.ndipatri.roboButton.BuildVariant;
 import com.ndipatri.roboButton.dagger.annotations.Named;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.ButtonDiscoveryManager;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.LightBlueButtonDiscoveryProviderImpl;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.PurpleButtonDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.BluetoothProviderStub;
@@ -77,7 +75,7 @@ public class RBModule {
         if (BuildVariant.useMocks) {
             return mock(BeaconDao.class);
         } else {
-            return new BeaconDao(ormLiteHelper);
+            return new BeaconDao();
         }
     }
 
@@ -110,16 +108,6 @@ public class RBModule {
 
     @Provides
     @Singleton
-    ButtonDiscoveryManager provideButtonManager() {
-        if (BuildVariant.useMocks) {
-            return mock(ButtonDiscoveryManager.class);
-        } else {
-            return new ButtonDiscoveryManager();
-        }
-    }
-
-    @Provides
-    @Singleton
     @Named(LIGHTBLUE_BUTTON)
     ButtonDiscoveryProvider provideLightBlueButtonDiscoveryProvider() {
         if (BuildVariant.useMocks) {
@@ -129,20 +117,6 @@ public class RBModule {
                 return new GenericButtonDiscoveryProviderStub(context, "lightBlue");
         } else {
             return new LightBlueButtonDiscoveryProviderImpl(context);
-        }
-    }
-
-    @Provides
-    @Singleton
-    @Named(PURPLE_BUTTON)
-    ButtonDiscoveryProvider providePurpleButtonDiscoveryProvider() {
-        if (BuildVariant.useMocks) {
-            return mock(ButtonDiscoveryProvider.class);
-        } else
-        if (BuildVariant.useStubs) {
-            return new GenericButtonDiscoveryProviderStub(context, "purple");
-        } else {
-            return new PurpleButtonDiscoveryProviderImpl(context);
         }
     }
 }

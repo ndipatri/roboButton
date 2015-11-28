@@ -18,6 +18,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import butterknife.Views;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
@@ -103,13 +104,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         bus.register(this);
     }
 
-    protected Button getButton() {
+    protected Optional<Button> getButton() {
         return buttonDao.getButton(getButtonId());
     }
 
     protected void setupViews() {
 
-        final Button existingButton = getButton();
+        final Button existingButton = getButton().get();
 
         nameEditText.setHint(existingButton.getName());
 
@@ -126,7 +127,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                Button button = getButton();
+                Button button = getButton().get();
                 button.setName(nameEditText.getText().toString());
                 buttonDao.createOrUpdateButton(button);
             }
@@ -136,7 +137,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         autoModeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Button button = getButton();
+                Button button = getButton().get();
                 button.setAutoModeEnabled(autoModeSwitch.isChecked());
                 buttonDao.createOrUpdateButton(button);
             }

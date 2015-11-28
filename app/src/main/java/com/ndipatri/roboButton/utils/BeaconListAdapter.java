@@ -10,6 +10,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.apps.common.testing.deps.guava.base.Optional;
+import com.google.android.apps.common.testing.deps.guava.collect.Lists;
+import com.google.common.collect.ImmutableList;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
@@ -29,7 +31,9 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -50,7 +54,7 @@ public class BeaconListAdapter extends BaseAdapter {
 
     private ProximityBeaconProvider proximityBeaconProvider;
 
-    private List<EddystoneBeacon> eddystoneBeaconList = new ArrayList<>();
+    private List<EddystoneBeacon> eddystoneBeaconList;
     private LayoutInflater inflater;
 
     public BeaconListAdapter(final Context context, String googleAccountName) {
@@ -89,7 +93,7 @@ public class BeaconListAdapter extends BaseAdapter {
     }
 
     private void updateBeaconList() {
-        eddystoneBeaconList = beaconDao.getBeacons();
+        eddystoneBeaconList = ImmutableList.copyOf(beaconDao.getNearbyBeacons());
     }
 
     @Override

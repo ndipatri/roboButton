@@ -15,6 +15,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
@@ -42,9 +43,17 @@ import butterknife.Views;
 
 public class MainActivity extends Activity {
 
-    // Because MainActivity depends on the correctness of the MonitoringService state,
-    // we want this Activity to wait until the service is started before resuming, itself.
-    boolean monitoringServiceStarted = false;
+    /**
+        This class is driven by incoming events on the Otto bus as follows:
+
+        1. ButtonUpdateDate - We check to see if we've already rendered a ButtonFragment, if not, we do so.  All subsequent
+           button state changes are handled by the fragment itself.
+        2. ButtonLostEvent - This indicates that the button has been lost and so its associated fragment should be destroyed.
+        3. BluetoothDisabledEvent - The Bluetooth interface on the device is disabled and so we will direct the user to the
+           BT settings screen to re-enable.
+
+        This class observes the Otto channel  'ButtonUpdatedEvent' renders new ButtonButton fragments as new buttons are discovered (see @
+     **/
 
     @Inject
     ButtonDao buttonDao;
@@ -82,12 +91,9 @@ public class MainActivity extends Activity {
     public void onResume() {
         super.onResume();
 
-        Intent intent = new Intent(this, MonitoringService.class);
-        bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
-
-        if (monitoringServiceStarted) {
-            resumeActivity();
-        }
+        registerWithOttoBus();
+        promptUserForBluetoothActivationIfNecessary();
+        renderAnyConnectedButtons();
     }
 
     @Override
@@ -96,20 +102,9 @@ public class MainActivity extends Activity {
 
         Log.d(TAG, "onPause()");
 
-        unbindService(serviceConnection);
-        monitoringServiceStarted = false;
-
         bus.unregister(this);
 
         forgetAllArduinoButtons();
-    }
-
-    protected void resumeActivity() {
-        if (monitoringServiceStarted) {
-            registerWithOttoBus();
-            promptUserForBluetoothActivationIfNecessary();
-            renderAnyConnectedButtons();
-        }
     }
 
     protected void renderAnyConnectedButtons() {
@@ -269,11 +264,14 @@ public class MainActivity extends Activity {
     @Subscribe
     public void onButtonUpdatedEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
 
-        Button updatedButton = buttonDao.getButton(buttonUpdatedEvent.getButtonId());
+        Optional<Button> updatedButton = buttonDao.getButton(buttonUpdatedEvent.getButtonId());
+        if (updatedButton.isPresent()) {
 
-        Log.d(TAG, "onButtonUpdatedEvent('" + updatedButton + ").')");
+            Log.d(TAG, "onButtonUpdatedEvent('" + updatedButton.get() + ").')");
 
-        renderButtonFragmentIfNotAlready(buttonUpdatedEvent.buttonId);
+            // After a button fragment is rendered, it will handle button state changes on its own.
+            renderButtonFragmentIfNotAlready(buttonUpdatedEvent.buttonId);
+        }
     }
 
     //endregion
@@ -281,13 +279,16 @@ public class MainActivity extends Activity {
     private void renderButtonFragmentIfNotAlready(final String buttonId) {
         if (!buttonsWithFragments.contains(buttonId)) {
 
-            Button button = buttonDao.getButton(buttonId);
+            Optional<Button> button = buttonDao.getButton(buttonId);
+            if (button.isPresent()) {
 
-            // We don't want to render a button in a transient state...
-            if (button.getState() == ButtonState.ON || button.getState() == ButtonState.OFF) {
-                buttonsWithFragments.add(buttonId);
-                final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
+                // We don't want to render a button in a transient state...
+                if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF) {
+                    buttonsWithFragments.add(buttonId);
+
+                    final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
+                    getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
+                }
             }
         }
     }
@@ -299,20 +300,5 @@ public class MainActivity extends Activity {
     protected void setAutoModeEnabled(boolean enabled) {
         RBApplication.getInstance().setAutoModeEnabledFlag(enabled);
     }
-
-    private ServiceConnection serviceConnection = new ServiceConnection() {
-
-        @Override
-        public void onServiceConnected(ComponentName className,
-                                       IBinder service) {
-            monitoringServiceStarted = true;
-            resumeActivity();
-        }
-
-        @Override
-        public void onServiceDisconnected(ComponentName arg0) {
-            monitoringServiceStarted = false;
-        }
-    };
 }
 

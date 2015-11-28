@@ -6,7 +6,6 @@ import android.support.annotation.NonNull;
 import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
-import com.ndipatri.roboButton.utils.ByteUtils;
 
 import java.math.BigInteger;
 
@@ -85,10 +84,6 @@ public class EddystoneBeacon implements Comparable {
 
     public String getInstance() {
         return instance;
-    }
-
-    public void setInstance(String instance) {
-        this.instance = instance;
     }
 
     public String getName() {

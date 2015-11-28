@@ -1,10 +1,8 @@
 package com.ndipatri.roboButton.dagger.daos;
 
-import android.content.Context;
-import android.os.Handler;
 import android.util.Log;
 
-import com.j256.ormlite.android.apptools.OpenHelperManager;
+import com.google.common.base.Optional;
 import com.j256.ormlite.dao.RuntimeExceptionDao;
 import com.j256.ormlite.stmt.PreparedQuery;
 import com.j256.ormlite.stmt.QueryBuilder;
@@ -13,7 +11,6 @@ import com.j256.ormlite.stmt.Where;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.database.OrmLiteDatabaseHelper;
 import com.ndipatri.roboButton.enums.ButtonState;
-import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.utils.BusProvider;
 
@@ -59,14 +56,14 @@ public class ButtonDao {
         return getButtons(null, true);
     }
 
-    public Button getButton(final String buttonId) {
+    public Optional<Button> getButton(final String buttonId) {
         Button button = null;
         List<Button> buttons = getButtons(Arrays.asList(new String[] {buttonId}), false);
         if (buttons != null && !buttons.isEmpty()) {
             button = buttons.get(0);
         }
 
-        return button;
+        return Optional.fromNullable(button);
     }
 
 
@@ -97,13 +94,7 @@ public class ButtonDao {
             Log.e(TAG, "Exception while retrieving button.", s);
             buttons = null;
         }
-        return buttons;
-    }
 
-    public void delete(Button button) {
-        if (button == null) {
-            return;
-        }
-        buttonDao.delete(button);
+        return buttons;
     }
 }

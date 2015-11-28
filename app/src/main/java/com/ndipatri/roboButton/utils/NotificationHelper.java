@@ -12,6 +12,7 @@ import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.activities.MainActivity;
 import com.ndipatri.roboButton.enums.ButtonState;
+import com.ndipatri.roboButton.receivers.ToggleReceiver;
 import com.ndipatri.roboButton.services.MonitoringService;
 
 public class NotificationHelper {
@@ -64,10 +65,10 @@ public class NotificationHelper {
         contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
         notification.contentView = contentView;
 
-        Intent serviceIntent = new Intent(context, MonitoringService.class);
-        serviceIntent.putExtra(MonitoringService.SHOULD_TOGGLE_FLAG, true);
-        serviceIntent.putExtra(MonitoringService.BUTTON_ID, buttonId);
-        PendingIntent togglePendingIntent = PendingIntent.getService(context, notifId, serviceIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+        Intent toggleIntent = new Intent(context, ToggleReceiver.class);
+        toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, buttonId);
+        toggleIntent.setAction(ToggleReceiver.TOGGLE_ACTION);
+        PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 
         Intent activityIntent = new Intent(context, MainActivity.class);
         PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notifId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);

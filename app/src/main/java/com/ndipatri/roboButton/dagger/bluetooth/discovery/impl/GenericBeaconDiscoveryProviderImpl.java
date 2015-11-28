@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.ParcelUuid;
 import android.util.Log;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
@@ -214,9 +215,9 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                     case EddystoneConstants.TLM_FRAME_TYPE:
 
-                        EddystoneBeacon eddystoneBeacon = beaconDao.getBeacon(device.getAddress());
-                        if (eddystoneBeacon != null) {
-                            processTelemetryPacket(eddystoneBeacon, serviceData);
+                        Optional<EddystoneBeacon> eddystoneBeacon = beaconDao.getNearbyBeacon(device.getAddress());
+                        if (eddystoneBeacon.isPresent()) {
+                            processTelemetryPacket(eddystoneBeacon.get(), serviceData);
                         }
 
                         break;

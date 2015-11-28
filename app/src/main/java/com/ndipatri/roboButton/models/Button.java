@@ -29,15 +29,11 @@ public class Button {
     private boolean autoModeEnabled;
 
     public static final String STATE_COLUMN_NAME = "state";
-    @DatabaseField(columnName = STATE_COLUMN_NAME)
+    @DatabaseField(columnName = STATE_COLUMN_NAME, defaultValue = "OFFLINE")
     private ButtonState state;
 
     public String getId() {
         return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
     }
 
     public String getName() {
