@@ -121,43 +121,34 @@ public class Beacon implements Parcelable {
 
     }
 
-    public Optional<JSONObject> toJson() {
-        JSONObject json = null;
-        try {
-            json = new JSONObject();
+    public JSONObject toJson() throws Exception {
+        JSONObject json;
+        json = new JSONObject();
 
-            JSONObject advertisedId = new JSONObject()
-                    .put("type", type)
-                    .put("id", BaseEncoding.base64().encode(id));
-            json.put("advertisedId", advertisedId);
-            if (!status.equals(STATUS_UNSPECIFIED)) {
-                json.put("status", status);
-            }
-            if (placeId != null) {
-                json.put("placeId", placeId);
-            }
-            if (latitude != null && longitude != null) {
-                JSONObject latLng = new JSONObject();
-                latLng.put("latitude", latitude);
-                latLng.put("longitude", longitude);
-                json.put("latLng", latLng);
-            }
-            if (expectedStability != null && !expectedStability.equals(STABILITY_UNSPECIFIED)) {
-                json.put("expectedStability", expectedStability);
-            }
-            if (description != null) {
-                json.put("description", description);
-            }
-
-        } catch (JSONException jex) {
-            json = null;
+        JSONObject advertisedId = new JSONObject()
+                .put("type", type)
+                .put("id", BaseEncoding.base64().encode(id));
+        json.put("advertisedId", advertisedId);
+        if (!status.equals(STATUS_UNSPECIFIED)) {
+            json.put("status", status);
+        }
+        if (placeId != null) {
+            json.put("placeId", placeId);
+        }
+        if (latitude != null && longitude != null) {
+            JSONObject latLng = new JSONObject();
+            latLng.put("latitude", latitude);
+            latLng.put("longitude", longitude);
+            json.put("latLng", latLng);
+        }
+        if (expectedStability != null && !expectedStability.equals(STABILITY_UNSPECIFIED)) {
+            json.put("expectedStability", expectedStability);
+        }
+        if (description != null) {
+            json.put("description", description);
         }
 
-        if (json == null)  {
-            return Optional.absent();
-        } else {
-            return Optional.of(json);
-        }
+        return json;
     }
 
     public String getHexId() {

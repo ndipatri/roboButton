@@ -16,6 +16,10 @@ import com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs.GenericButtonDis
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.database.OrmLiteDatabaseHelper;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
+import com.ndipatri.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 
@@ -30,7 +34,6 @@ import static org.mockito.Mockito.mock;
 public class RBModule {
 
     public static final String LIGHTBLUE_BUTTON = "LIGHTBLUE_BUTTON";
-    public static final String PURPLE_BUTTON = "PURPLE_BUTTON";
     protected Context context = null;
 
     public RBModule(Context context) {
@@ -41,6 +44,26 @@ public class RBModule {
     @Singleton
     BusProvider provideBus() {
         return new BusProvider();
+    }
+
+    @Provides
+    @Singleton
+    ProximityBeaconHelper provideProximityBeaconHelper(ProximityBeaconProvider proximityBeaconProvider) {
+        if (BuildVariant.useMocks) {
+            return mock(ProximityBeaconHelper.class);
+        } else {
+            return new ProximityBeaconHelper(proximityBeaconProvider);
+        }
+    }
+
+    @Provides
+    @Singleton
+    ProximityBeaconProvider provideProximityBeaconProvider() {
+        if (BuildVariant.useMocks) {
+            return mock(ProximityBeaconProvider.class);
+        } else {
+            return new ProximityBeaconProviderImpl(context);
+        }
     }
 
     @Provides
@@ -71,7 +94,7 @@ public class RBModule {
 
     @Provides
     @Singleton
-    BeaconDao provideBeaconDao(OrmLiteDatabaseHelper ormLiteHelper) {
+    BeaconDao provideBeaconDao() {
         if (BuildVariant.useMocks) {
             return mock(BeaconDao.class);
         } else {
@@ -118,5 +141,13 @@ public class RBModule {
         } else {
             return new LightBlueButtonDiscoveryProviderImpl(context);
         }
+    }
+
+    @Provides
+    BeaconListAdapter provideBeaconListAdapter(final BusProvider busProvider,
+                                               final BeaconDao beaconDao,
+                                               final ProximityBeaconHelper proximityBeaconHelper) {
+
+        return new BeaconListAdapter(context, busProvider, beaconDao, proximityBeaconHelper);
     }
 }

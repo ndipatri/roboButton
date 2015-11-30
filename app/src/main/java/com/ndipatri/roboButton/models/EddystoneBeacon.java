@@ -3,9 +3,11 @@ package com.ndipatri.roboButton.models;
 
 import android.support.annotation.NonNull;
 
+import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
 import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
+import com.ndipatri.roboButton.utils.ByteUtils;
 
 import java.math.BigInteger;
 
@@ -16,13 +18,13 @@ public class EddystoneBeacon implements Comparable {
     @DatabaseField(id = true, columnName = HARDWARE_ADDRESS_COLUMN_NAME)
     private String hardwareAddress;
 
-    public static final String NAMESPACE_COLUMN_NAME = "namespace";
+    public static final String NAMESPACE_COLUMN_NAME = "namespace_hex";
     @DatabaseField(columnName = NAMESPACE_COLUMN_NAME)
-    private String namespace;
+    private String namespaceHex;
 
-    public static final String INSTANCE_COLUMN_NAME = "instance";
+    public static final String INSTANCE_COLUMN_NAME = "instance_hex";
     @DatabaseField(columnName = INSTANCE_COLUMN_NAME)
-    private String instance;
+    private String instanceHex;
 
     public static final String VOLTAGE_COLUMN_NAME = "voltage";
     @DatabaseField(columnName = VOLTAGE_COLUMN_NAME)
@@ -43,10 +45,10 @@ public class EddystoneBeacon implements Comparable {
     @SuppressWarnings("unused")
     public EddystoneBeacon() {}
 
-    public EddystoneBeacon(final String hardwareAddress, final String namespace, final String instance) {
+    public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
         this.hardwareAddress = hardwareAddress;
-        this.namespace = namespace;
-        this.instance = instance;
+        this.namespaceHex = namespaceHex;
+        this.instanceHex = instanceHex;
     }
 
     protected String generateRegionName(final String hardwareAddress, final String namespace, final String instance) {
@@ -68,8 +70,8 @@ public class EddystoneBeacon implements Comparable {
 
     public byte[] getAdvertiseId() {
 
-        byte[] namespaceBytes = new BigInteger(getNamespace(), 16).toByteArray();
-        byte[] instanceBytes = new BigInteger(getInstance(), 16).toByteArray();
+        byte[] namespaceBytes = ByteUtils.hexStringToByteArray(getNamespaceHex());
+        byte[] instanceBytes = ByteUtils.hexStringToByteArray(getInstanceHex());
 
         return Bytes.concat(namespaceBytes, instanceBytes);
     }
@@ -78,16 +80,16 @@ public class EddystoneBeacon implements Comparable {
         return hardwareAddress;
     }
 
-    public String getNamespace() {
-        return namespace;
+    public String getNamespaceHex() {
+        return namespaceHex;
     }
 
-    public String getInstance() {
-        return instance;
+    public String getInstanceHex() {
+        return instanceHex;
     }
 
     public String getName() {
-        return generateRegionName(hardwareAddress, namespace, instance);
+        return generateRegionName(hardwareAddress, namespaceHex, instanceHex);
     }
 
     public Short getBatteryVoltage() {
@@ -142,8 +144,8 @@ public class EddystoneBeacon implements Comparable {
     public String toString() {
         return "EddystoneBeacon{" +
                 "hardwareAddress='" + hardwareAddress + '\'' +
-                ", namespace='" + namespace + '\'' +
-                ", instance='" + instance + '\'' +
+                ", namespace='" + namespaceHex + '\'' +
+                ", instance='" + instanceHex + '\'' +
                 ", name='" + getName() + '\'' +
                 ", batteryVoltage=" + batteryVoltage +
                 ", temperature=" + temperature +

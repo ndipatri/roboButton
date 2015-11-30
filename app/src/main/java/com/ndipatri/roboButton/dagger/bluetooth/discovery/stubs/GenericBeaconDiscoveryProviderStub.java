@@ -35,7 +35,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     public static final boolean SHOULD_CYCLE = true;
 
     // NJD TODO - The application currently does NOT support more than one concurrent beacon!
-    public static final int MAX_BEACON_COUNT = 2;
+    public static final int MAX_BEACON_COUNT = 1;
 
     public static final  long BEACON_FOUND_INTERVAL = 10000; // how long the beacon is found
 
@@ -121,7 +121,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
         processBeaconFound(foundBeacon);
 
         // Beacon update with telemetry
-        processBeaconFound(getEddystoneTelemetryBeacon(foundBeacon.getHardwareAddress(), foundBeacon.getNamespace(), foundBeacon.getInstance()));
+        processBeaconFound(getEddystoneTelemetryBeacon(foundBeacon.getHardwareAddress(), foundBeacon.getNamespaceHex(), foundBeacon.getInstanceHex()));
 
         return foundBeacon;
     }
