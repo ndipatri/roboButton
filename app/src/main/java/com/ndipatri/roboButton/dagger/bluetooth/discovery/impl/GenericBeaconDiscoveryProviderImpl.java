@@ -17,7 +17,10 @@ import android.util.Log;
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.ByteUtils;
 
 import java.nio.ByteBuffer;
@@ -85,8 +88,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
      */
     Map<EddystoneBeacon, MutableInteger> regionToLostMetricMap = new HashMap<>();
 
-    public GenericBeaconDiscoveryProviderImpl(final Context context) {
-        super(context);
+    public GenericBeaconDiscoveryProviderImpl(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
+        super(context, bus, beaconDao, proximityBeaconHelper);
 
         BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         if (mBluetoothManager != null) {

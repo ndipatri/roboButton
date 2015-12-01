@@ -19,11 +19,10 @@ public class OrmLiteDatabaseHelper extends OrmLiteSqliteOpenHelper {
     private static final String DATABASE_NAME = "ormliteArduinoButton.db";
 
     // any time you make changes to your database objects, you may have to increase the database version
-    private static final int DATABASE_VERSION = 14;
+    private static final int DATABASE_VERSION = 15;
 
     // the DAO object we use to access the SimpleData table
     private RuntimeExceptionDao<Button, Long> buttonRuntimeDao = null;
-    private RuntimeExceptionDao<EddystoneBeacon, String> beaconRuntimeDao = null;
 
     public OrmLiteDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -37,7 +36,6 @@ public class OrmLiteDatabaseHelper extends OrmLiteSqliteOpenHelper {
     public void onCreate(SQLiteDatabase db, ConnectionSource connectionSource) {
         try {
             TableUtils.createTableIfNotExists(connectionSource, Button.class);
-            TableUtils.createTableIfNotExists(connectionSource, EddystoneBeacon.class);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -51,7 +49,6 @@ public class OrmLiteDatabaseHelper extends OrmLiteSqliteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, ConnectionSource connectionSource, int oldVersion, int newVersion) {
         try {
             TableUtils.dropTable(connectionSource, Button.class, true);
-            TableUtils.dropTable(connectionSource, EddystoneBeacon.class, true);
             // after we drop the old databases, we create the new ones
             onCreate(db, connectionSource);
         } catch (SQLException e) {
@@ -72,18 +69,6 @@ public class OrmLiteDatabaseHelper extends OrmLiteSqliteOpenHelper {
     }
 
     /**
-     * Returns the RuntimeExceptionDao (Database Access Object) version of a Dao for our EddystoneBeacon class. It will
-     * create it or just give the cached value. RuntimeExceptionDao only through RuntimeExceptions.
-     */
-    public RuntimeExceptionDao<EddystoneBeacon, String> getBeaconDao() {
-        if (beaconRuntimeDao == null) {
-            beaconRuntimeDao = getRuntimeExceptionDao(EddystoneBeacon.class);
-        }
-
-        return beaconRuntimeDao;
-    }
-
-    /**
      * Close the database connections and clear any cached DAOs.
      */
     @Override
@@ -91,14 +76,11 @@ public class OrmLiteDatabaseHelper extends OrmLiteSqliteOpenHelper {
         super.close();
 
         buttonRuntimeDao = null;
-        beaconRuntimeDao = null;
     }
 
     public void deleteDataFromAllTables() {
         try {
             TableUtils.clearTable(connectionSource, Button.class);
-            TableUtils.clearTable(connectionSource, EddystoneBeacon.class);
-
         } catch (SQLException e) {
             Log.e(OrmLiteDatabaseHelper.class.getName(), "Can't clear databases", e);
             throw new RuntimeException(e);

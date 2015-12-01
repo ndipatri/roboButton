@@ -1,6 +1,7 @@
 package com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
+import android.support.annotation.Nullable;
 import android.util.Log;
 
 import com.ndipatri.roboButton.RBApplication;
@@ -8,6 +9,7 @@ import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 
 import javax.inject.Inject;
@@ -26,21 +28,18 @@ public abstract class BeaconDiscoveryProvider {
     private static final String TAG = BeaconDiscoveryProvider.class.getCanonicalName();
 
     protected boolean scanning = false;
-
-    protected Context context;
-
     protected boolean inBackground;
 
-    @Inject
-    protected BusProvider bus;
+    protected final Context context;
+    protected final BusProvider bus;
+    protected final BeaconDao beaconDao;
+    protected final ProximityBeaconHelper proximityBeaconHelper;
 
-    @Inject
-    protected BeaconDao beaconDao;
-
-    public BeaconDiscoveryProvider(final Context context) {
+    public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         this.context = context;
-
-        RBApplication.getInstance().getGraph().inject(this);
+        this.bus = bus;
+        this.beaconDao = beaconDao;
+        this.proximityBeaconHelper = proximityBeaconHelper;
 
         beaconDao.deleteAll();
     }
@@ -67,9 +66,33 @@ public abstract class BeaconDiscoveryProvider {
         onStopBeaconDiscovery();
     }
 
-    protected void processBeaconFound(EddystoneBeacon beacon) {
+    protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d(TAG, "Found beacon! (" + beacon + "')");
         beaconDao.addNearbyBeacon(beacon);
+
+        // Some beacon information is stored in the Google Cloud so it's available to
+        // all consumers of these beacons and is mutable.
+        //
+        // We could use Google's NearbyAPI, but since we're already using the ProximityAPI, we'll use that...
+        proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback() {
+            @Override
+            public void onFailure() {
+                Log.d(TAG, "No description available for found beacon.");
+            }
+
+            @Override
+            public void onSuccess(String responseValue) {
+                Log.d(TAG, "Description retrieved for found beacon!");
+
+                beacon.setDescription(responseValue);
+                beaconDao.update(beacon);
+
+                bus.post(new BeaconFoundEvent(beacon));
+            }
+        });
+
+        // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,
+        // it will emit another.
         bus.post(new BeaconFoundEvent(beacon));
     }
 

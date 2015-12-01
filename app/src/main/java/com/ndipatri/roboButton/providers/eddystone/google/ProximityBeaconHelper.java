@@ -4,8 +4,11 @@ import android.support.annotation.Nullable;
 import android.util.Log;
 
 import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
+import com.ndipatri.roboButton.utils.BusProvider;
 import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.Response;
@@ -28,15 +31,37 @@ public class ProximityBeaconHelper {
         void onSuccess(@Nullable String responseValue);
     }
 
-    protected ProximityBeaconProvider proximityBeaconProvider;
+    protected final ProximityBeaconProvider proximityBeaconProvider;
+
 
     public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider) {
         this.proximityBeaconProvider = proximityBeaconProvider;
     }
 
-    public void setBeaconDescription(final EddystoneBeacon eddystoneBeacon,
-                                     final String description,
-                                     final ProximityBeaconCallback callback) {
+    /**
+     * This retrieves this beacon's description from the Google Cloud (using Proximity API).
+     *
+     * The callback's onSuccess() method is only called if a non-empty description is actually retrieved.
+     *
+     * @param eddystoneBeacon
+     * @param callback
+     */
+    public void retrieveBeaconDescription(final EddystoneBeacon eddystoneBeacon,
+                                          final ProximityBeaconCallback callback) {
+
+        // NJD TODO - retrieve attachment...
+    }
+
+    /**
+     * This updates this beacon's description in the Google Cloud (using Proximity API)
+     *
+     * @param eddystoneBeacon
+     * @param description
+     * @param callback
+     */
+    public void updateBeaconDescription(final EddystoneBeacon eddystoneBeacon,
+                                        final String description,
+                                        final ProximityBeaconCallback callback) {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
@@ -103,8 +128,6 @@ public class ProximityBeaconHelper {
                         }
                     }
                 }, apiBeacon.getBeaconName(), attachmentJSONObject);
-
-
     }
 
     protected void activateBeacon(final Beacon apiBeacon, final ProximityBeaconCallback callback) {

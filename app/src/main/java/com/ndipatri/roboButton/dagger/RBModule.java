@@ -117,15 +117,15 @@ public class RBModule {
 
     @Provides
     @Singleton
-    BeaconDiscoveryProvider provideRegionDiscoveryProvider() {
+    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BusProvider bus, BeaconDao beaconDao, ProximityBeaconHelper proximityBeaconHelper ) {
 
         if (BuildVariant.useMocks) {
             return mock(BeaconDiscoveryProvider.class);
         } else
         if (BuildVariant.useStubs) {
-            return new GenericBeaconDiscoveryProviderStub(context);
+            return new GenericBeaconDiscoveryProviderStub(context, bus, beaconDao, proximityBeaconHelper);
         } else {
-            return new GenericBeaconDiscoveryProviderImpl(context);
+            return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, proximityBeaconHelper);
         }
     }
 

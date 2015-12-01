@@ -3,44 +3,19 @@ package com.ndipatri.roboButton.models;
 
 import android.support.annotation.NonNull;
 
-import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
 import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
-import com.j256.ormlite.field.DatabaseField;
-import com.j256.ormlite.table.DatabaseTable;
 import com.ndipatri.roboButton.utils.ByteUtils;
 
-import java.math.BigInteger;
-
-@DatabaseTable(tableName = "beacons")
 public class EddystoneBeacon implements Comparable {
 
-    public static final String HARDWARE_ADDRESS_COLUMN_NAME = "hardware_address";
-    @DatabaseField(id = true, columnName = HARDWARE_ADDRESS_COLUMN_NAME)
     private String hardwareAddress;
-
-    public static final String NAMESPACE_COLUMN_NAME = "namespace_hex";
-    @DatabaseField(columnName = NAMESPACE_COLUMN_NAME)
     private String namespaceHex;
-
-    public static final String INSTANCE_COLUMN_NAME = "instance_hex";
-    @DatabaseField(columnName = INSTANCE_COLUMN_NAME)
     private String instanceHex;
-
-    public static final String VOLTAGE_COLUMN_NAME = "voltage";
-    @DatabaseField(columnName = VOLTAGE_COLUMN_NAME)
     private Short batteryVoltage = null;
-
-    public static final String TEMP_COLUMN_NAME = "temperature";
-    @DatabaseField(columnName = TEMP_COLUMN_NAME)
     private Float temperature = null;
-
-    public static final String RSSI_COLUMN_NAME = "rssi";
-    @DatabaseField(columnName = RSSI_COLUMN_NAME)
     private Integer rssi = null;
-
-    public static final String TX_POWER_COLUMN_NAME = "tx_power";
-    @DatabaseField(columnName = TX_POWER_COLUMN_NAME)
     private Integer txPower = null;
+    private String description;
 
     @SuppressWarnings("unused")
     public EddystoneBeacon() {}
@@ -124,6 +99,14 @@ public class EddystoneBeacon implements Comparable {
         this.txPower = txPower;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -144,13 +127,13 @@ public class EddystoneBeacon implements Comparable {
     public String toString() {
         return "EddystoneBeacon{" +
                 "hardwareAddress='" + hardwareAddress + '\'' +
-                ", namespace='" + namespaceHex + '\'' +
-                ", instance='" + instanceHex + '\'' +
-                ", name='" + getName() + '\'' +
+                ", namespaceHex='" + namespaceHex + '\'' +
+                ", instanceHex='" + instanceHex + '\'' +
                 ", batteryVoltage=" + batteryVoltage +
                 ", temperature=" + temperature +
                 ", rssi=" + rssi +
                 ", txPower=" + txPower +
+                ", description='" + description + '\'' +
                 '}';
     }
 }

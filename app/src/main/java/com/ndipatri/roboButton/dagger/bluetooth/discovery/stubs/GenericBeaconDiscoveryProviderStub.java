@@ -6,7 +6,10 @@ import android.util.Log;
 import android.widget.Toast;
 
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.roboButton.utils.BusProvider;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +52,8 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     private List<Runnable> lostRunnables = new ArrayList<>();
 
-    public GenericBeaconDiscoveryProviderStub(final Context context) {
-        super(context);
+    public GenericBeaconDiscoveryProviderStub(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
+        super(context, bus, beaconDao, proximityBeaconHelper);
     }
 
     @Override

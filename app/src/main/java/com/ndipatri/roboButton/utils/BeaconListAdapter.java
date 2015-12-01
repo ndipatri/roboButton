@@ -10,34 +10,16 @@ import android.widget.BaseAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.android.apps.common.testing.deps.guava.base.Optional;
-import com.google.android.apps.common.testing.deps.guava.collect.Lists;
 import com.google.common.collect.ImmutableList;
 import com.ndipatri.roboButton.R;
-import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
-import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
-import com.squareup.okhttp.Callback;
-import com.squareup.okhttp.Request;
-import com.squareup.okhttp.Response;
 import com.squareup.otto.Subscribe;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
-
-import javax.inject.Inject;
 
 /**
  * This class assumes that RegionDiscovery is already underway.
@@ -125,11 +107,12 @@ public class BeaconListAdapter extends BaseAdapter {
         holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
         holder.beaconIconImageView.setEnabled(true);
 
+        // NJD TODO - need to collect desired beacon description from user
         holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 holder.beaconIconImageView.setActivated(false);
-                proximityBeaconHelper.setBeaconDescription(localEddystoneBeacon, "whatevs", new ProximityBeaconHelper.ProximityBeaconCallback() {
+                proximityBeaconHelper.updateBeaconDescription(localEddystoneBeacon, "whatevs", new ProximityBeaconHelper.ProximityBeaconCallback() {
                     @Override
                     public void onFailure() {
                         Toast.makeText(context, "Failed to name beacon.", Toast.LENGTH_SHORT).show();
@@ -139,7 +122,13 @@ public class BeaconListAdapter extends BaseAdapter {
                     @Override
                     public void onSuccess(@Nullable String responseValue) {
 
+                        // We're going to make the assumption that since we got a
+                        // success back, we do NOT need to retrieve this data from
+                        // the very same Proximity API.. We'll assume the data exists.
+                        localEddystoneBeacon.setDescription("whatevs");
+                        beaconDao.update(localEddystoneBeacon);
 
+                        busProvider.post(new BeaconFoundEvent(localEddystoneBeacon));
 
                         holder.beaconIconImageView.setActivated(true);
                     }
