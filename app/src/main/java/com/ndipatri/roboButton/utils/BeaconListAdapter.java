@@ -15,6 +15,7 @@ import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
+import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.squareup.otto.Subscribe;
@@ -31,20 +32,17 @@ public class BeaconListAdapter extends BaseAdapter {
     protected final Context context;
     protected final BusProvider busProvider;
     protected final BeaconDao beaconDao;
-    protected final ProximityBeaconHelper proximityBeaconHelper;
 
     private List<EddystoneBeacon> eddystoneBeaconList;
     private LayoutInflater inflater;
 
     public BeaconListAdapter(final Context context,
                              final BusProvider busProvider,
-                             final BeaconDao beaconDao,
-                             final ProximityBeaconHelper proximityBeaconHelper) {
+                             final BeaconDao beaconDao) {
 
         this.context = context;
         this.busProvider = busProvider;
         this.beaconDao = beaconDao;
-        this.proximityBeaconHelper = proximityBeaconHelper;
 
         this.inflater = LayoutInflater.from(context);
 
@@ -106,35 +104,6 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
         holder.beaconIconImageView.setEnabled(true);
-
-        // NJD TODO - need to collect desired beacon description from user
-        holder.beaconIconImageView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                holder.beaconIconImageView.setActivated(false);
-                proximityBeaconHelper.updateBeaconDescription(localEddystoneBeacon, "whatevs", new ProximityBeaconHelper.ProximityBeaconCallback() {
-                    @Override
-                    public void onFailure() {
-                        Toast.makeText(context, "Failed to name beacon.", Toast.LENGTH_SHORT).show();
-                        holder.beaconIconImageView.setActivated(true);
-                    }
-
-                    @Override
-                    public void onSuccess(@Nullable String responseValue) {
-
-                        // We're going to make the assumption that since we got a
-                        // success back, we do NOT need to retrieve this data from
-                        // the very same Proximity API.. We'll assume the data exists.
-                        localEddystoneBeacon.setDescription("whatevs");
-                        beaconDao.update(localEddystoneBeacon);
-
-                        busProvider.post(new BeaconFoundEvent(localEddystoneBeacon));
-
-                        holder.beaconIconImageView.setActivated(true);
-                    }
-                });
-            }
-        });
 
         if (localEddystoneBeacon.getRssi() != null) {
             holder.rssiTextView.setText("RSSI: " + localEddystoneBeacon.getRssi());

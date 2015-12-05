@@ -27,7 +27,7 @@ public interface ProximityBeaconProvider {
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beaconinfo/getforobserved
    */
-  void getForObserved(Callback callback, JSONObject requestBody, String apiKey);
+  void getForObserved(Callback callback, JSONObject requestBody);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/activate

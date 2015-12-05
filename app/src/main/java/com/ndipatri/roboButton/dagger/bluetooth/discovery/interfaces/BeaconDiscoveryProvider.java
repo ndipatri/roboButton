@@ -10,6 +10,7 @@ import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.roboButton.utils.BusProvider;
 
 import javax.inject.Inject;
@@ -74,7 +75,7 @@ public abstract class BeaconDiscoveryProvider {
         // all consumers of these beacons and is mutable.
         //
         // We could use Google's NearbyAPI, but since we're already using the ProximityAPI, we'll use that...
-        proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback() {
+        proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
             @Override
             public void onFailure() {
                 Log.d(TAG, "No description available for found beacon.");

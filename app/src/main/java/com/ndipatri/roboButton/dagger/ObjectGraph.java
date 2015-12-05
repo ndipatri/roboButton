@@ -15,6 +15,7 @@ import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.LightBlueButtonDiscoveryProviderImpl;
+import com.ndipatri.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.roboButton.fragments.ButtonFragment;
 import com.ndipatri.roboButton.receivers.ToggleReceiver;
@@ -39,6 +40,7 @@ public interface ObjectGraph {
     void inject(ButtonFragment thingy);
 
     void inject(ButtonDetailsDialogFragment thingy);
+    void inject(BeaconDetailsDialogFragment thingy);
     void inject(ViewNearbyBeaconsActivity thingy);
 
     void inject(BeaconListAdapter thingy);

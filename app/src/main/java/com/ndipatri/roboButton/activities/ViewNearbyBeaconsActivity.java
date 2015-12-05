@@ -13,6 +13,9 @@ import android.widget.ListView;
 import com.google.android.gms.common.AccountPicker;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
+import com.ndipatri.roboButton.fragments.BeaconDetailsDialogFragment;
+import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
 import com.ndipatri.roboButton.utils.BeaconListAdapter;
@@ -29,7 +32,7 @@ public class ViewNearbyBeaconsActivity extends Activity {
     protected BeaconListAdapter beaconListAdapter;
 
     public ViewNearbyBeaconsActivity() {
-        ((RBApplication)getApplicationContext()).getGraph().inject(this);
+        RBApplication.getInstance().getGraph().inject(this);
     }
 
     @Override
@@ -83,12 +86,16 @@ public class ViewNearbyBeaconsActivity extends Activity {
         return new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                // NJD TODO - Need to add ability to 'un pair' a beacon from here
 
+                EddystoneBeacon beacon = beaconListAdapter.getItem(position);
+
+                BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(beacon.getHardwareAddress());
+                dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
             }
         };
     }
 
+    // NJD TODO
     private void pickUserAccount() {
         String[] accountTypes = new String[]{"com.google"};
         Intent intent = AccountPicker.newChooseAccountIntent(

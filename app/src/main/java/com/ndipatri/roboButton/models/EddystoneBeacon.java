@@ -4,7 +4,9 @@ package com.ndipatri.roboButton.models;
 import android.support.annotation.NonNull;
 
 import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
-import com.ndipatri.roboButton.utils.ByteUtils;
+
+import org.apache.commons.codec.DecoderException;
+import org.apache.commons.codec.binary.*;
 
 public class EddystoneBeacon implements Comparable {
 
@@ -13,7 +15,7 @@ public class EddystoneBeacon implements Comparable {
     private String instanceHex;
     private Short batteryVoltage = null;
     private Float temperature = null;
-    private Integer rssi = null;
+    private Integer rssi = 0;
     private Integer txPower = null;
     private String description;
 
@@ -45,8 +47,18 @@ public class EddystoneBeacon implements Comparable {
 
     public byte[] getAdvertiseId() {
 
-        byte[] namespaceBytes = ByteUtils.hexStringToByteArray(getNamespaceHex());
-        byte[] instanceBytes = ByteUtils.hexStringToByteArray(getInstanceHex());
+        byte[] namespaceBytes = new byte[0];
+        try {
+            namespaceBytes = Hex.decodeHex(getNamespaceHex().toCharArray());
+        } catch (DecoderException e) {
+            e.printStackTrace();
+        }
+        byte[] instanceBytes = new byte[0];
+        try {
+            instanceBytes = Hex.decodeHex(getInstanceHex().toCharArray());
+        } catch (DecoderException e) {
+            e.printStackTrace();
+        }
 
         return Bytes.concat(namespaceBytes, instanceBytes);
     }

@@ -2,9 +2,6 @@ package com.ndipatri.roboButton.events;
 
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 
-/**
- * Created by ndipatri on 1/1/14.
- */
 public class BeaconFoundEvent {
 
     public EddystoneBeacon eddystoneBeacon;

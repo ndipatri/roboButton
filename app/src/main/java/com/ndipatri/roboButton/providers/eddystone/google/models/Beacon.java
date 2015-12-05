@@ -36,15 +36,16 @@ import java.math.BigInteger;
  */
 public class Beacon implements Parcelable {
     // These constants are in the Proximity Service Status enum:
-    static final String STATUS_UNSPECIFIED = "STATUS_UNSPECIFIED";
-    static final String STATUS_ACTIVE = "ACTIVE";
-    static final String STATUS_INACTIVE = "INACTIVE";
-    static final String STATUS_DECOMMISSIONED = "DECOMMISSIONED";
-    static final String STABILITY_UNSPECIFIED = "STABILITY_UNSPECIFIED";
+    public static final String STATUS_UNSPECIFIED = "STATUS_UNSPECIFIED";
+    public static final String STATUS_ACTIVE = "ACTIVE";
+    public static final String STATUS_NOT_FOUND = "NOT_FOUND";
+    public static final String STATUS_INACTIVE = "INACTIVE";
+    public static final String STATUS_DECOMMISSIONED = "DECOMMISSIONED";
+    public static final String STABILITY_UNSPECIFIED = "STABILITY_UNSPECIFIED";
 
     // These constants are convenience for this app:
-    static final String UNREGISTERED = "UNREGISTERED";
-    static final String NOT_AUTHORIZED = "NOT_AUTHORIZED";
+    public static final String UNREGISTERED = "UNREGISTERED";
+    public static final String NOT_AUTHORIZED = "NOT_AUTHORIZED";
 
     String type;
     byte[] id;
@@ -155,6 +156,10 @@ public class Beacon implements Parcelable {
         return ByteUtils.convertBytesToHex(id);
     }
 
+    public byte[] getId() {
+        return id;
+    }
+
     /**
      * The beaconName is formatted as "beacons/%d!%s" where %d is an integer representing the
      * beacon ID type. For Eddystone this is 3. The %s is the base16 (hex) ASCII for the ID bytes.
@@ -249,4 +254,15 @@ public class Beacon implements Parcelable {
         }
     };
 
+    public String getType() {
+        return type;
+    }
+
+    public int getRssi() {
+        return rssi;
+    }
+
+    public String getStatus() {
+        return status;
+    }
 }

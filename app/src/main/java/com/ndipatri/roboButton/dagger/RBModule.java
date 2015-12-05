@@ -145,9 +145,8 @@ public class RBModule {
 
     @Provides
     BeaconListAdapter provideBeaconListAdapter(final BusProvider busProvider,
-                                               final BeaconDao beaconDao,
-                                               final ProximityBeaconHelper proximityBeaconHelper) {
+                                               final BeaconDao beaconDao) {
 
-        return new BeaconListAdapter(context, busProvider, beaconDao, proximityBeaconHelper);
+        return new BeaconListAdapter(context, busProvider, beaconDao);
     }
 }

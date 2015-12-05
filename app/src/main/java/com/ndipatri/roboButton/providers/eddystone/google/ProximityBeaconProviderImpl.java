@@ -45,6 +45,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
     private static final String SCOPE = "https://www.googleapis.com/auth/userlocation.beacon.registry";
     public static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json; charset=utf-8");
+    public static final String API_KEY="AIzaSyBB6lWhl4vwjogA-9aXHZR0Zrg8kBvfFDo";
 
     public static final int REQUEST_CODE_PICK_ACCOUNT = 1000;
     public static final int REQUEST_CODE_ENABLE_BLE = 1001;
@@ -65,7 +66,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     }
 
     @Override
-    public void getForObserved(Callback callback, JSONObject requestBody, String apiKey) {
+    public void getForObserved(Callback callback, JSONObject requestBody) {
         // The authorization step here isn't strictly necessary. The API key is enough.
         new AuthTask("beaconinfo:getforobserved", POST, false, requestBody.toString(), callback).execute();
     }
@@ -193,9 +194,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
 
                 } else {
 
-                    String publicKey = "AIzaSyBB6lWhl4vwjogA-9aXHZR0Zrg8kBvfFDo";
-
-                    StringBuilder urlPartBuilder = new StringBuilder(urlPart).append("?key=").append(publicKey);
+                    StringBuilder urlPartBuilder = new StringBuilder(urlPart).append("?key=").append(API_KEY);
 
                     requestBuilder.url(ENDPOINT + urlPartBuilder.toString());
                 }
@@ -214,6 +213,9 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
                         break;
                 }
                 Request request = requestBuilder.build();
+
+                Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + json + "'");
+
                 httpClient.newCall(request).enqueue(new HttpCallback(callback));
             } catch (GeneralSecurityException e) {
                 // GooglePlayServices.apk is either old, disabled, or not present

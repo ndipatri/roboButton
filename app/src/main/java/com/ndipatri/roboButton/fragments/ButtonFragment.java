@@ -62,8 +62,6 @@ public class ButtonFragment extends Fragment {
     protected @InjectView(R.id.progressView) ProgressView progressView;
     protected @InjectView(R.id.buttonLabelTextView) TextView buttonLabelTextView;
 
-    ButtonDetailsDialogFragment dialog = null;
-
     public ButtonFragment() {
         RBApplication.getInstance().getGraph().inject(this);
     }
@@ -104,7 +102,7 @@ public class ButtonFragment extends Fragment {
             @Override
             public boolean onLongClick(View v) {
 
-                dialog = ButtonDetailsDialogFragment.newInstance(getButtonId());
+                ButtonDetailsDialogFragment dialog = ButtonDetailsDialogFragment.newInstance(getButtonId());
                 dialog.show(getFragmentManager().beginTransaction(), "button details dialog");
 
                 return false;

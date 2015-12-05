@@ -85,6 +85,9 @@
 -keep class com.ndipatri.** { *; }
 -keepclassmembers class com.ndipatri.** { public *; }
 
+-keep class org.apache.commons.codec.** { *; }
+-keepclassmembers class org.apache.commons.codec.** { public *; }
+
 -keepclassmembers class ** {
     @com.squareup.otto.Subscribe public *;
     @com.squareup.otto.Produce public *;

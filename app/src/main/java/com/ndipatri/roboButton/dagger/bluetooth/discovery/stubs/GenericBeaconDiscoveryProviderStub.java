@@ -10,6 +10,7 @@ import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
+import com.ndipatri.roboButton.utils.ByteUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     private static final String TAG = GenericBeaconDiscoveryProviderStub.class.getCanonicalName();
 
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
-    public static final boolean SHOULD_CYCLE = true;
+    public static final boolean SHOULD_CYCLE = false;
 
     // NJD TODO - The application currently does NOT support more than one concurrent beacon!
     public static final int MAX_BEACON_COUNT = 1;
@@ -139,7 +140,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
      */
     private EddystoneBeacon getEddystoneUIDBeacon() {
 
-        String instanceString = "e7c091f6d6" + Integer.toHexString((int)(Math.random()*64));
+        String instanceString = "e7c091f6d6" + ByteUtils.convertBytesToHex(new byte[] {(byte)(Math.random() * 8)});
         return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString);
     }
 
