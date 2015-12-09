@@ -82,7 +82,7 @@ public interface ProximityBeaconProvider {
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/list
    */
-  void listAttachments(Callback callback, String beaconName);
+  void listAttachments(Callback callback, String beaconName, String namespace, String type);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.diagnostics/list

@@ -3,6 +3,7 @@ package com.ndipatri.roboButton.models;
 
 import android.support.annotation.NonNull;
 
+import com.google.android.apps.common.testing.deps.guava.base.Optional;
 import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
 
 import org.apache.commons.codec.DecoderException;
@@ -111,8 +112,8 @@ public class EddystoneBeacon implements Comparable {
         this.txPower = txPower;
     }
 
-    public String getDescription() {
-        return description;
+    public Optional<String> getDescription() {
+        return Optional.fromNullable(description);
     }
 
     public void setDescription(String description) {

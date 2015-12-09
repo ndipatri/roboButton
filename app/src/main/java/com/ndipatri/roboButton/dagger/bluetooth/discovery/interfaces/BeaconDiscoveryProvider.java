@@ -3,6 +3,7 @@ package com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces;
 import android.content.Context;
 import android.support.annotation.Nullable;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
@@ -69,28 +70,34 @@ public abstract class BeaconDiscoveryProvider {
 
     protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d(TAG, "Found beacon! (" + beacon + "')");
-        beaconDao.addNearbyBeacon(beacon);
 
         // Some beacon information is stored in the Google Cloud so it's available to
         // all consumers of these beacons and is mutable.
         //
         // We could use Google's NearbyAPI, but since we're already using the ProximityAPI, we'll use that...
-        proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
-            @Override
-            public void onFailure() {
-                Log.d(TAG, "No description available for found beacon.");
-            }
+        //
+        // We only do this when we first detect the nearby beacon
+        if (!beaconDao.getNearbyBeacon(beacon.getHardwareAddress()).isPresent()) {
 
-            @Override
-            public void onSuccess(String responseValue) {
-                Log.d(TAG, "Description retrieved for found beacon!");
+            beaconDao.addNearbyBeacon(beacon);
 
-                beacon.setDescription(responseValue);
-                beaconDao.update(beacon);
+            proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+                @Override
+                public void onFailure() {
+                    Log.d(TAG, "No description available for found beacon.");
+                }
 
-                bus.post(new BeaconFoundEvent(beacon));
-            }
-        });
+                @Override
+                public void onSuccess(String responseValue) {
+                    Log.d(TAG, "Description retrieved for found beacon!");
+
+                    beacon.setDescription(responseValue);
+                    beaconDao.update(beacon);
+
+                    bus.post(new BeaconFoundEvent(beacon));
+                }
+            });
+        }
 
         // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,
         // it will emit another.

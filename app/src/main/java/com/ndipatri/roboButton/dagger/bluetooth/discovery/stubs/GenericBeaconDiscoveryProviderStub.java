@@ -36,10 +36,9 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     private static final String TAG = GenericBeaconDiscoveryProviderStub.class.getCanonicalName();
 
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
-    public static final boolean SHOULD_CYCLE = false;
+    public static final boolean SHOULD_CYCLE = true;
 
-    // NJD TODO - The application currently does NOT support more than one concurrent beacon!
-    public static final int MAX_BEACON_COUNT = 1;
+    public static final int MAX_BEACON_COUNT = 2;
 
     public static final  long BEACON_FOUND_INTERVAL = 10000; // how long the beacon is found
 
@@ -49,12 +48,24 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     private Handler mainThreadHandler = new Handler();
 
-    private List<EddystoneBeacon> foundBeacons = new ArrayList<>();
+    private List<EddystoneBeacon> nearbyBeacons = new ArrayList<>();
+
+    private List<EddystoneBeacon> beaconPool = new ArrayList<>();
 
     private List<Runnable> lostRunnables = new ArrayList<>();
 
     public GenericBeaconDiscoveryProviderStub(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         super(context, bus, beaconDao, proximityBeaconHelper);
+
+        fillBeaconPool();
+    }
+
+    private void fillBeaconPool() {
+        for (int count=0; count<MAX_BEACON_COUNT; count++) {
+
+            String instanceString = "e7c091f6d6" + ByteUtils.convertBytesToHex(new byte[] {(byte)count});
+            beaconPool.add(new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString));
+        }
     }
 
     @Override
@@ -84,20 +95,24 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
         public void run() {
             if (scanning) {
                 Toast.makeText(context, "Beacon eddystoneBeacon found.", Toast.LENGTH_SHORT).show();
-                final EddystoneBeacon foundBeacon = simulateFoundBeacon();
+                if (nearbyBeacons.size() < MAX_BEACON_COUNT) {
+                    final EddystoneBeacon foundBeacon = simulateFoundBeacon();
 
-                // This is test code.. it's meant to be recompiled with value below for various behaviors.
-                //noinspection ConstantConditions
-                if (SHOULD_CYCLE) {
-                    Runnable lostRunnable = getBeaconLostRunnable(foundBeacon);
-                    mainThreadHandler.postDelayed(lostRunnable, BEACON_FOUND_INTERVAL * (foundBeacons.size() + 1));
-                    lostRunnables.add(lostRunnable);
-                } else {
-                    // beacon is to remain present indefinitely
-                }
+                    // Depending on 'SHOULD_CYCLE' we decide if beacon will eventually become lost.
+                    // This is test code.. it's meant to be recompiled with value below for various behaviors.
+                    //noinspection ConstantConditions
+                    if (SHOULD_CYCLE) {
+                        Runnable lostRunnable = getBeaconLostRunnable(foundBeacon);
+                        mainThreadHandler.postDelayed(lostRunnable, BEACON_FOUND_INTERVAL * (nearbyBeacons.size() + 1));
+                        lostRunnables.add(lostRunnable);
+                    } else {
+                        // beacon is to remain present indefinitely
+                    }
 
-                if (foundBeacons.size() < MAX_BEACON_COUNT) {
-                    mainThreadHandler.postDelayed(beaconFoundRunnable, BEACON_FOUND_INTERVAL);
+                    // We keep finding new beacons until we hit 'MAX_BEACON_COUNT'
+                    if (nearbyBeacons.size() < MAX_BEACON_COUNT) {
+                        mainThreadHandler.postDelayed(beaconFoundRunnable, BEACON_FOUND_INTERVAL);
+                    }
                 }
             }
         }
@@ -118,8 +133,9 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     }
 
     private EddystoneBeacon simulateFoundBeacon() {
-        EddystoneBeacon foundBeacon = getEddystoneUIDBeacon();
-        foundBeacons.add(foundBeacon);
+
+        EddystoneBeacon foundBeacon = beaconPool.remove(0);
+        nearbyBeacons.add(foundBeacon);
 
         // Beacon update without telemetry
         processBeaconFound(foundBeacon);
@@ -131,17 +147,10 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     }
 
     private void simulateLostBeacon(EddystoneBeacon beaconToBecomeLost) {
-        foundBeacons.remove(beaconToBecomeLost);
+        nearbyBeacons.remove(beaconToBecomeLost);
+        beaconPool.add(beaconToBecomeLost);
+
         processBeaconLost(beaconToBecomeLost);
-    }
-
-    /**
-     * Beacon rendered from UID advertisement
-     */
-    private EddystoneBeacon getEddystoneUIDBeacon() {
-
-        String instanceString = "e7c091f6d6" + ByteUtils.convertBytesToHex(new byte[] {(byte)(Math.random() * 8)});
-        return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString);
     }
 
     private EddystoneBeacon getEddystoneTelemetryBeacon(String hardwareAddress, String namespace, String instance) {

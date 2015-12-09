@@ -45,7 +45,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
     private static final String SCOPE = "https://www.googleapis.com/auth/userlocation.beacon.registry";
     public static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json; charset=utf-8");
-    public static final String API_KEY="AIzaSyBB6lWhl4vwjogA-9aXHZR0Zrg8kBvfFDo";
+    public static final String API_KEY="AIzaSyAvZDhzS0cI_jhCJFJk3sYpo1XvjpsezL0";
 
     public static final int REQUEST_CODE_PICK_ACCOUNT = 1000;
     public static final int REQUEST_CODE_ENABLE_BLE = 1001;
@@ -122,8 +122,8 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     }
 
     @Override
-    public void listAttachments(Callback callback, String beaconName) {
-        new AuthTask(beaconName + "/attachments?namespacedType=*/*", GET, true, "", callback).execute();
+    public void listAttachments(Callback callback, String beaconName, String namespace, String type) {
+        new AuthTask(beaconName + "/attachments?namespacedType=" + namespace + "/" + type , GET, true, "", callback).execute();
     }
 
     @Override
@@ -145,10 +145,6 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
         private final boolean authorizationRequired;
         private final String json;
         private final Callback callback;
-
-        //AuthTask(String urlPart, boolean authorizationRequired, Callback callback) {
-        //  this(urlPart, GET, authorizationRequired,  "", callback);
-        //}
 
         AuthTask(String urlPart, int method, boolean authorizationRequired, String json, Callback callback) {
             this.urlPart = urlPart;
@@ -184,7 +180,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
                             .setJsonFactory(JacksonFactory.getDefaultInstance())
                             .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
                             .setServiceAccountScopes(Collections.singleton(SCOPE))
-                    .setServiceAccountPrivateKey(serviceAccountPrivateKey)
+                            .setServiceAccountPrivateKey(serviceAccountPrivateKey)
                             .build();
 
                     credential.refreshToken();

@@ -92,7 +92,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                         if (!newDescription.isEmpty() &&
                                 ( beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
 
-                            proximityBeaconHelper.updateBeaconDescription(beacon, descriptionEditText.getText().toString(), new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+                            final String description = descriptionEditText.getText().toString();
+                            proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
                                 @Override
                                 public void onFailure() {
                                     String msg = "Failed to name beacon.";
@@ -109,7 +110,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                                     // We're going to make the assumption that since we got a
                                     // success back, we do NOT need to retrieve this data from
                                     // the very same Proximity API.. We'll assume the data exists.
-                                    beacon.setDescription("whatevs");
+                                    beacon.setDescription(description);
                                     beaconDao.update(beacon);
 
                                     bus.post(new BeaconFoundEvent(beacon));
@@ -149,7 +150,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     protected void setupViews() {
         final EddystoneBeacon beacon = getBeacon().get();
-        descriptionEditText.setHint(beacon.getDescription());
+        if (beacon.getDescription().isPresent()) {
+            descriptionEditText.setHint(beacon.getDescription().get());
+        }
     }
 
     private synchronized String getBeaconHardwareAddress() {
