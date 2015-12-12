@@ -29,10 +29,6 @@ public class EddystoneBeacon implements Comparable {
         this.instanceHex = instanceHex;
     }
 
-    protected String generateRegionName(final String hardwareAddress, final String namespace, final String instance) {
-        return "EddystoneBeacon('" + hardwareAddress + ":" + namespace + ":" + instance + "')";
-    }
-
     @Override
     public int compareTo(@NonNull Object another) {
 
@@ -77,7 +73,11 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public String getName() {
-        return generateRegionName(hardwareAddress, namespaceHex, instanceHex);
+        if (getDescription().isPresent()) {
+            return getDescription().get();
+        } else {
+            return "EddystoneBeacon('" + namespaceHex + ":" + instanceHex + "')";
+        }
     }
 
     public Short getBatteryVoltage() {

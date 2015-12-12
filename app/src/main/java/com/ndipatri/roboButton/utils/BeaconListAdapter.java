@@ -102,7 +102,6 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.nameTextView.setText(localEddystoneBeacon.getName());
 
-        holder.macTextView.setText(localEddystoneBeacon.getHardwareAddress());
         holder.beaconIconImageView.setEnabled(true);
 
         if (localEddystoneBeacon.getRssi() != null) {
@@ -143,7 +142,6 @@ public class BeaconListAdapter extends BaseAdapter {
 
     static class ViewHolder {
         final TextView nameTextView;
-        final TextView macTextView;
         final TextView txPowerTextView;
         final TextView temperatureTextView;
         final TextView rssiTextView;
@@ -154,7 +152,6 @@ public class BeaconListAdapter extends BaseAdapter {
 
         ViewHolder(View view) {
             nameTextView = (TextView) view.findViewWithTag("name");
-            macTextView = (TextView) view.findViewWithTag("mac");
             txPowerTextView = (TextView) view.findViewWithTag("txPower");
             temperatureTextView = (TextView) view.findViewWithTag("temperature");
             rssiTextView = (TextView) view.findViewWithTag("rssi");

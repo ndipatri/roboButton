@@ -38,7 +38,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
     public static final boolean SHOULD_CYCLE = true;
 
-    public static final int MAX_BEACON_COUNT = 2;
+    public static final int MAX_BEACON_COUNT = 1;
 
     public static final  long BEACON_FOUND_INTERVAL = 10000; // how long the beacon is found
 

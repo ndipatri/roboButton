@@ -152,8 +152,13 @@ public class Beacon implements Parcelable {
         return json;
     }
 
-    public String getHexId() {
-        return ByteUtils.convertBytesToHex(id);
+    public static String getHexId(final EddystoneBeacon eddystoneBeacon) {
+        return getHexId(eddystoneBeacon.getAdvertiseId());
+
+    }
+
+    public static String getHexId(byte[] idBytes) {
+        return ByteUtils.convertBytesToHex(idBytes);
     }
 
     public byte[] getId() {
@@ -165,7 +170,7 @@ public class Beacon implements Parcelable {
      * beacon ID type. For Eddystone this is 3. The %s is the base16 (hex) ASCII for the ID bytes.
      */
     public String getBeaconName() {
-        return String.format("beacons/3!%s", getHexId());
+        return String.format("beacons/3!%s", getHexId(id));
     }
 
     @Nullable

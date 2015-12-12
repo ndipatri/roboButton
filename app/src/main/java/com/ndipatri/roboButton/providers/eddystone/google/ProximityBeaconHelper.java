@@ -7,6 +7,7 @@ import com.google.android.apps.common.testing.deps.guava.base.Optional;
 import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
+import com.ndipatri.roboButton.utils.ByteUtils;
 import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.Response;
@@ -272,7 +273,7 @@ public class ProximityBeaconHelper {
                                 // NJD TODO - For now, grab first.
                                 JSONObject attachment = attachments.getJSONObject(0);
 
-                                callback.onSuccess("bubba");
+                                callback.onSuccess(new String(BaseEncoding.base64().decode(attachment.getString("data"))));
 
                             } catch (JSONException e) {
                                 Log.e(TAG, "Exception in fetching attachments", e);
