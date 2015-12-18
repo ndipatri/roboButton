@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.google.android.apps.common.testing.deps.guava.base.Optional;
 import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
+import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.roboButton.utils.ByteUtils;
@@ -12,11 +13,14 @@ import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.Response;
 
+import org.joda.time.DateTime;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * This provides convenience methods for using Google's Proximity API.  This class handles
@@ -30,11 +34,13 @@ public class ProximityBeaconHelper {
 
     public interface ProximityBeaconCallback<T> {
         void onFailure();
+
         void onSuccess(@Nullable T responseObject);
     }
 
     protected final ProximityBeaconProvider proximityBeaconProvider;
 
+    protected AttachmentCache attachmentCache = new AttachmentCache();
 
     public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider) {
         this.proximityBeaconProvider = proximityBeaconProvider;
@@ -42,34 +48,43 @@ public class ProximityBeaconHelper {
 
     /**
      * This retrieves this beacon's description from the Google Cloud (using Proximity API).
-     *
+     * <p>
      * The callback's onSuccess() method is only called if a non-empty description is actually retrieved.
-     *
+     * <p>
      * This method assumes the beacon is registered; if not, certainly no attachments will exist anyway.
      *
      * @param eddystoneBeacon
      * @param callback
      */
-    public void retrieveBeaconDescription(final EddystoneBeacon eddystoneBeacon,
-                                          final ProximityBeaconCallback<String> callback) {
+    public void retrieveBeaconAttachment(final EddystoneBeacon eddystoneBeacon,
+                                         final ProximityBeaconCallback<BeaconAttachment> callback) {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
-        initializeProximityAPIForBeacon(apiBeacon, new ProximityBeaconCallback<Void>() {
-            @Override
-            public void onFailure() {
-                callback.onFailure();
-            }
+        Optional<BeaconAttachment> cachedAttachment = attachmentCache.getAttachment(apiBeacon);
 
-            @Override
-            public void onSuccess(@Nullable Void responseObject) {
-                Log.d(TAG, "ProximityAPI: Retrieving Description for Beacon...");
-                retrieveAttachment(apiBeacon,
-                                   namespace.get(),
-                                   "string",
-                                   callback);
-            }
-        });
+        if (cachedAttachment.isPresent()) {
+            callback.onSuccess(cachedAttachment.get());
+            return;
+
+        } else {
+
+            initializeProximityAPIForBeacon(apiBeacon, new ProximityBeaconCallback<Void>() {
+                @Override
+                public void onFailure() {
+                    callback.onFailure();
+                }
+
+                @Override
+                public void onSuccess(@Nullable Void responseObject) {
+                    Log.d(TAG, "ProximityAPI: Retrieving Description for Beacon...");
+                    retrieveAttachment(apiBeacon,
+                            namespace.get(),
+                            "string",
+                            callback);
+                }
+            });
+        }
     }
 
     /**
@@ -94,11 +109,30 @@ public class ProximityBeaconHelper {
             @Override
             public void onSuccess(@Nullable Void responseObject) {
                 Log.d(TAG, "ProximityAPI: Attaching Description '" + description + "' to Beacon...");
-                createAttachment(apiBeacon,
+
+                // Ok before we can update our beacon, we have to retrieve the attachment object (which may or may not be cached)
+                retrieveAttachment(apiBeacon,
                         namespace.get(),
                         "string",
-                        description,
-                        callback);
+                        new ProximityBeaconCallback<BeaconAttachment>() {
+                            @Override
+                            public void onFailure() {
+                                callback.onFailure();
+                            }
+
+                            @Override
+                            public void onSuccess(@Nullable BeaconAttachment attachment) {
+
+                                attachment.setBeaconDescription(description);
+
+                                createAttachment(apiBeacon,
+                                        namespace.get(),
+                                        "string",
+                                        attachment,
+                                        callback);
+
+                            }
+                        });
             }
         });
     }
@@ -185,19 +219,27 @@ public class ProximityBeaconHelper {
         });
     }
 
-    protected void createAttachment(final Beacon apiBeacon, final String namespace, final String type, final String value, final ProximityBeaconCallback<String> callback) {
+    protected void createAttachment(final Beacon apiBeacon, final String namespace, final String type, final BeaconAttachment beaconAttachment, final ProximityBeaconCallback<String> callback) {
+
+        final int attachmentLengthInBytes;
 
         final JSONObject attachmentJSONObject;
         try {
+            byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
+            attachmentLengthInBytes = beaconAttachmentBytes.length;
             attachmentJSONObject = new JSONObject().put("namespacedType", String.format("%s/%s", namespace, type))
-                    .put("data", BaseEncoding.base64().encode(value.getBytes()));
+                    .put("data", BaseEncoding.base64().encode(beaconAttachmentBytes));
         } catch (JSONException e) {
             Log.e(TAG, "Invalid attachment data.", e);
             callback.onFailure();
             return;
+        } catch (IOException e) {
+            Log.e(TAG, "Unable to serialize BeaconAttachment.", e);
+            callback.onFailure();
+            return;
         }
 
-        // The API isn't CRUD for attachments.  There is now way to update an attachment.  You can only create, delete, list.
+        // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
         proximityBeaconProvider.batchDeleteAttachments(
                 new Callback() {
@@ -227,8 +269,8 @@ public class ProximityBeaconHelper {
                                             String body = response.body().string();
                                             Log.d(TAG, "ProximityAPI: Attach Response body (" + body + ").");
                                             if (response.isSuccessful()) {
-                                                Log.d(TAG, "ProximityAPI: Assigned attachment with value length '" + value.getBytes().length + "'.");
-                                                callback.onSuccess(Integer.toString(value.getBytes().length));
+                                                Log.d(TAG, "ProximityAPI: Assigned attachment with value length '" + attachmentLengthInBytes + "'.");
+                                                callback.onSuccess(Integer.toString(attachmentLengthInBytes));
 
                                             } else {
                                                 Log.e(TAG, "ProximityAPI: Failed to attach description.");
@@ -246,132 +288,148 @@ public class ProximityBeaconHelper {
                 }, apiBeacon.getBeaconName());
     }
 
-    protected void retrieveAttachment(final Beacon apiBeacon, final String namespace, final String type, final ProximityBeaconCallback<String> callback) {
+    protected void retrieveAttachment(final Beacon apiBeacon, final String namespace, final String type, final ProximityBeaconCallback<BeaconAttachment> callback) {
 
-        proximityBeaconProvider.listAttachments(
-                new Callback() {
-                    @Override
-                    public void onFailure(Request request, IOException e) {
-                        Log.e(TAG, "ProximityAPI: Failed to retrieve attachment.", e);
-                        callback.onFailure();
-                    }
+        Optional<BeaconAttachment> cachedAttachment = attachmentCache.getAttachment(apiBeacon);
 
-                    @Override
-                    public void onResponse(Response response) throws IOException {
-                        String body = response.body().string();
-                        Log.d(TAG, "ProximityAPI: ListAttachments Response body (" + body + ").");
-
-                        if (response.isSuccessful()) {
-                            try {
-                                JSONObject json = new JSONObject(body);
-                                if (json.length() == 0) {  // No attachment data
-                                    Log.e(TAG, "No attachments found");
-                                    callback.onFailure();
-                                }
-                                JSONArray attachments = json.getJSONArray("attachments");
-
-                                // NJD TODO - For now, grab first.
-                                JSONObject attachment = attachments.getJSONObject(0);
-
-                                callback.onSuccess(new String(BaseEncoding.base64().decode(attachment.getString("data"))));
-
-                            } catch (JSONException e) {
-                                Log.e(TAG, "Exception in fetching attachments", e);
-                                callback.onFailure();
-                            }
-                        } else {
-                            Log.e(TAG, "Failed to retrieve attachments");
+        if (cachedAttachment.isPresent()) {
+            callback.onSuccess(cachedAttachment.get());
+            return;
+        } else {
+            proximityBeaconProvider.listAttachments(
+                    new Callback() {
+                        @Override
+                        public void onFailure(Request request, IOException e) {
+                            Log.e(TAG, "ProximityAPI: Failed to retrieve attachment.", e);
                             callback.onFailure();
                         }
-                    }
-                }, apiBeacon.getBeaconName(), namespace, type);
+
+                        @Override
+                        public void onResponse(Response response) throws IOException {
+                            String body = response.body().string();
+                            Log.d(TAG, "ProximityAPI: ListAttachments Response body (" + body + ").");
+
+                            if (response.isSuccessful()) {
+                                try {
+                                    JSONObject json = new JSONObject(body);
+                                    if (json.length() == 0) {  // No attachment data
+                                        Log.e(TAG, "No attachments found");
+                                        callback.onFailure();
+                                    }
+                                    JSONArray attachments = json.getJSONArray("attachments");
+
+                                    // NJD TODO - For now, grab first.
+                                    JSONObject attachmentJSONObject = attachments.getJSONObject(0);
+
+                                    byte[] attachmentBytes = BaseEncoding.base64().decode(attachmentJSONObject.getString("data"));
+
+                                    BeaconAttachment attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
+
+                                    attachmentCache.cacheAttachment(apiBeacon, attachment);
+
+                                    callback.onSuccess(attachment);
+
+                                } catch (JSONException e) {
+                                    Log.e(TAG, "Exception in fetching attachments", e);
+                                    callback.onFailure();
+                                } catch (IOException e) {
+                                    Log.e(TAG, "Exception while rendering retrieved attachment into a BeaconAttachment.", e);
+                                    callback.onFailure();
+                                } catch (ClassNotFoundException e) {
+                                    Log.e(TAG, "Exception while rendering retrieved attachment into a BeaconAttachment.", e);
+                                    callback.onFailure();
+                                }
+                            } else {
+                                Log.e(TAG, "Failed to retrieve attachments");
+                                callback.onFailure();
+                            }
+                        }
+                    }, apiBeacon.getBeaconName(), namespace, type);
+        }
     }
 
     /**
-     *
      * NJD - I couldn't get this implementation (getForObserved) to work.  It didnt' like the API key I was sending.  I also
      * tried including the OAuth header.
-     *
+     * <p>
      * ri.roboButton.providers.eddystone.google.ProximityBeaconHelper: ProximityAPI: GetForObserved Response body ({
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:   "error": {
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "code": 403,
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "message": "The supplied API key is not configured for use from this Android app.",
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "status": "PERMISSION_DENIED",
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "details": [
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:       {
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         "@type": "type.googleapis.com/google.rpc.Help",
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         "links": [
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:           {
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:             "description": "Google developer console API key",
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:             "url": "https://console.developers.google.com/project/300271318624/apiui/credential"
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:           }
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         ]
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:       }
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     ]
-     12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:   }
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:   "error": {
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "code": 403,
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "message": "The supplied API key is not configured for use from this Android app.",
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "status": "PERMISSION_DENIED",
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     "details": [
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:       {
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         "@type": "type.googleapis.com/google.rpc.Help",
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         "links": [
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:           {
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:             "description": "Google developer console API key",
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:             "url": "https://console.developers.google.com/project/300271318624/apiui/credential"
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:           }
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:         ]
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:       }
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:     ]
+     * 12-05 21:07:07.583 16728-16728/com.ndipatri.roboButton D/com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper:   }
+     * <p>
+     * <p>
+     * <p>
+     * <p>
+     * protected void retrieveAttachment(final Beacon apiBeacon, final String namespace, final String type, final ProximityBeaconCallback<String> callback) {
+     * <p>
+     * final JSONObject attachmentRequestJSONObject;
+     * try {
+     * <p>
+     * // build observed array
+     * JSONObject observation = new JSONObject();
+     * JSONObject advertisedId = new JSONObject()
+     * .put("type", "EDDYSTONE")
+     * .put("id", BaseEncoding.base64().encode(apiBeacon.getId()));
+     * observation.put("advertisedId", advertisedId);
+     * <p>
+     * attachmentRequestJSONObject = new JSONObject().put("observations", new JSONArray().put(observation))
+     * .put("namespacedTypes", new JSONArray().put(namespace + "/" + type));
+     * <p>
+     * } catch (JSONException e) {
+     * Log.e(TAG, "Could not render attachment request body.", e);
+     * callback.onFailure();
+     * return;
+     * }
+     * <p>
+     * proximityBeaconProvider.getForObserved(
+     * new Callback() {
      *
-     *
-     *
-     *
-    protected void retrieveAttachment(final Beacon apiBeacon, final String namespace, final String type, final ProximityBeaconCallback<String> callback) {
-
-        final JSONObject attachmentRequestJSONObject;
-        try {
-
-            // build observed array
-            JSONObject observation = new JSONObject();
-            JSONObject advertisedId = new JSONObject()
-                    .put("type", "EDDYSTONE")
-                    .put("id", BaseEncoding.base64().encode(apiBeacon.getId()));
-            observation.put("advertisedId", advertisedId);
-
-            attachmentRequestJSONObject = new JSONObject().put("observations", new JSONArray().put(observation))
-                                                          .put("namespacedTypes", new JSONArray().put(namespace + "/" + type));
-
-        } catch (JSONException e) {
-            Log.e(TAG, "Could not render attachment request body.", e);
-            callback.onFailure();
-            return;
-        }
-
-        proximityBeaconProvider.getForObserved(
-                new Callback() {
-                    @Override
-                    public void onFailure(Request request, IOException e) {
-                        Log.e(TAG, "ProximityAPI: Failed to retrieve attachment.", e);
-                        callback.onFailure();
-                    }
-
-                    @Override
-                    public void onResponse(Response response) throws IOException {
-                        String body = response.body().string();
-                        Log.d(TAG, "ProximityAPI: GetForObserved Response body (" + body + ").");
-                        if (response.isSuccessful()) {
-                            try {
-                                JSONObject json = new JSONObject(body);
-                                if (json.length() == 0) {  // No attachment data
-                                    Log.d(TAG, "No description attachment found.");
-                                    callback.onFailure();
-                                } else {
-                                    JSONArray attachments = json.getJSONArray("attachments");
-                                    for (int i = 0; i < attachments.length(); i++) {
-                                        JSONObject attachment = attachments.getJSONObject(i);
-
-                                        callback.onSuccess(attachment.getString("data"));
-                                    }
-                                }
-                            } catch (JSONException e) {
-                                Log.e(TAG, "JSONException in fetching attachments", e);
-                                callback.onFailure();
-                            }
-                        } else {
-                            Log.e(TAG, "ProximityAPI: Failed to retrieve description.");
-                            callback.onFailure();
-                        }
-                    }
-                }, attachmentRequestJSONObject);
-    }
-    **/
+     * @Override public void onFailure(Request request, IOException e) {
+     * Log.e(TAG, "ProximityAPI: Failed to retrieve attachment.", e);
+     * callback.onFailure();
+     * }
+     * @Override public void onResponse(Response response) throws IOException {
+     * String body = response.body().string();
+     * Log.d(TAG, "ProximityAPI: GetForObserved Response body (" + body + ").");
+     * if (response.isSuccessful()) {
+     * try {
+     * JSONObject json = new JSONObject(body);
+     * if (json.length() == 0) {  // No attachment data
+     * Log.d(TAG, "No description attachment found.");
+     * callback.onFailure();
+     * } else {
+     * JSONArray attachments = json.getJSONArray("attachments");
+     * for (int i = 0; i < attachments.length(); i++) {
+     * JSONObject attachment = attachments.getJSONObject(i);
+     * <p>
+     * callback.onSuccess(attachment.getString("data"));
+     * }
+     * }
+     * } catch (JSONException e) {
+     * Log.e(TAG, "JSONException in fetching attachments", e);
+     * callback.onFailure();
+     * }
+     * } else {
+     * Log.e(TAG, "ProximityAPI: Failed to retrieve description.");
+     * callback.onFailure();
+     * }
+     * }
+     * }, attachmentRequestJSONObject);
+     * }
+     **/
 
     protected void retrieveProjectNamespace(final ProximityBeaconCallback<String> callback) {
         proximityBeaconProvider.listNamespaces(
@@ -561,5 +619,48 @@ public class ProximityBeaconHelper {
                         }
                     }
                 }, apiBeacon.getBeaconName());
+    }
+
+    private class AttachmentCache {
+
+        private long ATTACHMENT_LIFE_MILLIS = 5 * 60 * 1000;
+
+        private class TimedAttachment {
+            BeaconAttachment attachment;
+            Long timestamp;
+
+            public TimedAttachment(BeaconAttachment attachment) {
+                this.attachment = attachment;
+                this.timestamp = DateTime.now().getMillis();
+            }
+        }
+
+        private Map<String, TimedAttachment> attachmentCache = new HashMap<>();
+
+        public void cacheAttachment(final Beacon apiBeacon, final BeaconAttachment attachment) {
+            attachmentCache.put(generateKey(apiBeacon), new TimedAttachment(attachment));
+        }
+
+        public Optional<BeaconAttachment> getAttachment(final Beacon apiBeacon) {
+
+            String beaconKey = generateKey(apiBeacon);
+
+            BeaconAttachment cachedAttachment = null;
+
+            TimedAttachment timedAttachment = attachmentCache.get(beaconKey);
+            if (null != timedAttachment) {
+                if (DateTime.now().getMillis() - timedAttachment.timestamp < ATTACHMENT_LIFE_MILLIS) {
+                    cachedAttachment = timedAttachment.attachment;
+                } else {
+                    attachmentCache.remove(beaconKey);
+                }
+            }
+
+            return Optional.fromNullable(cachedAttachment);
+        }
+
+        private String generateKey(final Beacon apiBeacon) {
+            return apiBeacon.getBeaconName();
+        }
     }
 }

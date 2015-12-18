@@ -6,6 +6,7 @@
 -dontwarn org.apache.commons.**
 -dontwarn org.apache.**
 -dontwarn javax.annotation.**
+-dontwarn org.joda.time.**
 -dontwarn javax.inject.**
 -dontwarn android.support.v4.**
 -dontwarn com.octo.android.**
@@ -92,6 +93,9 @@
     @com.squareup.otto.Subscribe public *;
     @com.squareup.otto.Produce public *;
 }
+
+-keep class org.joda.time.DateTime { *; }
+-keepclassmembers class org.joda.time.DateTime { public *; }
 
 #-keep class android.support.test.espresso.** { *; }
 #-keepclassmembers class android.support.test.espresso.** { public *; }

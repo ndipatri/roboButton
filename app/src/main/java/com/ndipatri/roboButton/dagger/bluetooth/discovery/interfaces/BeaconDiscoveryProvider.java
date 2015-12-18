@@ -1,20 +1,15 @@
 package com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
-import android.support.annotation.Nullable;
 import android.util.Log;
-import android.widget.Toast;
 
-import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
+import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
-import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.roboButton.utils.BusProvider;
-
-import javax.inject.Inject;
 
 /**
  *  Implementations of this class are responsible for beacon scanning.
@@ -81,17 +76,17 @@ public abstract class BeaconDiscoveryProvider {
 
             beaconDao.addNearbyBeacon(beacon);
 
-            proximityBeaconHelper.retrieveBeaconDescription(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+            proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<BeaconAttachment>() {
                 @Override
                 public void onFailure() {
                     Log.d(TAG, "No description available for found beacon.");
                 }
 
                 @Override
-                public void onSuccess(String responseValue) {
+                public void onSuccess(BeaconAttachment beaconAttachment) {
                     Log.d(TAG, "Description retrieved for found beacon!");
 
-                    beacon.setDescription(responseValue);
+                    beacon.setDescription(beaconAttachment.getBeaconDescription());
                     beaconDao.update(beacon);
 
                     bus.post(new BeaconFoundEvent(beacon));
