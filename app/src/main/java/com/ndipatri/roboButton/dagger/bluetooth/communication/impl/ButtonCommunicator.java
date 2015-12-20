@@ -23,8 +23,10 @@ import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.roboButton.events.ToggleButtonStateRequest;
+import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
 import com.squareup.otto.Subscribe;
@@ -84,6 +86,9 @@ public abstract class ButtonCommunicator {
     BeaconDao beaconDao;
 
     @Inject
+    ProximityBeaconHelper proximityBeaconHelper;
+
+    @Inject
     NotificationHelper notificationHelper;
 
     protected boolean inBackground = false;
@@ -108,9 +113,38 @@ public abstract class ButtonCommunicator {
 
         RBApplication.getInstance().getGraph().inject(this);
 
-        createOrUpdateButton(buttonId);
+        Button button = createOrUpdateButton(buttonId);
+
+        // We only try this once when we first start communicating with Button.
+        retrieveButtonNameFromCloud(button);
     }
 
+    protected void retrieveButtonNameFromCloud(final Button button) {
+        // NJD TODO - we shoud get teh one with highest RSSI?
+        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+        if (!nearbyBeacons.isEmpty()) {
+            proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+
+                @Override
+                public void onFailure() {
+                    Log.d(TAG, "No description available for nearby beacon.");
+                }
+
+                @Override
+                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+                    if (beaconAttachment.isPresent()) {
+                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
+                        Log.d(TAG, "BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
+
+                        button.setName(buttonDescription);
+                        buttonDao.createOrUpdateButton(button);
+                    } else {
+                        Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
+                    }
+                }
+            });
+        }
+    }
 
     protected Button createOrUpdateButton(final String buttonAddress) {
 

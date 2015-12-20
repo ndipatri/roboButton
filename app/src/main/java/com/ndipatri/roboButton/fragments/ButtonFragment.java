@@ -14,14 +14,20 @@ import butterknife.Views;
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.R;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.enums.ButtonState;
 import com.ndipatri.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.Button;
+import com.ndipatri.roboButton.models.EddystoneBeacon;
+import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.views.ProgressView;
 import com.squareup.otto.Subscribe;
+
+import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -56,6 +62,12 @@ public class ButtonFragment extends Fragment {
 
     @Inject
     ButtonDao buttonDao;
+
+    @Inject
+    BeaconDao beaconDao;
+
+    @Inject
+    ProximityBeaconHelper proximityBeaconHelper;
 
     // ButterKnife Injected Views
     protected @InjectView(R.id.buttonImageView) ImageView imageView;
@@ -175,7 +187,7 @@ public class ButtonFragment extends Fragment {
     private void updateButtonState(final ButtonState buttonState) {
         Optional<Button> button = getButton();
         if (button.isPresent()) {
-            buttonLabelTextView.setText(button.get().getName());
+            updateButtonLabel();
             imageView.setImageResource(buttonState.drawableResourceId);
             progressView.render(buttonState);
         }
@@ -186,5 +198,33 @@ public class ButtonFragment extends Fragment {
         if (event.getButtonId().equals(getButtonId())) {
             updateButtonState();
         }
+    }
+
+    private void updateButtonLabel() {
+        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+        // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
+        if (!nearbyBeacons.isEmpty()) {
+            proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+                @Override
+                public void onFailure() {
+                    Log.d(TAG, "No description available for nearby beacon.");
+                    buttonLabelTextView.setText("");
+                }
+
+                @Override
+                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+
+                    if (beaconAttachment.isPresent()) {
+                        Log.d(TAG, "BeaconAttachment exists for nearby beacon!");
+
+                        String buttonDescription = beaconAttachment.get().getButtonDescription(getButton().get().getId());
+                        buttonLabelTextView.setText(buttonDescription);
+                    } else {
+                        Log.d(TAG, "BeaconAttachment does not exist for nearby beacon!");
+                    }
+                }
+            });
+        }
+
     }
 }

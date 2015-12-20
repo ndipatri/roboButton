@@ -6,11 +6,15 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
 // NDJ TODO - Need to set limits on text size and number of buttons to keep within 1000byte payload limit
-public class BeaconAttachment {
+public class BeaconAttachment implements Serializable {
+
+    // This indicates teh 'version' of this class.
+    private static final long serialVersionUID = 1L;
 
     private String beaconDescription;
     private Map<String, String> buttonDescriptionMap = new HashMap<>();
@@ -23,12 +27,12 @@ public class BeaconAttachment {
         this.beaconDescription = beaconDescription;
     }
 
-    public Map<String, String> getButtonDescriptionMap() {
-        return buttonDescriptionMap;
+    public String getButtonDescription(final String macAddress) {
+        return buttonDescriptionMap.get(macAddress)    ;
     }
 
-    public void setButtonDescriptionMap(Map<String, String> buttonDescriptionMap) {
-        this.buttonDescriptionMap = buttonDescriptionMap;
+    public void setButtonDescription(final String macAddress, final String buttonDescription) {
+        buttonDescriptionMap.put(macAddress, buttonDescription);
     }
 
     public byte[] convertToBytes() throws IOException {
@@ -44,5 +48,13 @@ public class BeaconAttachment {
         ObjectInputStream objectIn = new ObjectInputStream(byteArrayInputStream);
 
         return (BeaconAttachment) objectIn.readObject();
+    }
+
+    @Override
+    public String toString() {
+        return "BeaconAttachment{" +
+                "beaconDescription='" + beaconDescription + '\'' +
+                ", buttonDescriptionMap=" + buttonDescriptionMap +
+                '}';
     }
 }

@@ -3,6 +3,7 @@ package com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces;
 import android.content.Context;
 import android.util.Log;
 
+import com.google.common.base.Optional;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.BeaconLostEvent;
@@ -76,18 +77,23 @@ public abstract class BeaconDiscoveryProvider {
 
             beaconDao.addNearbyBeacon(beacon);
 
-            proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<BeaconAttachment>() {
+            proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
                 @Override
                 public void onFailure() {
-                    Log.d(TAG, "No description available for found beacon.");
+                    Log.d(TAG, "Exception while retrieving description for found beacon.");
                 }
 
                 @Override
-                public void onSuccess(BeaconAttachment beaconAttachment) {
-                    Log.d(TAG, "Description retrieved for found beacon!");
+                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
 
-                    beacon.setDescription(beaconAttachment.getBeaconDescription());
-                    beaconDao.update(beacon);
+                    if (beaconAttachment.isPresent()) {
+                        Log.d(TAG, "Description retrieved for found beacon!");
+
+                        beacon.setDescription(beaconAttachment.get().getBeaconDescription());
+                        beaconDao.update(beacon);
+                    } else {
+                        Log.d(TAG, "No description exists for found beacon!");
+                    }
 
                     bus.post(new BeaconFoundEvent(beacon));
                 }
