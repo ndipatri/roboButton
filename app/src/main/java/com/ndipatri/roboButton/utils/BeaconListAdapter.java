@@ -21,6 +21,7 @@ import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.squareup.otto.Subscribe;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * This class assumes that RegionDiscovery is already underway.
@@ -72,7 +73,9 @@ public class BeaconListAdapter extends BaseAdapter {
     }
 
     private void updateBeaconList() {
-        eddystoneBeaconList = ImmutableList.copyOf(beaconDao.getNearbyBeacons());
+        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+        Log.d(TAG, "updateBeaconList(): " + nearbyBeacons);
+        eddystoneBeaconList = ImmutableList.copyOf(nearbyBeacons);
     }
 
     @Override

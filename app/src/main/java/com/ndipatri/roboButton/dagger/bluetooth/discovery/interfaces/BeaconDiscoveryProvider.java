@@ -33,6 +33,9 @@ public abstract class BeaconDiscoveryProvider {
     protected final BeaconDao beaconDao;
     protected final ProximityBeaconHelper proximityBeaconHelper;
 
+    protected abstract void onStartBeaconDiscovery();
+    protected abstract void onStopBeaconDiscovery();
+
     public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         this.context = context;
         this.bus = bus;
@@ -67,6 +70,8 @@ public abstract class BeaconDiscoveryProvider {
     protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d(TAG, "Found beacon! (" + beacon + "')");
 
+        beaconDao.addNearbyBeacon(beacon);
+
         // Some beacon information is stored in the Google Cloud so it's available to
         // all consumers of these beacons and is mutable.
         //
@@ -74,8 +79,6 @@ public abstract class BeaconDiscoveryProvider {
         //
         // We only do this when we first detect the nearby beacon
         if (!beaconDao.getNearbyBeacon(beacon.getHardwareAddress()).isPresent()) {
-
-            beaconDao.addNearbyBeacon(beacon);
 
             proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
                 @Override
@@ -110,7 +113,4 @@ public abstract class BeaconDiscoveryProvider {
         beaconDao.delete(beacon);
         bus.post(new BeaconLostEvent(beacon));
     }
-
-    protected abstract void onStartBeaconDiscovery();
-    protected abstract void onStopBeaconDiscovery();
 }
