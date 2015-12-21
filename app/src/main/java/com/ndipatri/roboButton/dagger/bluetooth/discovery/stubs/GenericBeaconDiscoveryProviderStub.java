@@ -12,9 +12,9 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     private static final boolean SHOULD_CYCLE = true;
     private static final int MAX_RESOURCE_COUNT = 1;
-    private static final long RESOURCE_FOUND_DURATION = 10000; // for how long the resource is found
-    private static final long RESOURCE_LOST_DURATION = 5000; // how long the resource is lost
-    private static final long STARTUP_DURATION = 1000; // how long the resource is found first
+    private static final long RESOURCE_DURATION = 12000; // for how long the resource is found
+    private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost
+    private static final long STARTUP_DURATION = 500; // how long the resource is found first
 
     private static final String TAG = GenericBeaconDiscoveryProviderStub.class.getCanonicalName();
 
@@ -24,12 +24,12 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
         super(context, bus, beaconDao, proximityBeaconHelper);
 
         discoveryHelper =
-                new GenericResourceDiscoveryHelper<EddystoneBeacon>(SHOULD_CYCLE,
-                                                                    MAX_RESOURCE_COUNT,
-                                                                    RESOURCE_FOUND_DURATION,
-                                                                    RESOURCE_LOST_DURATION,
-                                                                    STARTUP_DURATION,
-                                                                    this); // listener
+                new GenericResourceDiscoveryHelper<>(SHOULD_CYCLE,
+                                                     MAX_RESOURCE_COUNT,
+                                                     RESOURCE_DURATION,
+                        NEW_RESOURCE_DISCOVER_INTERVAL,
+                                                     STARTUP_DURATION,
+                                                     this); // listener
     }
 
     @Override

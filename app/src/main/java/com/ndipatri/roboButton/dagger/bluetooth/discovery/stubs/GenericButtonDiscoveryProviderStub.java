@@ -1,71 +1,63 @@
 package com.ndipatri.roboButton.dagger.bluetooth.discovery.stubs;
 
-import android.bluetooth.BluetoothDevice;
 import android.content.Context;
-import android.os.Handler;
 import android.util.Log;
-import android.widget.Toast;
 
-import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.stubs.GenericButtonCommunicatorStub;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 
-/**
- * After 5 seconds, this stub will emit a ButtonFound even for the LightBlue Bean button type.
- * 5 seconds after that, this stub will emit another ButtonFound even for the LightBlue Bean button type.
- */
-public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider {
+// NJD TODO - What isn't explored here is the potential for a Button to go lost before a Beacon does... we need to do that.
+
+
+public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider implements GenericResourceDiscoveryHelper.ResourceDiscoveryListener<String>  {
 
     private static final String TAG = GenericButtonDiscoveryProviderStub.class.getCanonicalName();
 
-    protected int DISCOVERY_DELAY_MILLIS = 5000;
-    protected int NUMBER_OF_DISCOVERED_BUTTONS = 2;
+    // For now, the button never goes lost
+    private static final boolean SHOULD_CYCLE = false;
+    private static final int MAX_RESOURCE_COUNT = 2;
+    private static final long RESOURCE_DURATION = 60000; // for how long the resource is found
+    private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 1000; // how long the resource is lost
+    private static final long STARTUP_DURATION = 500; // how long the resource is found first
 
-    protected int buttonCount = 0;
+    private static final String BUTTON_NAME_PREFIX = "testButton";
 
-    private String buttonLabelPrefix;
+    GenericResourceDiscoveryHelper<String> discoveryHelper;
 
-    public GenericButtonDiscoveryProviderStub(Context context, String buttonLabelPrefix) {
+    public GenericButtonDiscoveryProviderStub(final Context context) {
         super(context);
 
-        RBApplication.getInstance().getGraph().inject(this);
-
-        this.buttonLabelPrefix = buttonLabelPrefix;
+        discoveryHelper =
+                new GenericResourceDiscoveryHelper<String>(SHOULD_CYCLE,
+                        MAX_RESOURCE_COUNT,
+                        RESOURCE_DURATION,
+                        NEW_RESOURCE_DISCOVER_INTERVAL,
+                        STARTUP_DURATION,
+                        this); // listener
     }
 
     @Override
     public synchronized void _startButtonDiscovery() {
-
-        Log.d(TAG, "Beginning '" + buttonLabelPrefix + "' Button Monitoring Process...");
-        buttonCount = 0;
-
-        discoverButtonAfterDelay();
+        Log.d(TAG, "Beginning '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
+        discoveryHelper.startResourceDiscovery();
     }
 
-    protected void discoverButtonAfterDelay() {
-        new Handler().postDelayed(buttonFoundRunnable, DISCOVERY_DELAY_MILLIS);
+    @Override
+    public synchronized void _stopButtonDiscovery() {
+        Log.d(TAG, "Stopping '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
+        discoveryHelper.stopResourceDiscovery();
     }
 
-    private Runnable buttonFoundRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (discovering) {
-                Toast.makeText(context, "'" + buttonLabelPrefix + "' Button Found.", Toast.LENGTH_SHORT).show();
-                buttonCount++;
-                startButtonCommunicator(null);
-
-                if (buttonCount < NUMBER_OF_DISCOVERED_BUTTONS) {
-                    discoverButtonAfterDelay();
-                } else {
-                    stopButtonDiscovery();
-                }
-            }
-        }
-    };
-
-    public synchronized void _stopButtonDiscovery() {}
-
-    protected void startButtonCommunicator(BluetoothDevice discoveredDevice) {
-        new GenericButtonCommunicatorStub(context, discoveredDevice, buttonLabelPrefix + (int)(Math.random()*64));
+    @Override
+    public String createResource(String resourceIdSuffix) {
+        return new String(BUTTON_NAME_PREFIX + resourceIdSuffix);
     }
+
+    @Override
+    public void processResourceFound(String foundResource) {
+        new GenericButtonCommunicatorStub(context, null, foundResource);
+    }
+
+    @Override
+    public void processResourceLost(String foundResource) {}
 }

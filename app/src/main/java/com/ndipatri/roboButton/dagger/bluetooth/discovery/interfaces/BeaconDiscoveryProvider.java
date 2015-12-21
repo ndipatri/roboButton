@@ -70,8 +70,6 @@ public abstract class BeaconDiscoveryProvider {
     protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d(TAG, "Found beacon! (" + beacon + "')");
 
-        beaconDao.addNearbyBeacon(beacon);
-
         // Some beacon information is stored in the Google Cloud so it's available to
         // all consumers of these beacons and is mutable.
         //
@@ -80,6 +78,9 @@ public abstract class BeaconDiscoveryProvider {
         // We only do this when we first detect the nearby beacon
         if (!beaconDao.getNearbyBeacon(beacon.getHardwareAddress()).isPresent()) {
 
+            beaconDao.addNearbyBeacon(beacon);
+
+            Log.d(TAG, "Retrieving beacon attachment...");
             proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
                 @Override
                 public void onFailure() {
@@ -90,7 +91,7 @@ public abstract class BeaconDiscoveryProvider {
                 public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
 
                     if (beaconAttachment.isPresent()) {
-                        Log.d(TAG, "Description retrieved for found beacon!");
+                        Log.d(TAG, "Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
 
                         beacon.setDescription(beaconAttachment.get().getBeaconDescription());
                         beaconDao.update(beacon);

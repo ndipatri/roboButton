@@ -8,6 +8,10 @@ import com.ndipatri.roboButton.utils.ByteUtils;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * This slow
+ * @param <T>
+ */
 public class GenericResourceDiscoveryHelper<T> {
 
     private static final String TAG = GenericResourceDiscoveryHelper.class.getCanonicalName();
@@ -15,8 +19,8 @@ public class GenericResourceDiscoveryHelper<T> {
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
     private final boolean shouldCycle;
     private final int maxResourceCount;
-    private final long resourceFoundDuration;
-    private final long resourceLostDuration;
+    private final long resourceDuration;
+    private final long newResourceDiscoverInterval;
     private final long startupDuration;
 
     private Handler mainThreadHandler = new Handler();
@@ -39,16 +43,17 @@ public class GenericResourceDiscoveryHelper<T> {
 
     public GenericResourceDiscoveryHelper(boolean shouldCycle,
                                           int maxResourceCount,
-                                          long resourceFoundDuration,
-                                          long resourceLostDuration,
+                                          long resourceDuration,
+                                          long newResourceDiscoverInterval,
                                           long startupDuration,
                                           ResourceDiscoveryListener<T> resourceDiscoveryListener) {
         this.shouldCycle = shouldCycle;
         this.maxResourceCount = maxResourceCount;
         this.resourceDiscoveryListener = resourceDiscoveryListener;
-        this.resourceFoundDuration = resourceFoundDuration;
-        this.resourceLostDuration = resourceLostDuration;
+        this.resourceDuration = resourceDuration;
+        this.newResourceDiscoverInterval = newResourceDiscoverInterval;
         this.startupDuration = startupDuration;
+
         fillResourcePool();
     }
 
@@ -62,8 +67,6 @@ public class GenericResourceDiscoveryHelper<T> {
     public void startResourceDiscovery() {
         scanning = true;
 
-        removeAllCallbacks();
-
         Log.d(TAG, "Beginning Resource Discovery Process...");
 
         mainThreadHandler.postDelayed(resourceFoundRunnable, startupDuration);
@@ -71,6 +74,11 @@ public class GenericResourceDiscoveryHelper<T> {
 
     public void stopResourceDiscovery() {
         scanning = false;
+
+        removeAllCallbacks();
+
+        resourcePool.addAll(nearbyResources);
+        nearbyResources.clear();
     }
 
     private void removeAllCallbacks() {
@@ -86,7 +94,7 @@ public class GenericResourceDiscoveryHelper<T> {
         @Override
         public void run() {
             if (scanning) {
-                if (nearbyResources.size() < maxResourceCount) {
+                if (!resourcePool.isEmpty()) {
                     final T foundResource = simulateFoundResource();
 
                     // Depending on 'SHOULD_CYCLE' we decide if resource will eventually become lost.
@@ -94,15 +102,15 @@ public class GenericResourceDiscoveryHelper<T> {
                     //noinspection ConstantConditions
                     if (shouldCycle) {
                         Runnable lostRunnable = getResourceLostRunnable(foundResource);
-                        mainThreadHandler.postDelayed(lostRunnable, resourceLostDuration * (nearbyResources.size() + 1));
+                        mainThreadHandler.postDelayed(lostRunnable, resourceDuration);
                         lostRunnables.add(lostRunnable);
                     } else {
                         // resource is to remain present indefinitely
                     }
 
-                    // We keep finding new resources until we hit 'MAX_RESOURCE_COUNT'
-                    if (nearbyResources.size() < maxResourceCount) {
-                        mainThreadHandler.postDelayed(resourceFoundRunnable, resourceLostDuration);
+                    // We keep finding new resources until we run out
+                    if (!resourcePool.isEmpty()) {
+                        mainThreadHandler.postDelayed(resourceFoundRunnable, newResourceDiscoverInterval);
                     }
                 }
             }
@@ -116,7 +124,9 @@ public class GenericResourceDiscoveryHelper<T> {
                 if (scanning) {
                     simulateLostResource(resourceToBecomeLost);
 
-                    mainThreadHandler.postDelayed(resourceFoundRunnable, resourceLostDuration);
+                    // Need to do this in case we were the last outstanding resource and now we check to see
+                    // if we discover another
+                    mainThreadHandler.postDelayed(resourceFoundRunnable, newResourceDiscoverInterval);
                 }
             }
         };

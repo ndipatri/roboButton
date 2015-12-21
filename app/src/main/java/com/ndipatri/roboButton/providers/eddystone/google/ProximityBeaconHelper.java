@@ -701,7 +701,7 @@ public class ProximityBeaconHelper {
 
     private class AttachmentCache {
 
-        private long ATTACHMENT_LIFE_MILLIS = 5 * 60 * 1000;
+        private long ATTACHMENT_LIFE_MILLIS = 1 * 60 * 1000;
 
         private class TimedAttachment {
             BeaconAttachment attachment;

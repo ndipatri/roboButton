@@ -36,7 +36,6 @@ public class GenericButtonCommunicatorStub extends ButtonCommunicator {
 
     public GenericButtonCommunicatorStub(final Context context, final BluetoothDevice device, final String buttonId) {
         super(context, device, buttonId);
-
         start();
     }
 

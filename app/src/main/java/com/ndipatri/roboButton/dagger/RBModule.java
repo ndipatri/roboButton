@@ -137,7 +137,7 @@ public class RBModule {
             return mock(ButtonDiscoveryProvider.class);
         } else
         if (BuildVariant.useStubs) {
-                return new GenericButtonDiscoveryProviderStub(context, "lightBlue");
+                return new GenericButtonDiscoveryProviderStub(context);
         } else {
             return new LightBlueButtonDiscoveryProviderImpl(context);
         }
