@@ -54,15 +54,11 @@ public abstract class BeaconDiscoveryProvider {
         }
         scanning = true;
 
-        beaconDao.deleteAll();
-
         onStartBeaconDiscovery();
     }
 
     public void stopBeaconDiscovery() {
         scanning = false;
-
-        beaconDao.deleteAll();
 
         onStopBeaconDiscovery();
     }

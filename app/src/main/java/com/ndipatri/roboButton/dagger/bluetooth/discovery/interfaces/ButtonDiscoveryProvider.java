@@ -58,11 +58,10 @@ public abstract class ButtonDiscoveryProvider {
         @Subscribe
         public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
 
-            Log.d(TAG, "BeaconFound: ('" + beaconFoundEvent.getEddystoneBeacon().toString() + "'.)");
-
             // Make sure at last one beacon is present ...
             Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
             if (!nearbyBeacons.isEmpty()) {
+                Log.d(TAG, "At least one beacon nearby.. Starting button discovery.");
                 startButtonDiscovery();
             }
         }
@@ -70,11 +69,12 @@ public abstract class ButtonDiscoveryProvider {
         @Subscribe
         public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
 
-            Log.d(TAG, "RegionLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
+            Log.d(TAG, "ButtonLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
 
             // See if all beacons have been lost...
             Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
             if (beacons.isEmpty()) {
+                Log.d(TAG, "No nearby beacons.. Stopping button discovery.");
                 stopButtonDiscovery();
             }
         }

@@ -57,18 +57,18 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private BluetoothAdapter mBluetoothAdapter;
 
-    private int beaconDetectionThresholdDbms = -1;
+    private int beaconDetectionThresholdDbms = -80;
     
     // If we've heard from a EddystoneBeacon and then stop hearing from the EddystoneBeacon (which isn't the same as INFERIOR RSSI),
     // this is the number of scan periods we wait before declaring the EddystoneBeacon 'lost'.
-    private int beaconLostScanIntervals = 0;
+    private int beaconLostScanIntervals = 2;
     
     // This is how long we allow BLE to scan before resting.
-    private int beaconScanIntervalMillis;
-    private int beaconScanDutyCycePercent;
+    private int beaconScanIntervalMillis = 5000;
+    private int beaconScanDutyCycePercent = 95;
 
     // This is how many consecutive 'INFERIOR' RSSI measurements we need before declaring the eddystoneBeacon lost.
-    private int beaconInferiorRSSICountThreshold;
+    private int beaconInferiorRSSICountThreshold = 2;
 
     private ScanCallback scanRunnable = getScanRunnable();
 
@@ -96,12 +96,6 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
             mBluetoothAdapter = mBluetoothManager.getAdapter();
         }
         scanner = mBluetoothAdapter.getBluetoothLeScanner();
-
-        beaconDetectionThresholdDbms = context.getResources().getInteger(R.integer.beacon_detection_threshold);
-        beaconLostScanIntervals = context.getResources().getInteger(R.integer.beacon_lost_scan_intervals);
-        beaconInferiorRSSICountThreshold = context.getResources().getInteger(R.integer.beacon_inferior_rssi_count_threshold);
-        beaconScanIntervalMillis = context.getResources().getInteger(R.integer.beacon_scan_interval_millis);
-        beaconScanDutyCycePercent = context.getResources().getInteger(R.integer.beacon_scan_duty_cyce_percent);
 
         bus.register(this);
 
@@ -150,20 +144,21 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                 stopBeaconDiscovery();
 
-                // All nearby Regions that still exist at the end of a scan get a 'LostMetric' value of '1'.  Presumably,
-                // if the EddystoneBeacon is still present, it will get reset to '0' at the next scan.  If not, it will be
-                // incremented to '2' at the end of the next scan.  This is how we detect Regions that are just lost
-                // and do no necessarily degrade w.r.t RSSI over time.
+                // When a beacon is detected, its 'LostMetric' gets reset to '0'.  Otherwise, at the end of a scan
+                // period, all previously detected beacons get their metric increased by '1'.
+                // This is how we detect Regions that are just lost and do no necessarily degrade w.r.t RSSI over time.
                 Iterator<EddystoneBeacon> lostRegionIterator = regionToLostMetricMap.keySet().iterator();
                 while (lostRegionIterator.hasNext()) {
                     EddystoneBeacon lostEddystoneBeacon = lostRegionIterator.next();
                     MutableInteger lostMetric = regionToLostMetricMap.get(lostEddystoneBeacon);
 
                     if (lostMetric.value >= beaconLostScanIntervals) {
+                        Log.i(TAG, "Rejecting stale beacon '" + lostEddystoneBeacon + ".");
                         processBeaconLost(lostEddystoneBeacon);
                         lostRegionIterator.remove();
                     } else {
                         lostMetric.value += 1;
+                        Log.i(TAG, "Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
                     }
                 }
 

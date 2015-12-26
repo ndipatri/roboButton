@@ -23,6 +23,8 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     private static final String BUTTON_SKETCH_PREFIX = "lightBlueButton";
 
+    private static final int discoveryPeriodMillis = 20000;
+
     String discoverableButtonPatternString;
 
     public LightBlueButtonDiscoveryProviderImpl(Context context) {
@@ -35,18 +37,6 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     public synchronized void _startButtonDiscovery() {
 
-        if (discovering) {
-            // make this request idempotent
-            return;
-        }
-        this.discovering = true;
-
-
-        if (!bluetoothProvider.isBluetoothSupported() || !bluetoothProvider.isBluetoothEnabled()) {
-            discovering = false;
-            return;
-        }
-
         Log.d(TAG, "Beginning LightBlue Button Discovery Process...");
 
         getBeanManager().startDiscovery(getButtonDiscoveryListener());
@@ -56,7 +46,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
             public void run() {
                 stopButtonDiscovery();
             }
-        }, context.getResources().getInteger(R.integer.light_blue_button_discovery_period_millis));
+        }, discoveryPeriodMillis);
     }
 
     protected BeanDiscoveryListener getButtonDiscoveryListener() {

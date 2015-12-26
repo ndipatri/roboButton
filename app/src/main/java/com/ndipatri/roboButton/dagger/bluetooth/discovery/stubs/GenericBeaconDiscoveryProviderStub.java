@@ -39,6 +39,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     @Override
     protected void onStopBeaconDiscovery() {
+        beaconDao.deleteAll();
         discoveryHelper.stopResourceDiscovery();
     }
 

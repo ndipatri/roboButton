@@ -20,9 +20,6 @@ public class EddystoneBeacon implements Comparable {
     private Integer txPower = null;
     private String description;
 
-    @SuppressWarnings("unused")
-    public EddystoneBeacon() {}
-
     public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
         this.hardwareAddress = hardwareAddress;
         this.namespaceHex = namespaceHex;
