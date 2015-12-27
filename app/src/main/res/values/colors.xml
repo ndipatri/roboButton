@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="off_white">#FFF5F5F5</color>
-    <color name="white">#FF000000</color>
     <color name="transparent">#00000000</color>
     <color name="semi_transparent">#DD5e5e5e</color>
     <color name="red">#DE1612</color>

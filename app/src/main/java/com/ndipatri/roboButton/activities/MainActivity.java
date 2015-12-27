@@ -9,6 +9,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.common.base.Optional;
@@ -76,6 +77,10 @@ public class MainActivity extends Activity {
 
     @InjectView(R.id.enableBluetoothButton)
     android.widget.Button enableBluetoothButton;
+
+    @InjectView(R.id.nearyBeaconStatusTextView)
+    TextView nearyBeaconStatusTextView;
+
     //endregion
 
     @Override
@@ -118,7 +123,9 @@ public class MainActivity extends Activity {
             // remove trailing ','
             sbuf.deleteCharAt(sbuf.length() - 1);
 
-            Toast.makeText(this, "'" + sbuf.toString() + "' " + (regionCount < 2 ? "is" : "are") + " Nearby!", Toast.LENGTH_SHORT).show();
+            nearyBeaconStatusTextView.setText(sbuf.toString() + (regionCount < 2 ? " is " : " are ") + "nearby.");
+        } else {
+            nearyBeaconStatusTextView.setText("");
         }
     }
 
@@ -283,6 +290,8 @@ public class MainActivity extends Activity {
             getFragmentManager().beginTransaction().remove(ButtonFragment).commitAllowingStateLoss();
             buttonsWithFragments.remove(lostButtonId);
         }
+
+        reportNearbyBeaconStatus();
     }
 
     @Subscribe
