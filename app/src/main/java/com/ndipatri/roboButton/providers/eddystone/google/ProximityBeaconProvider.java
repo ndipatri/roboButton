@@ -32,66 +32,66 @@ public interface ProximityBeaconProvider {
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/activate
    */
-  void activateBeacon(Callback callback, String beaconName);
+  void activateBeacon(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/deactivate
    */
-  void deactivateBeacon(Callback callback, String beaconName);
+  void deactivateBeacon(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/decommission
    */
-  void decommissionBeacon(Callback callback, String beaconName);
+  void decommissionBeacon(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/get
    */
-  void getBeacon(Callback callback, String beaconName);
+  void getBeacon(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/list
    */
-  void listBeacons(Callback callback, String query);
+  void listBeacons(Callback callback, String query, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/register
    */
-  void registerBeacon(Callback callback, JSONObject requestBody);
+  void registerBeacon(Callback callback, JSONObject requestBody, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/update
    */
-  void updateBeacon(Callback callback, String beaconName, JSONObject requestBody);
+  void updateBeacon(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/batchDelete
    */
-  void batchDeleteAttachments(Callback callback, String beaconName);
+  void batchDeleteAttachments(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/create
    */
-  void createAttachment(Callback callback, String beaconName, JSONObject requestBody);
+  void createAttachment(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/delete
    */
-  void deleteAttachment(Callback callback, String attachmentName);
+  void deleteAttachment(Callback callback, String attachmentName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/list
    */
-  void listAttachments(Callback callback, String beaconName, String namespace, String type);
+  void listAttachments(Callback callback, String beaconName, String namespace, String type, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.diagnostics/list
    */
-  void listDiagnostics(Callback callback, String beaconName);
+  void listDiagnostics(Callback callback, String beaconName, String googleAccountToken);
 
   /**
    * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/namespaces/list
    */
-  void listNamespaces(Callback callback);
+  void listNamespaces(Callback callback, String googleAccountToken);
 
 }

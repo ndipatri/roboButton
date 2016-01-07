@@ -7,8 +7,6 @@ import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -20,16 +18,13 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import butterknife.Views;
-
 import com.google.common.base.Optional;
-import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.R;
+import com.ndipatri.roboButton.RBApplication;
+import com.ndipatri.roboButton.activities.RoboActivity;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
-import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
@@ -40,6 +35,7 @@ import java.util.Set;
 import javax.inject.Inject;
 
 import butterknife.InjectView;
+import butterknife.Views;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
 
@@ -102,32 +98,38 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                         Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
                         // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
+                        final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];
+
                         if (!nearbyBeacons.isEmpty()) {
-                            proximityBeaconHelper.updateButtonDescription((EddystoneBeacon) nearbyBeacons.toArray()[0], newButtonDescription, button.getId(), new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
-                                @Override
-                                public void onFailure() {
-                                    Log.d(TAG, "No attachment available for nearby beacon.");
-                                    nameEditText.setHint(R.string.enter_button_name);
-                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
-                                }
-
-                                @Override
-                                public void onSuccess(String responseValue) {
-                                    Log.d(TAG, "BeaconAttachment updated with Button description!");
-                                    if (isAdded()) {
-                                        Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
-                                    }
-
-                                    // We update this now and save new value to our persistence layer.  Presumably, this persistence
-                                    // layer will be loaded with this cloud data upon initial button discovery elsewhere.
-                                    button.setName(newButtonDescription);
-                                    buttonDao.createOrUpdateButton(button);
-                                    postButtonUpdatedEvent(getButtonId());
-
-                                    dismiss();
-                                }
-                            });
+                            updateButtonDescription(button, newButtonDescription, beacon);
                         }
+                    }
+
+                    private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
+                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button.getId(), new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+                            @Override
+                            public void onFailure() {
+                                Log.d(TAG, "No attachment available for nearby beacon.");
+                                nameEditText.setHint(R.string.enter_button_name);
+                                Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onSuccess(String responseValue) {
+                                Log.d(TAG, "BeaconAttachment updated with Button description!");
+                                if (isAdded()) {
+                                    Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
+                                }
+
+                                // We update this now and save new value to our persistence layer.  Presumably, this persistence
+                                // layer will be loaded with this cloud data upon initial button discovery elsewhere.
+                                button.setName(newButtonDescription);
+                                buttonDao.createOrUpdateButton(button);
+                                postButtonUpdatedEvent(getButtonId());
+
+                                dismiss();
+                            }
+                        });
                     }
                 });
 
@@ -151,6 +153,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
         bus.register(this);
+
+        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
     }
 
     protected Optional<Button> getButton() {

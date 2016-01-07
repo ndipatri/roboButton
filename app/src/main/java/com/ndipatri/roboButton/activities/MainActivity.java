@@ -1,7 +1,5 @@
 package com.ndipatri.roboButton.activities;
 
-import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -26,7 +24,6 @@ import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.fragments.ButtonFragment;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
-import com.ndipatri.roboButton.services.MonitoringService;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.squareup.otto.Subscribe;
 
@@ -41,7 +38,7 @@ import javax.inject.Inject;
 import butterknife.InjectView;
 import butterknife.Views;
 
-public class MainActivity extends Activity {
+public class MainActivity extends RoboActivity {
 
     /**
      * This class is driven by incoming events on the Otto bus as follows:
@@ -67,8 +64,6 @@ public class MainActivity extends Activity {
     // eddystoneBeacon localVariables
     @Inject
     protected BluetoothProvider bluetoothProvider;
-
-    private static final int REQUEST_ENABLE_BT = -101;
 
     private static final String TAG = MainActivity.class.getCanonicalName();
 
@@ -169,39 +164,6 @@ public class MainActivity extends Activity {
 
     protected void registerWithOttoBus() {
         bus.register(this);
-    }
-
-    protected void requestUserToEnableBluetooth() {
-        Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-        startActivityForResult(enableBtIntent, REQUEST_ENABLE_BT);
-    }
-
-    protected void startBluetoothMonitoringService() {
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-        startService(buttonDiscoveryServiceIntent);
-    }
-
-    protected void stopBluetoothMonitoringService() {
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-        stopService(buttonDiscoveryServiceIntent);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent returnedIntent) {
-
-        if (requestCode == REQUEST_ENABLE_BT) {
-            if (resultCode == RESULT_OK) {
-                postBluetoothConfirmationSetup();
-            } else {
-                Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
-                stopBluetoothMonitoringService();
-                finish();
-            }
-        }
-    }
-
-    protected void postBluetoothConfirmationSetup() {
-        startBluetoothMonitoringService();
     }
 
     private String getButtonFragmentTag(String buttonId) {

@@ -1,10 +1,14 @@
 package com.ndipatri.roboButton.providers.eddystone.google;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
 import android.support.annotation.Nullable;
 import android.util.Log;
 
 import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
 import com.google.common.base.Optional;
+import com.ndipatri.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
@@ -32,6 +36,8 @@ public class ProximityBeaconHelper {
 
     private static Optional<String> namespace = Optional.absent();
 
+    private String googleAccountToken;
+
     public interface ProximityBeaconCallback<T> {
         void onFailure();
 
@@ -44,6 +50,22 @@ public class ProximityBeaconHelper {
 
     public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider) {
         this.proximityBeaconProvider = proximityBeaconProvider;
+    }
+
+    /**
+     * Declares that the given Activity will be making ProximityAPI calls that require
+     * authentication.  It's best to bug user for authentication only when a specific Activity
+     * requires it.
+     */
+    public boolean requiresProximityAPIAuthentication(Activity activity) {
+        if (null == googleAccountToken) {
+            Intent intent = new Intent(activity, AuthenticationActivity.class);
+            activity.startActivity(intent);
+
+            return false;
+        } else {
+            return true;
+        }
     }
 
     /**
@@ -201,17 +223,17 @@ public class ProximityBeaconHelper {
                                                    final ProximityBeaconCallback<Void> callback) {
         if (!namespace.isPresent()) {
             retrieveProjectNamespace(new ProximityBeaconCallback<String>() {
-                @Override
-                public void onFailure() {
-                    Log.d(TAG, "Since we couldn't retrieve project namespace, we cannot support attachments.");
-                }
+                        @Override
+                        public void onFailure() {
+                            Log.d(TAG, "Since we couldn't retrieve project namespace, we cannot support attachments.");
+                        }
 
-                @Override
-                public void onSuccess(String namespace) {
-                    ProximityBeaconHelper.namespace = Optional.of(namespace);
-                    registerAndActivateBeaconIfNecessary(apiBeacon, callback);
-                }
-            });
+                        @Override
+                        public void onSuccess(String namespace) {
+                            ProximityBeaconHelper.namespace = Optional.of(namespace);
+                            registerAndActivateBeaconIfNecessary(apiBeacon, callback);
+                        }
+                    });
 
         } else {
             registerAndActivateBeaconIfNecessary(apiBeacon, callback);
@@ -279,7 +301,11 @@ public class ProximityBeaconHelper {
         });
     }
 
-    protected void createAttachment(final Beacon apiBeacon, final String namespace, final String type, final BeaconAttachment beaconAttachment, final ProximityBeaconCallback<String> callback) {
+    protected void createAttachment(final Beacon apiBeacon,
+                                    final String namespace,
+                                    final String type,
+                                    final BeaconAttachment beaconAttachment,
+                                    final ProximityBeaconCallback<String> callback) {
 
         final int attachmentLengthInBytes;
 
@@ -337,7 +363,7 @@ public class ProximityBeaconHelper {
                                                 callback.onFailure();
                                             }
                                         }
-                                    }, apiBeacon.getBeaconName(), attachmentJSONObject);
+                                    }, apiBeacon.getBeaconName(), attachmentJSONObject, googleAccountToken);
 
 
                         } else {
@@ -345,10 +371,13 @@ public class ProximityBeaconHelper {
                             callback.onFailure();
                         }
                     }
-                }, apiBeacon.getBeaconName());
+                }, apiBeacon.getBeaconName(), googleAccountToken);
     }
 
-    protected void retrieveAttachment(final Beacon apiBeacon, final String namespace, final String type, final ProximityBeaconCallback<Optional<BeaconAttachment>> callback) {
+    protected void retrieveAttachment(final Beacon apiBeacon,
+                                      final String namespace,
+                                      final String type,
+                                      final ProximityBeaconCallback<Optional<BeaconAttachment>> callback) {
 
         Optional<BeaconAttachment> cachedAttachment = attachmentCache.getAttachment(apiBeacon);
 
@@ -408,7 +437,7 @@ public class ProximityBeaconHelper {
                                                 public void onResponse(Response response) throws IOException {
                                                     Log.d(TAG, "ProximityAPI: Successfully deleted corrupt attachment.");
                                                 }
-                                            }, apiBeacon.getBeaconName());
+                                            }, apiBeacon.getBeaconName(), googleAccountToken);
                                     callback.onFailure();
                                 } catch (IOException e) {
                                     Log.e(TAG, "Exception while rendering retrieved attachment into a BeaconAttachment.", e);
@@ -422,7 +451,7 @@ public class ProximityBeaconHelper {
                                 callback.onFailure();
                             }
                         }
-                    }, apiBeacon.getBeaconName(), namespace, type);
+                    }, apiBeacon.getBeaconName(), namespace, googleAccountToken, type);
         }
     }
 
@@ -548,7 +577,7 @@ public class ProximityBeaconHelper {
                             callback.onFailure();
                         }
                     }
-                });
+                }, googleAccountToken);
     }
 
     protected void activateBeacon(final Beacon apiBeacon, final ProximityBeaconCallback<String> callback) {
@@ -574,7 +603,7 @@ public class ProximityBeaconHelper {
                             callback.onFailure();
                         }
                     }
-                }, apiBeacon.getBeaconName());
+                }, apiBeacon.getBeaconName(), googleAccountToken);
     }
 
     protected void deactivateBeacon(final Beacon apiBeacon, final ProximityBeaconCallback<String> callback) {
@@ -601,7 +630,7 @@ public class ProximityBeaconHelper {
                             callback.onFailure();
                         }
                     }
-                }, apiBeacon.getBeaconName());
+                }, apiBeacon.getBeaconName(), googleAccountToken);
     }
 
     protected void registerBeacon(final Beacon apiBeacon, final ProximityBeaconCallback<String> callback) {
@@ -657,7 +686,7 @@ public class ProximityBeaconHelper {
                             callback.onFailure();
                         }
                     }
-                }, apiBeaconJson);
+                }, apiBeaconJson, googleAccountToken);
     }
 
     protected void getBeacon(final Beacon apiBeacon, final ProximityBeaconCallback<Beacon> callback) {
@@ -696,7 +725,7 @@ public class ProximityBeaconHelper {
                                 callback.onFailure();
                         }
                     }
-                }, apiBeacon.getBeaconName());
+                }, apiBeacon.getBeaconName(), googleAccountToken);
     }
 
     private class AttachmentCache {
@@ -740,5 +769,9 @@ public class ProximityBeaconHelper {
         private String generateKey(final Beacon apiBeacon) {
             return apiBeacon.getBeaconName();
         }
+    }
+
+    public void setGoogleAccountToken(final String googleAccountToken) {
+        this.googleAccountToken = googleAccountToken;
     }
 }

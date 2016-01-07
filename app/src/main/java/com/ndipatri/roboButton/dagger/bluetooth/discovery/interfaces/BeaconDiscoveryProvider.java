@@ -77,7 +77,15 @@ public abstract class BeaconDiscoveryProvider {
             beaconDao.addNearbyBeacon(beacon);
 
             Log.d(TAG, "Retrieving beacon attachment...");
-            proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+
+            // NJD TODO PROXIMITY - REgister for NearbyMessages for this beacon
+
+
+            /*
+                This is a way to retrieve attachment by explicitly using ProximityAPI....  The
+                alternative is to use NearbyAPI
+
+                proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
                 @Override
                 public void onFailure() {
                     Log.d(TAG, "Exception while retrieving description for found beacon.");
@@ -96,8 +104,7 @@ public abstract class BeaconDiscoveryProvider {
                     }
 
                     bus.post(new BeaconFoundEvent(beacon));
-                }
-            });
+                }*/
         }
 
         // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,

@@ -123,7 +123,17 @@ public abstract class ButtonCommunicator {
         // NJD TODO - we shoud get teh one with highest RSSI?
         Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
         if (!nearbyBeacons.isEmpty()) {
-            proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+
+            final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];
+
+            // NJD TODO PROXIMITY - REgister for NearbyMessages for this beacon
+
+                /*
+
+                This is a way to retrieve attachment by explicitly using ProximityAPI....  The
+                alternative is to use NearbyAPI
+
+                proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
 
                 @Override
                 public void onFailure() {
@@ -141,8 +151,7 @@ public abstract class ButtonCommunicator {
                     } else {
                         Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
                     }
-                }
-            });
+                }*/
         }
     }
 

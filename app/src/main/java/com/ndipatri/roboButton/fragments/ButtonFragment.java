@@ -187,7 +187,6 @@ public class ButtonFragment extends Fragment {
     private void updateButtonState(final ButtonState buttonState) {
         Optional<Button> button = getButton();
         if (button.isPresent()) {
-            updateButtonLabel();
             imageView.setImageResource(buttonState.drawableResourceId);
             progressView.render(buttonState);
         }
@@ -198,33 +197,5 @@ public class ButtonFragment extends Fragment {
         if (event.getButtonId().equals(getButtonId())) {
             updateButtonState();
         }
-    }
-
-    private void updateButtonLabel() {
-        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-        // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
-        if (!nearbyBeacons.isEmpty()) {
-            proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
-                @Override
-                public void onFailure() {
-                    Log.d(TAG, "No description available for nearby beacon.");
-                    buttonLabelTextView.setText("");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-
-                    if (beaconAttachment.isPresent()) {
-                        Log.d(TAG, "BeaconAttachment exists for nearby beacon!");
-
-                        String buttonDescription = beaconAttachment.get().getButtonDescription(getButton().get().getId());
-                        buttonLabelTextView.setText(buttonDescription);
-                    } else {
-                        Log.d(TAG, "BeaconAttachment does not exist for nearby beacon!");
-                    }
-                }
-            });
-        }
-
     }
 }

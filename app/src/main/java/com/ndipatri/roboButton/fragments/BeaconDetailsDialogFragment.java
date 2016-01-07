@@ -1,14 +1,11 @@
 package com.ndipatri.roboButton.fragments;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.support.annotation.Nullable;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -21,9 +18,9 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
+import com.ndipatri.roboButton.activities.RoboActivity;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
@@ -90,34 +87,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
                         String newDescription = descriptionEditText.getText().toString();
                         if (!newDescription.isEmpty() &&
-                                ( beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
+                                (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
 
-                            final String description = descriptionEditText.getText().toString();
-                            proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
-                                @Override
-                                public void onFailure() {
-                                    String msg = "Failed to name beacon.";
-                                    Log.e(TAG, msg);
-                                    if (isAdded()) {
-                                        Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                                    }
-                                    dismiss();
-                                }
-
-                                @Override
-                                public void onSuccess(@Nullable String responseValue) {
-
-                                    // We're going to make the assumption that since we got a
-                                    // success back, we do NOT need to retrieve this data from
-                                    // the very same Proximity API.. We'll assume the data exists.
-                                    beacon.setDescription(description);
-                                    beaconDao.update(beacon);
-
-                                    bus.post(new BeaconFoundEvent(beacon));
-
-                                    dismiss();
-                                }
-                            });
+                            updateBeaconDescription(beacon, descriptionEditText.getText().toString());
                         }
                     }
                 });
@@ -142,6 +114,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
         bus.register(this);
+
+        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
@@ -163,9 +137,33 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         getArguments().putString("beaconHardwareAddress", beaconHardwareAddress);
     }
 
-    @Override
-    public void onAttach(Activity activity) {
-        super.onAttach(activity);
+    private void updateBeaconDescription(final EddystoneBeacon beacon, final String description) {
+
+        proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+            @Override
+            public void onFailure() {
+                String msg = "Failed to name beacon.";
+                Log.e(TAG, msg);
+                if (isAdded()) {
+                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
+            }
+
+            @Override
+            public void onSuccess(@Nullable String responseValue) {
+
+                // We're going to make the assumption that since we got a
+                // success back, we do NOT need to retrieve this data from
+                // the very same Proximity API.. We'll assume the data exists.
+                beacon.setDescription(description);
+                beaconDao.update(beacon);
+
+                bus.post(new BeaconFoundEvent(beacon));
+
+                dismiss();
+            }
+        });
     }
 }
 

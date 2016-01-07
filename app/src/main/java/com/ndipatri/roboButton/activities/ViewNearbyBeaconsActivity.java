@@ -1,8 +1,6 @@
 package com.ndipatri.roboButton.activities;
 
 import android.app.ActionBar;
-import android.app.Activity;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -10,14 +8,10 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
 
-import com.google.android.gms.common.AccountPicker;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.fragments.BeaconDetailsDialogFragment;
-import com.ndipatri.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
 import com.ndipatri.roboButton.utils.BeaconListAdapter;
 
 import javax.inject.Inject;
@@ -26,7 +20,7 @@ import javax.inject.Inject;
  * Displays list of found beacons sorted by RSSI.
  * Starts new activity with selected beacon if activity was provided.
  */
-public class ViewNearbyBeaconsActivity extends Activity {
+public class ViewNearbyBeaconsActivity extends RoboActivity {
 
     @Inject
     protected BeaconListAdapter beaconListAdapter;
@@ -93,13 +87,5 @@ public class ViewNearbyBeaconsActivity extends Activity {
                 dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
             }
         };
-    }
-
-    // NJD TODO
-    private void pickUserAccount() {
-        String[] accountTypes = new String[]{"com.google"};
-        Intent intent = AccountPicker.newChooseAccountIntent(
-                null, null, accountTypes, false, null, null, null, null);
-        startActivityForResult(intent, ProximityBeaconProviderImpl.REQUEST_CODE_PICK_ACCOUNT);
     }
 }
