@@ -84,27 +84,29 @@ public abstract class BeaconDiscoveryProvider {
             /*
                 This is a way to retrieve attachment by explicitly using ProximityAPI....  The
                 alternative is to use NearbyAPI
+                **/
 
                 proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
-                @Override
-                public void onFailure() {
-                    Log.d(TAG, "Exception while retrieving description for found beacon.");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-
-                    if (beaconAttachment.isPresent()) {
-                        Log.d(TAG, "Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
-
-                        beacon.setDescription(beaconAttachment.get().getBeaconDescription());
-                        beaconDao.update(beacon);
-                    } else {
-                        Log.d(TAG, "No description exists for found beacon!");
+                    @Override
+                    public void onFailure() {
+                        Log.d(TAG, "Exception while retrieving description for found beacon.");
                     }
 
-                    bus.post(new BeaconFoundEvent(beacon));
-                }*/
+                    @Override
+                    public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+
+                        if (beaconAttachment.isPresent()) {
+                            Log.d(TAG, "Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
+
+                            beacon.setDescription(beaconAttachment.get().getBeaconDescription());
+                            beaconDao.update(beacon);
+                        } else {
+                            Log.d(TAG, "No description exists for found beacon!");
+                        }
+
+                        bus.post(new BeaconFoundEvent(beacon));
+                    }
+                });
         }
 
         // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,

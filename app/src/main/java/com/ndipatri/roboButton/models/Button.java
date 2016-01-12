@@ -19,10 +19,11 @@ public class Button {
     @DatabaseField(id = true, columnName = ID_COLUMN_NAME)
     private String id;
 
+    public static final String NAME_COLUMN_NAME = "name";
+    @DatabaseField(columnName = NAME_COLUMN_NAME)
     private String name;
 
     public static final String AUTOMODEENABLED_COLUMN_NAME = "auto_mode_enabled";
-
     @DatabaseField(columnName = AUTOMODEENABLED_COLUMN_NAME)
     private boolean autoModeEnabled;
 

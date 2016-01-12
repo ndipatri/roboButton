@@ -97,11 +97,14 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         final String newButtonDescription = nameEditText.getText().toString();
 
                         Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-                        // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
-                        final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];
 
-                        if (!nearbyBeacons.isEmpty()) {
-                            updateButtonDescription(button, newButtonDescription, beacon);
+                        if (!button.getName().equals(newButtonDescription)) {
+                            if (!nearbyBeacons.isEmpty()) {
+                                // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
+                                final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];
+
+                                updateButtonDescription(button, newButtonDescription, beacon);
+                            }
                         }
                     }
 
@@ -110,8 +113,10 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                             @Override
                             public void onFailure() {
                                 Log.d(TAG, "No attachment available for nearby beacon.");
-                                nameEditText.setHint(R.string.enter_button_name);
-                                Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+                                if (isAdded()) {
+                                    nameEditText.setHint(R.string.enter_button_name);
+                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+                                }
                             }
 
                             @Override

@@ -29,8 +29,7 @@ import butterknife.InjectView;
 import butterknife.Views;
 
 public class AuthenticationActivity extends Activity {
-    private static final String TAG =
-            AuthenticationActivity.class.getSimpleName();
+    private static final String TAG = AuthenticationActivity.class.getSimpleName();
 
     private static final int REQUEST_PICK_ACCOUNT = 42;
     private static final int REQUEST_ERROR_RECOVER = 43;
@@ -40,6 +39,8 @@ public class AuthenticationActivity extends Activity {
 
     @InjectView(R.id.chooseGoogleAccountButton)
     android.widget.Button chooseGoogleAccountButton;
+
+    private String selectedGoogleAccount;
 
     @Inject
     protected ProximityBeaconHelper proximityBeaconHelper;
@@ -62,6 +63,7 @@ public class AuthenticationActivity extends Activity {
     }
 
     private void pickUserAccount() {
+        selectedGoogleAccount = null;
         String[] accountTypes = new String[]{"com.google"};
         Intent intent = AccountPicker.newChooseAccountIntent(null, null,
                 accountTypes, true, null, null, null, null);
@@ -75,10 +77,10 @@ public class AuthenticationActivity extends Activity {
         if (requestCode == REQUEST_PICK_ACCOUNT) {
             // Receiving a result from the AccountPicker
             if (resultCode == RESULT_OK) {
-                String email = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                selectedGoogleAccount = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
                 // With the account name acquired, go get the auth token
                 GetTokenTask task = new GetTokenTask();
-                task.execute(email);
+                task.execute();
             } else if (resultCode == RESULT_CANCELED) {
                 // The account picker dialog closed without selecting an account.
                 // Notify users that they must pick an account to proceed.
@@ -88,15 +90,18 @@ public class AuthenticationActivity extends Activity {
         // Handle the result from exceptions
         if (requestCode == REQUEST_ERROR_RECOVER && resultCode == RESULT_OK) {
 
+            // Now the selected Google account has been authorized by user...
+            GetTokenTask task = new GetTokenTask();
+            task.execute();
         }
     }
 
-    private class GetTokenTask extends AsyncTask<String, Void, String> {
+    private class GetTokenTask extends AsyncTask<Void, Void, String> {
 
         @Override
-        protected String doInBackground(String... params) {
+        protected String doInBackground(Void... params) {
             try {
-                return fetchToken(params[0]);
+                return fetchToken(selectedGoogleAccount);
             } catch (IOException e) {
                 return null;
             }
@@ -113,6 +118,8 @@ public class AuthenticationActivity extends Activity {
 
     private String fetchToken(String email) throws IOException {
         try {
+            Log.d(TAG, "Retrieving Google OAuth token for Account '" + email + "'...");
+
             return GoogleAuthUtil.getToken(this, email, SCOPE_PROXIMITY);
 
             /** If we want to use private key from ServiceAccount ...
@@ -124,6 +131,8 @@ public class AuthenticationActivity extends Activity {
                 PrivateKey serviceAccountPrivateKey =
                         SecurityUtils.loadPrivateKeyFromKeyStore(
                                 SecurityUtils.getPkcs12KeyStore(),
+                                // NJD - we would download the below P12 private key by clicking on 'GetKey'
+                                // in the menu for ServiceAccount on the Credentials screen within the Google Developers Console.
                                 ctx.getResources().openRawResource(R.raw.proximity_experimentation_cd1fd895665b),
                                 "notasecret",
                                 "privatekey",

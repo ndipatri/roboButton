@@ -128,30 +128,30 @@ public abstract class ButtonCommunicator {
 
             // NJD TODO PROXIMITY - REgister for NearbyMessages for this beacon
 
-                /*
 
-                This is a way to retrieve attachment by explicitly using ProximityAPI....  The
-                alternative is to use NearbyAPI
+                //This is a way to retrieve attachment by explicitly using ProximityAPI....  The
+                //alternative is to use NearbyAPI
 
                 proximityBeaconHelper.retrieveBeaconAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
 
-                @Override
-                public void onFailure() {
-                    Log.d(TAG, "No description available for nearby beacon.");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-                    if (beaconAttachment.isPresent()) {
-                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
-                        Log.d(TAG, "BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
-
-                        button.setName(buttonDescription);
-                        buttonDao.createOrUpdateButton(button);
-                    } else {
-                        Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
+                    @Override
+                    public void onFailure() {
+                        Log.d(TAG, "No description available for nearby beacon.");
                     }
-                }*/
+
+                    @Override
+                    public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+                        if (beaconAttachment.isPresent()) {
+                            String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
+                            Log.d(TAG, "BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
+
+                            button.setName(buttonDescription);
+                            buttonDao.createOrUpdateButton(button);
+                        } else {
+                            Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
+                        }
+                    }
+                });
         }
     }
 

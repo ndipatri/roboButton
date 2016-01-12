@@ -52,6 +52,11 @@
             android:label="Select Beacon"
             android:screenOrientation="portrait"/>
 
+        <activity
+            android:name=".activities.AuthenticationActivity"
+            android:label="Authentication Required"
+            android:screenOrientation="portrait"/>
+
         <service android:name=".services.MonitoringService" android:exported="false"/>
 
         <receiver android:name=".receivers.BootReceiver" >

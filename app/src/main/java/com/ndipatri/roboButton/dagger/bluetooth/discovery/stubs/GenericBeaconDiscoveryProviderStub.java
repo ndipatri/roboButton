@@ -27,7 +27,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
                 new GenericResourceDiscoveryHelper<>(SHOULD_CYCLE,
                                                      MAX_RESOURCE_COUNT,
                                                      RESOURCE_DURATION,
-                        NEW_RESOURCE_DISCOVER_INTERVAL,
+                                                     NEW_RESOURCE_DISCOVER_INTERVAL,
                                                      STARTUP_DURATION,
                                                      this); // listener
     }

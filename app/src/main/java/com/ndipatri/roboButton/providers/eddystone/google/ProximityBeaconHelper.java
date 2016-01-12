@@ -451,7 +451,7 @@ public class ProximityBeaconHelper {
                                 callback.onFailure();
                             }
                         }
-                    }, apiBeacon.getBeaconName(), namespace, googleAccountToken, type);
+                    }, apiBeacon.getBeaconName(), namespace, type, googleAccountToken);
         }
     }
 
@@ -772,6 +772,7 @@ public class ProximityBeaconHelper {
     }
 
     public void setGoogleAccountToken(final String googleAccountToken) {
+        Log.d(TAG, "Registered new token '" + googleAccountToken + "'.");
         this.googleAccountToken = googleAccountToken;
     }
 }

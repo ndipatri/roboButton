@@ -63,12 +63,6 @@ public class ButtonFragment extends Fragment {
     @Inject
     ButtonDao buttonDao;
 
-    @Inject
-    BeaconDao beaconDao;
-
-    @Inject
-    ProximityBeaconHelper proximityBeaconHelper;
-
     // ButterKnife Injected Views
     protected @InjectView(R.id.buttonImageView) ImageView imageView;
     protected @InjectView(R.id.progressView) ProgressView progressView;
@@ -178,6 +172,7 @@ public class ButtonFragment extends Fragment {
         // we're just waiting
         if (button.isPresent()) {
             updateButtonState(button.get().getState());
+            buttonLabelTextView.setText(button.get().getName());
         }
     }
 

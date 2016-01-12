@@ -188,7 +188,7 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
             }
             Request request = requestBuilder.build();
 
-            Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + json + "'");
+            Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + json + "' and headers '" + request.headers() + "'.");
 
             httpClient.newCall(request).enqueue(new HttpCallback(callback));
             return null;
