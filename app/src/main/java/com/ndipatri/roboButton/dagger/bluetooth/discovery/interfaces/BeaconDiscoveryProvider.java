@@ -13,13 +13,13 @@ import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 
 /**
- *  Implementations of this class are responsible for beacon scanning.
- *
- *  Scanning can be 're-started' in either background or foreground mode.
- *
- *  As beacons are found and lost, their state are maintained by this class using the 'beaconDao'.
- *
- *  This class also emits the 'BeaconLost' and 'BeaconFound' events on the Otto bus.
+ * Implementations of this class are responsible for beacon scanning.
+ * <p>
+ * Scanning can be 're-started' in either background or foreground mode.
+ * <p>
+ * As beacons are found and lost, their state are maintained by this class using the 'beaconDao'.
+ * <p>
+ * This class also emits the 'BeaconLost' and 'BeaconFound' events on the Otto bus.
  */
 public abstract class BeaconDiscoveryProvider {
 
@@ -34,6 +34,7 @@ public abstract class BeaconDiscoveryProvider {
     protected final ProximityBeaconHelper proximityBeaconHelper;
 
     protected abstract void onStartBeaconDiscovery();
+
     protected abstract void onStopBeaconDiscovery();
 
     public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
@@ -78,35 +79,7 @@ public abstract class BeaconDiscoveryProvider {
 
             Log.d(TAG, "Retrieving beacon attachment...");
 
-            // NJD TODO PROXIMITY - REgister for NearbyMessages for this beacon
-
-
-            /*
-                This is a way to retrieve attachment by explicitly using ProximityAPI....  The
-                alternative is to use NearbyAPI
-                **/
-
-                proximityBeaconHelper.retrieveBeaconAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
-                    @Override
-                    public void onFailure() {
-                        Log.d(TAG, "Exception while retrieving description for found beacon.");
-                    }
-
-                    @Override
-                    public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-
-                        if (beaconAttachment.isPresent()) {
-                            Log.d(TAG, "Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
-
-                            beacon.setDescription(beaconAttachment.get().getBeaconDescription());
-                            beaconDao.update(beacon);
-                        } else {
-                            Log.d(TAG, "No description exists for found beacon!");
-                        }
-
-                        bus.post(new BeaconFoundEvent(beacon));
-                    }
-                });
+            retrieveBeaconNameFromCloud(beacon);
         }
 
         // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,
@@ -118,5 +91,33 @@ public abstract class BeaconDiscoveryProvider {
         Log.d(TAG, "Lost beacon! (" + beacon + "')");
         beaconDao.delete(beacon);
         bus.post(new BeaconLostEvent(beacon));
+    }
+
+    protected void retrieveBeaconNameFromCloud(final EddystoneBeacon beacon) {
+
+        // We use the unauthorized version so the user isn't challenged in any way: the user's google account
+        // doesn't have to be declared.
+        proximityBeaconHelper.retrieveAttachmentUnauthorized(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+            @Override
+            public void onFailure() {
+                Log.d(TAG, "Exception while retrieving description for found beacon.");
+            }
+
+            @Override
+            public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+
+                if (beaconAttachment.isPresent()) {
+                    Log.d(TAG, "Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
+
+                    beacon.setDescription(beaconAttachment.get().getBeaconDescription());
+                    beaconDao.update(beacon);
+                } else {
+                    Log.d(TAG, "No description exists for found beacon!");
+                }
+
+                bus.post(new BeaconFoundEvent(beacon));
+            }
+        });
+
     }
 }

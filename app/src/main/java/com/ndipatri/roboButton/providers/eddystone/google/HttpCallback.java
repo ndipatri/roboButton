@@ -47,15 +47,15 @@ class HttpCallback implements Callback {
 
   @Override
   public void onResponse(final Response response) throws IOException {
-    handler.post(new Runnable() {
-      @Override
-      public void run() {
+    //handler.post(new Runnable() {
+      //@Override
+      //public void run() {
         try {
           delegate.onResponse(response);
         } catch (IOException e) {
           delegate.onFailure(null, e);
         }
-      }
-    });
+      //}
+    //});
   }
 }

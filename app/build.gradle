@@ -11,17 +11,22 @@ apply plugin: 'org.robolectric'
 apply plugin: 'android-apt'
 
 android {
-
+    signingConfigs {
+        config {
+            keyAlias 'androiddebugkey'
+            storeFile file('/Users/Nicholas.DiPatri/.android/debug.keystore')
+            keyPassword 'android'
+            storePassword 'android'
+        }
+    }
     compileSdkVersion rootProject.ext.get("currentCompileSdkVersion")
     buildToolsVersion rootProject.ext.get("currentBuildToolsVersion")
-
     defaultConfig {
         minSdkVersion rootProject.ext.get("currentMinSdkVersion")
         targetSdkVersion rootProject.ext.get("currentTargetSdkVersion")
         applicationId "com.ndipatri.roboButton"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
     }
-
     packagingOptions {
         exclude 'META-INF/LICENSE.txt'
         exclude 'META-INF/NOTICE.txt'
@@ -31,13 +36,11 @@ android {
         exclude 'META-INF/NOTICE'
         exclude 'LICENSE.txt'
     }
-
     lintOptions {
         quiet true
         warningsAsErrors false
         checkAllWarnings false
     }
-
     sourceSets {
         test {
             java {
@@ -47,31 +50,24 @@ android {
             }
         }
     }
-
     productFlavors {
         emulatorMocks {
         }
         emulatorStubs {
+            applicationId 'com.ndipatri.roboButton'
+            signingConfig signingConfigs.config
         }
         live {
+            applicationId 'com.ndipatri.roboButton'
+            signingConfig signingConfigs.config
         }
     }
-
-    signingConfigs {
-        debug {
-            storeFile file("debug.roboButton.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
-        }
-    }
-
     buildTypes {
         debug {
             minifyEnabled true
             testCoverageEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.config
         }
     }
 }

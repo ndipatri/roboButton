@@ -15,30 +15,17 @@
 package com.ndipatri.roboButton.providers.eddystone.google;
 
 import android.content.Context;
-import android.content.Intent;
 import android.os.AsyncTask;
 import android.util.Log;
 
-import com.google.android.gms.auth.GoogleAuthException;
-import com.google.android.gms.auth.GoogleAuthUtil;
-import com.google.android.gms.auth.UserRecoverableAuthException;
-import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
-import com.google.api.client.http.HttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
-import com.google.api.client.util.SecurityUtils;
-import com.ndipatri.roboButton.R;
 import com.squareup.okhttp.Callback;
 import com.squareup.okhttp.MediaType;
 import com.squareup.okhttp.OkHttpClient;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.RequestBody;
 
+import org.json.JSONException;
 import org.json.JSONObject;
-
-import java.io.IOException;
-import java.security.GeneralSecurityException;
-import java.security.PrivateKey;
-import java.util.Collections;
 
 /**
  * This is a thread-safe class meant to be used for all Google Proximity API operations.  A single
@@ -48,7 +35,12 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String TAG = ProximityBeaconProviderImpl.class.getSimpleName();
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
     public static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json; charset=utf-8");
-    public static final String API_KEY = "AIzaSyAvZDhzS0cI_jhCJFJk3sYpo1XvjpsezL0";
+    // android key
+    //public static final String API_KEY = "AIzaSyBAtr86vD-E2vWVZPJEOa-i3u3LWRFYfgY";
+    //public static final String API_KEY = "AIzaSyBAtr86vD-E2vWVZPJEOa-i3u3LWRFYfgY";
+
+    // browser key
+    public static final String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
 
     public static final int REQUEST_CODE_ENABLE_BLE = 1001;
     public static final int REQUEST_CODE_RECOVER_FROM_PLAY_SERVICES_ERROR = 1002;
@@ -70,72 +62,72 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     @Override
     public void getForObserved(Callback callback, JSONObject requestBody) {
         // The authorization step here isn't strictly necessary. The API key is enough.
-        new AuthTask("beaconinfo:getforobserved", POST, false, null, requestBody.toString(), callback).execute();
+        new AuthTask("beaconinfo:getforobserved", POST, false, null, requestBody, callback).execute();
     }
 
     @Override
     public void activateBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":activate", POST, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + ":activate", POST, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void deactivateBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":deactivate", POST, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + ":deactivate", POST, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void decommissionBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":decommission", POST, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + ":decommission", POST, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void getBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName, GET, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName, GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void listBeacons(Callback callback, String query, String googleAccountToken) {
-        new AuthTask("beacons" + "?q=" + query, GET, true, googleAccountToken, "", callback).execute();
+        new AuthTask("beacons" + "?q=" + query, GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void registerBeacon(Callback callback, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask("beacons:register", POST, true, googleAccountToken, requestBody.toString(), callback).execute();
+        new AuthTask("beacons:register", POST, true, googleAccountToken, requestBody, callback).execute();
     }
 
     @Override
     public void updateBeacon(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask(beaconName, PUT, true, googleAccountToken, requestBody.toString(), callback).execute();
+        new AuthTask(beaconName, PUT, true, googleAccountToken, requestBody, callback).execute();
     }
 
     @Override
     public void batchDeleteAttachments(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments:batchDelete", POST, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + "/attachments:batchDelete", POST, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void createAttachment(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments", POST, true, googleAccountToken, requestBody.toString(), callback).execute();
+        new AuthTask(beaconName + "/attachments", POST, true, googleAccountToken, requestBody, callback).execute();
     }
 
     @Override
     public void deleteAttachment(Callback callback, String attachmentName, String googleAccountToken) {
-        new AuthTask(attachmentName, DELETE, true, googleAccountToken, "", callback).execute();
+        new AuthTask(attachmentName, DELETE, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void listAttachments(Callback callback, String beaconName, String namespace, String type, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments?namespacedType=" + namespace + "/" + type, GET, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + "/attachments?namespacedType=" + namespace + "/" + type, GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void listDiagnostics(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + "/diagnostics", GET, true, googleAccountToken, "", callback).execute();
+        new AuthTask(beaconName + "/diagnostics", GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
     public void listNamespaces(Callback callback, String googleAccountToken) {
-        new AuthTask("namespaces", GET, true, googleAccountToken, "", callback).execute();
+        new AuthTask("namespaces", GET, true, googleAccountToken, null, callback).execute();
     }
 
     private class AuthTask extends AsyncTask<Void, Void, Void> {
@@ -146,10 +138,10 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
         private final int method;
         private final boolean authorizationRequired;
         private final String googleAccountToken;
-        private final String json;
+        private final JSONObject json;
         private final Callback callback;
 
-        AuthTask(String urlPart, int method, boolean authorizationRequired, String googleAccountToken, String json, Callback callback) {
+        AuthTask(String urlPart, int method, boolean authorizationRequired, String googleAccountToken, JSONObject json, Callback callback) {
             this.urlPart = urlPart;
             this.method = method;
             this.authorizationRequired = authorizationRequired;
@@ -173,22 +165,37 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
                 requestBuilder.url(ENDPOINT + urlPartBuilder.toString());
             }
 
+            String jsonString = "";
+            try {
+                if (json != null) {
+                    jsonString = json.toString(2);
+                }
+            } catch (JSONException e) {
+                e.printStackTrace();
+                return null;
+            }
+
             switch (method) {
                 case PUT:
-                    requestBuilder.put(RequestBody.create(MEDIA_TYPE_JSON, json));
+                    requestBuilder.put(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
                     break;
                 case POST:
-                    requestBuilder.post(RequestBody.create(MEDIA_TYPE_JSON, json));
+                    requestBuilder.post(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
                     break;
                 case DELETE:
-                    requestBuilder.delete(RequestBody.create(MEDIA_TYPE_JSON, json));
+                    requestBuilder.delete(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
                     break;
                 default:
                     break;
             }
             Request request = requestBuilder.build();
 
-            Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + json + "' and headers '" + request.headers() + "'.");
+            try {
+                Log.d(TAG, "Issuing HTTP RequestObject('" + request.toString() + ")" );
+                Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + (null == json ? "none" : json.toString(2)) + "' and headers '" + request.headers() + "'.");
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
 
             httpClient.newCall(request).enqueue(new HttpCallback(callback));
             return null;
