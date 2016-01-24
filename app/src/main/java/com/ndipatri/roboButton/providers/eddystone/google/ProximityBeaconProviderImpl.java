@@ -27,6 +27,9 @@ import com.squareup.okhttp.RequestBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import retrofit.http.GET;
+import retrofit.http.Path;
+
 /**
  * This is a thread-safe class meant to be used for all Google Proximity API operations.  A single
  * OkHttpClient will be shared (and benefit from response caching connection re-use, etc.)
@@ -35,16 +38,9 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String TAG = ProximityBeaconProviderImpl.class.getSimpleName();
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
     public static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json; charset=utf-8");
-    // android key
-    //public static final String API_KEY = "AIzaSyBAtr86vD-E2vWVZPJEOa-i3u3LWRFYfgY";
-    //public static final String API_KEY = "AIzaSyBAtr86vD-E2vWVZPJEOa-i3u3LWRFYfgY";
 
     // browser key
     public static final String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
-
-    public static final int REQUEST_CODE_ENABLE_BLE = 1001;
-    public static final int REQUEST_CODE_RECOVER_FROM_PLAY_SERVICES_ERROR = 1002;
-    public static final int REQUEST_CODE_PLACE_PICKER = 1003;
 
     private static final int GET = 0;
     private static final int PUT = 1;
@@ -71,33 +67,13 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     }
 
     @Override
-    public void deactivateBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":deactivate", POST, true, googleAccountToken, null, callback).execute();
-    }
-
-    @Override
-    public void decommissionBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":decommission", POST, true, googleAccountToken, null, callback).execute();
-    }
-
-    @Override
     public void getBeacon(Callback callback, String beaconName, String googleAccountToken) {
         new AuthTask(beaconName, GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
-    public void listBeacons(Callback callback, String query, String googleAccountToken) {
-        new AuthTask("beacons" + "?q=" + query, GET, true, googleAccountToken, null, callback).execute();
-    }
-
-    @Override
     public void registerBeacon(Callback callback, JSONObject requestBody, String googleAccountToken) {
         new AuthTask("beacons:register", POST, true, googleAccountToken, requestBody, callback).execute();
-    }
-
-    @Override
-    public void updateBeacon(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask(beaconName, PUT, true, googleAccountToken, requestBody, callback).execute();
     }
 
     @Override
@@ -108,21 +84,6 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     @Override
     public void createAttachment(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken) {
         new AuthTask(beaconName + "/attachments", POST, true, googleAccountToken, requestBody, callback).execute();
-    }
-
-    @Override
-    public void deleteAttachment(Callback callback, String attachmentName, String googleAccountToken) {
-        new AuthTask(attachmentName, DELETE, true, googleAccountToken, null, callback).execute();
-    }
-
-    @Override
-    public void listAttachments(Callback callback, String beaconName, String namespace, String type, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments?namespacedType=" + namespace + "/" + type, GET, true, googleAccountToken, null, callback).execute();
-    }
-
-    @Override
-    public void listDiagnostics(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + "/diagnostics", GET, true, googleAccountToken, null, callback).execute();
     }
 
     @Override
@@ -201,4 +162,11 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
             return null;
         }
     }
+
+    /**
+    public interface ProximityAPIService {
+        @retrofit.http.GET("users/{user}/repos")
+        Call<List<Repo>> listRepos(@Path("user") String user);
+    }
+     **/
 }

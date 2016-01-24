@@ -98,7 +98,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                         Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
 
-                        if (!button.getName().equals(newButtonDescription)) {
+                        if (null == button.getName() || !button.getName().equals(newButtonDescription)) {
                             if (!nearbyBeacons.isEmpty()) {
                                 // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
                                 final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];

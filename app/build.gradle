@@ -26,6 +26,7 @@ android {
         targetSdkVersion rootProject.ext.get("currentTargetSdkVersion")
         applicationId "com.ndipatri.roboButton"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
+        signingConfig signingConfigs.config
     }
     packagingOptions {
         exclude 'META-INF/LICENSE.txt'
