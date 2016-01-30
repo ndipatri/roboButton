@@ -62,7 +62,7 @@ public class RBModule {
         if (BuildVariant.useMocks) {
             return mock(ProximityBeaconProvider.class);
         } else {
-            return new ProximityBeaconProviderImpl(context);
+            return new ProximityBeaconProviderImpl();
         }
     }
 

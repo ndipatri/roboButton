@@ -41,7 +41,7 @@ public class Beacon {
         byte[] rawId = BaseEncoding.base64().decode(advertisedId.id);
         String hexEncodedId = ByteUtils.convertBytesToHex(rawId);
 
-        return String.format("beacons/3!%s", hexEncodedId);
+        return "3!" + hexEncodedId;
     }
 
 }

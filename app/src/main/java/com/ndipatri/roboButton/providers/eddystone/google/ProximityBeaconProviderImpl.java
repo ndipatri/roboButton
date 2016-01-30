@@ -14,8 +14,6 @@
 
 package com.ndipatri.roboButton.providers.eddystone.google;
 
-import android.content.Context;
-
 import com.ndipatri.roboButton.providers.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
@@ -32,19 +30,35 @@ import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Url;
 
 public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String TAG = ProximityBeaconProviderImpl.class.getSimpleName();
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
 
+    // not this is the 'browser key' from the Google Dev Console, NOT
+    // the 'android key'.. many bothan spies died obtaining this
+    // information.
+    String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
+
     private final GoogleProximityApiService service;
 
-    public ProximityBeaconProviderImpl(Context ctx) {
-        service = ServiceGenerator.createService(GoogleProximityApiService.class) ;
+    public ProximityBeaconProviderImpl() {
+
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(ENDPOINT)
+                .addConverterFactory(GsonConverterFactory.create())
+                .client(new OkHttpClient())
+                .build();
+
+        service = retrofit.create(GoogleProximityApiService.class) ;
     }
 
     public void getForObserved(retrofit2.Callback<GetForObservedResponse> callback, GetForObservedRequest getForObservedRequest) {
-        Call<GetForObservedResponse> call = service.getForObserved(getForObservedRequest);
+
+        // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
+        String url = ENDPOINT + "beaconinfo:getforobserved?key=" + API_KEY;
+        Call<GetForObservedResponse> call = service.getForObserved(url, getForObservedRequest);
         call.enqueue(callback);
     }
 
@@ -54,12 +68,19 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     }
 
     public void registerBeacon(retrofit2.Callback<Beacon> callback, Beacon beacon, String googleAccountToken) {
-        Call<Beacon> call = service.registerBeacon(beacon, "Bearer " + googleAccountToken);
+
+        // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
+        String url = ENDPOINT + "beacons:register";
+        Call<Beacon> call = service.registerBeacon(url, beacon, "Bearer " + googleAccountToken);
         call.enqueue(callback);
     }
 
     public void activateBeacon(retrofit2.Callback<Void> callback, String beaconName, String googleAccountToken) {
-        Call<Void> call = service.activateBeacon(beaconName, "Bearer " + googleAccountToken);
+
+        // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
+        String url = ENDPOINT + "beacons/" + beaconName + ":activate";
+
+        Call<Void> call = service.activateBeacon(url, "Bearer " + googleAccountToken);
         call.enqueue(callback);
     }
 
@@ -69,7 +90,9 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     }
 
     public void batchDeleteAttachments(retrofit2.Callback<BatchDeleteResponse> callback, String beaconName, String googleAccountToken) {
-        Call<BatchDeleteResponse> call = service.batchDeleteAttachments(beaconName, "Bearer " + googleAccountToken);
+        // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
+        String url = ENDPOINT + "beacons/" + beaconName + "/attachments:batchDelete";
+        Call<BatchDeleteResponse> call = service.batchDeleteAttachments(url, "Bearer " + googleAccountToken);
         call.enqueue(callback);
     }
 
@@ -78,47 +101,27 @@ public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
         call.enqueue(callback);
     }
 
-    private static class ServiceGenerator {
-
-        private static OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
-
-        private static Retrofit.Builder builder =
-                new Retrofit.Builder()
-                        .baseUrl(ENDPOINT)
-                        .addConverterFactory(GsonConverterFactory.create());
-
-        public static <S> S createService(Class<S> serviceClass) {
-            Retrofit retrofit = builder.client(httpClient.build()).build();
-            return retrofit.create(serviceClass);
-        }
-    }
-
     private interface GoogleProximityApiService {
 
-        // not this is the 'browser key' from the Google Dev Console, NOT
-        // the 'android key'.. many bothan spies died obtaining this
-        // information.
-        String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
-
-        @retrofit2.http.POST("beaconinfo:getforobserved?key=" + API_KEY)
-        Call<GetForObservedResponse> getForObserved(@Body GetForObservedRequest getForObservedRequest);
+        @POST
+        Call<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
 
         @GET("namespaces")
         Call<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
 
-        @POST("beacons:register")
-        Call<Beacon> registerBeacon(@Body Beacon beacon, @Header("Authorization") String authorization);
+        @POST
+        Call<Beacon> registerBeacon(@Url String url, @Body Beacon beacon, @Header("Authorization") String authorization);
 
-        @POST("{beaconName}:activate")
-        Call<Void> activateBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+        @POST
+        Call<Void> activateBeacon(@Url String url, @Header("Authorization") String authorization);
 
-        @GET("{beaconName}")
+        @GET("beacons/{beaconName}")
         Call<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
 
-        @POST("{beaconName}/attachments:batchDelete")
-        Call<BatchDeleteResponse> batchDeleteAttachments(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+        @POST
+        Call<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
 
-        @POST("{beaconName}/attachments")
+        @POST("beacons/{beaconName}/attachments")
         Call<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment, @Path("beaconName") String beaconName, @Header("Authorization") String authorization);
     }
 }

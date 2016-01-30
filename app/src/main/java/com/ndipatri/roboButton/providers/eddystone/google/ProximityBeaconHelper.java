@@ -91,6 +91,7 @@ public class ProximityBeaconHelper {
         initializeProximityAPIForBeacon(apiBeacon, new Callback<Void>() {
             @Override
             public void onFailure(Throwable t) {
+                Log.e(TAG, "ProximityAPI: Exception while updating beacon description.", t);
                 callback.onFailure();
             }
 
@@ -217,6 +218,7 @@ public class ProximityBeaconHelper {
 
                         @Override
                         public void onFailure(Throwable t) {
+                            Log.e(TAG, "Exception while fetching attachments", t);
                             callback.onFailure();
                         }
 
@@ -224,7 +226,8 @@ public class ProximityBeaconHelper {
                         public void onResponse(Response<GetForObservedResponse> response) {
                             if (response.isSuccess()) {
                                 GetForObservedResponse getForObservedResponse = response.body();
-                                if (getForObservedResponse.beacons.size() > 0 && getForObservedResponse.beacons.get(0).attachments.size() > 0) {
+                                if (getForObservedResponse.beacons.size() > 0 &&
+                                    null != getForObservedResponse.beacons.get(0).attachments) {
                                     String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
                                     byte[] attachmentBytes = BaseEncoding.base64().decode(data);
@@ -273,7 +276,12 @@ public class ProximityBeaconHelper {
                 @Override
                 public void onResponse(Response<ListNamespacesResponse> response) {
                     if (response.isSuccess()) {
-                        ProximityBeaconHelper.namespace = Optional.fromNullable((response.body().namespaces).get(0).namespaceName);
+                        String namespaceValue = (response.body().namespaces).get(0).namespaceName;
+                        if (namespaceValue.startsWith("namespaces/")) {
+                            namespaceValue = namespaceValue.substring("namespaces/".length());
+                        }
+
+                        ProximityBeaconHelper.namespace = Optional.of(namespaceValue);
                         registerAndActivateBeaconIfNecessary(apiBeacon, callback);
                     }
                 }
