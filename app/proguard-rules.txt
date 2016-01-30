@@ -97,6 +97,14 @@
 -keep class org.joda.time.DateTime { *; }
 -keepclassmembers class org.joda.time.DateTime { public *; }
 
+
+# Retrofit2 config
+-dontwarn retrofit2.**
+-keep class retrofit2.** { *; }
+-keepattributes Signature
+-keepattributes Exceptions
+
+
 #-keep class android.support.test.espresso.** { *; }
 #-keepclassmembers class android.support.test.espresso.** { public *; }
 

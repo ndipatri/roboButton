@@ -14,49 +14,27 @@
 
 package com.ndipatri.roboButton.providers.eddystone.google;
 
-import com.squareup.okhttp.Callback;
+import com.ndipatri.roboButton.providers.eddystone.google.models.AttachmentInfo;
+import com.ndipatri.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
+import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
+import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedRequest;
+import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedResponse;
+import com.ndipatri.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
 
-import org.json.JSONObject;
-
-/**
- * Asynchronous HTTP library for the ProximityBeaconProvider API.
- * https://developers.google.com/beacons/proximity/reference/rest/
- */
 public interface ProximityBeaconProvider {
+    void getForObserved(retrofit2.Callback<GetForObservedResponse> callback, GetForObservedRequest getForObservedRequest);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beaconinfo/getforobserved
-   */
-  void getForObserved(Callback callback, JSONObject requestBody);
+    void listNamespaces(retrofit2.Callback<ListNamespacesResponse> callback, String googleAccountToken);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/activate
-   */
-  void activateBeacon(Callback callback, String beaconName, String googleAccountToken);
+    void registerBeacon(retrofit2.Callback<Beacon> callback, Beacon beacon, String googleAccountToken);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/get
-   */
-  void getBeacon(Callback callback, String beaconName, String googleAccountToken);
+    void activateBeacon(retrofit2.Callback<Void> callback, String beaconName, String googleAccountToken);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons/register
-   */
-  void registerBeacon(Callback callback, JSONObject requestBody, String googleAccountToken);
+    void getBeacon(retrofit2.Callback<Beacon> callback, String beaconName, String googleAccountToken);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/batchDelete
-   */
-  void batchDeleteAttachments(Callback callback, String beaconName, String googleAccountToken);
+    void batchDeleteAttachments(retrofit2.Callback<BatchDeleteResponse> callback, String beaconName, String googleAccountToken);
 
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/beacons.attachments/create
-   */
-  void createAttachment(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken);
-
-  /**
-   * https://developers.google.com/beacons/proximity/reference/rest/v1beta1/namespaces/list
-   */
-  void listNamespaces(Callback callback, String googleAccountToken);
-
+    void createAttachment(retrofit2.Callback<AttachmentInfo> callback, AttachmentInfo attachment, String beaconName, String googleAccountToken);
 }
+
+

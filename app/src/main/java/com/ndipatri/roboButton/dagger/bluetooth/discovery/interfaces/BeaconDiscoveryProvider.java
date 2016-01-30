@@ -97,7 +97,7 @@ public abstract class BeaconDiscoveryProvider {
 
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
-        proximityBeaconHelper.retrieveAttachmentUnauthorized(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+        proximityBeaconHelper.retrieveAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
             @Override
             public void onFailure() {
                 Log.d(TAG, "Exception while retrieving description for found beacon.");

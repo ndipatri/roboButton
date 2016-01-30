@@ -125,7 +125,7 @@ public abstract class ButtonCommunicator {
 
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
-            proximityBeaconHelper.retrieveAttachmentUnauthorized((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+            proximityBeaconHelper.retrieveAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
 
                 @Override
                 public void onFailure() {

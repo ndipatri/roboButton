@@ -15,158 +15,110 @@
 package com.ndipatri.roboButton.providers.eddystone.google;
 
 import android.content.Context;
-import android.os.AsyncTask;
-import android.util.Log;
 
-import com.squareup.okhttp.Callback;
-import com.squareup.okhttp.MediaType;
-import com.squareup.okhttp.OkHttpClient;
-import com.squareup.okhttp.Request;
-import com.squareup.okhttp.RequestBody;
+import com.ndipatri.roboButton.providers.eddystone.google.models.AttachmentInfo;
+import com.ndipatri.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
+import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
+import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedRequest;
+import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedResponse;
+import com.ndipatri.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
 
-import org.json.JSONException;
-import org.json.JSONObject;
+import okhttp3.OkHttpClient;
+import retrofit2.Call;
+import retrofit2.GsonConverterFactory;
+import retrofit2.Retrofit;
+import retrofit2.http.Body;
+import retrofit2.http.GET;
+import retrofit2.http.Header;
+import retrofit2.http.POST;
+import retrofit2.http.Path;
 
-import retrofit.http.GET;
-import retrofit.http.Path;
-
-/**
- * This is a thread-safe class meant to be used for all Google Proximity API operations.  A single
- * OkHttpClient will be shared (and benefit from response caching connection re-use, etc.)
- */
 public class ProximityBeaconProviderImpl implements ProximityBeaconProvider {
     private static final String TAG = ProximityBeaconProviderImpl.class.getSimpleName();
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
-    public static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json; charset=utf-8");
 
-    // browser key
-    public static final String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
-
-    private static final int GET = 0;
-    private static final int PUT = 1;
-    private static final int POST = 2;
-    private static final int DELETE = 3;
-
-    private final Context ctx;
-    private final OkHttpClient httpClient;
+    private final GoogleProximityApiService service;
 
     public ProximityBeaconProviderImpl(Context ctx) {
-        this.ctx = ctx;
-        this.httpClient = new OkHttpClient();
+        service = ServiceGenerator.createService(GoogleProximityApiService.class) ;
     }
 
-    @Override
-    public void getForObserved(Callback callback, JSONObject requestBody) {
-        // The authorization step here isn't strictly necessary. The API key is enough.
-        new AuthTask("beaconinfo:getforobserved", POST, false, null, requestBody, callback).execute();
+    public void getForObserved(retrofit2.Callback<GetForObservedResponse> callback, GetForObservedRequest getForObservedRequest) {
+        Call<GetForObservedResponse> call = service.getForObserved(getForObservedRequest);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void activateBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + ":activate", POST, true, googleAccountToken, null, callback).execute();
+    public void listNamespaces(retrofit2.Callback<ListNamespacesResponse> callback, String googleAccountToken) {
+        Call<ListNamespacesResponse> call = service.listNamespaces("Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void getBeacon(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName, GET, true, googleAccountToken, null, callback).execute();
+    public void registerBeacon(retrofit2.Callback<Beacon> callback, Beacon beacon, String googleAccountToken) {
+        Call<Beacon> call = service.registerBeacon(beacon, "Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void registerBeacon(Callback callback, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask("beacons:register", POST, true, googleAccountToken, requestBody, callback).execute();
+    public void activateBeacon(retrofit2.Callback<Void> callback, String beaconName, String googleAccountToken) {
+        Call<Void> call = service.activateBeacon(beaconName, "Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void batchDeleteAttachments(Callback callback, String beaconName, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments:batchDelete", POST, true, googleAccountToken, null, callback).execute();
+    public void getBeacon(retrofit2.Callback<Beacon> callback, String beaconName, String googleAccountToken) {
+        Call<Beacon> call = service.getBeacon(beaconName, "Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void createAttachment(Callback callback, String beaconName, JSONObject requestBody, String googleAccountToken) {
-        new AuthTask(beaconName + "/attachments", POST, true, googleAccountToken, requestBody, callback).execute();
+    public void batchDeleteAttachments(retrofit2.Callback<BatchDeleteResponse> callback, String beaconName, String googleAccountToken) {
+        Call<BatchDeleteResponse> call = service.batchDeleteAttachments(beaconName, "Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    @Override
-    public void listNamespaces(Callback callback, String googleAccountToken) {
-        new AuthTask("namespaces", GET, true, googleAccountToken, null, callback).execute();
+    public void createAttachment(retrofit2.Callback<AttachmentInfo> callback, AttachmentInfo attachment, String beaconName, String googleAccountToken) {
+        Call<AttachmentInfo> call = service.createAttachment(attachment, beaconName, "Bearer " + googleAccountToken);
+        call.enqueue(callback);
     }
 
-    private class AuthTask extends AsyncTask<Void, Void, Void> {
+    private static class ServiceGenerator {
 
-        public static final String AUTHORIZATION = "Authorization";
-        public static final String BEARER = "Bearer ";
-        private final String urlPart;
-        private final int method;
-        private final boolean authorizationRequired;
-        private final String googleAccountToken;
-        private final JSONObject json;
-        private final Callback callback;
+        private static OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
 
-        AuthTask(String urlPart, int method, boolean authorizationRequired, String googleAccountToken, JSONObject json, Callback callback) {
-            this.urlPart = urlPart;
-            this.method = method;
-            this.authorizationRequired = authorizationRequired;
-            this.googleAccountToken = googleAccountToken;
-            this.json = json;
-            this.callback = callback;
-        }
+        private static Retrofit.Builder builder =
+                new Retrofit.Builder()
+                        .baseUrl(ENDPOINT)
+                        .addConverterFactory(GsonConverterFactory.create());
 
-        @Override
-        protected Void doInBackground(Void... params) {
-
-            Log.d(TAG, "doInBackground()");
-
-            Request.Builder requestBuilder = new Request.Builder();
-            if (authorizationRequired) {
-                requestBuilder.header(AUTHORIZATION, BEARER + googleAccountToken).url(ENDPOINT + urlPart);
-            } else {
-
-                StringBuilder urlPartBuilder = new StringBuilder(urlPart).append("?key=").append(API_KEY);
-
-                requestBuilder.url(ENDPOINT + urlPartBuilder.toString());
-            }
-
-            String jsonString = "";
-            try {
-                if (json != null) {
-                    jsonString = json.toString(2);
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-                return null;
-            }
-
-            switch (method) {
-                case PUT:
-                    requestBuilder.put(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
-                    break;
-                case POST:
-                    requestBuilder.post(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
-                    break;
-                case DELETE:
-                    requestBuilder.delete(RequestBody.create(MEDIA_TYPE_JSON, jsonString));
-                    break;
-                default:
-                    break;
-            }
-            Request request = requestBuilder.build();
-
-            try {
-                Log.d(TAG, "Issuing HTTP RequestObject('" + request.toString() + ")" );
-                Log.d(TAG, "Issuing HTTP Request('" + request.urlString() + "') with body : '" + (null == json ? "none" : json.toString(2)) + "' and headers '" + request.headers() + "'.");
-            } catch (JSONException e) {
-                e.printStackTrace();
-            }
-
-            httpClient.newCall(request).enqueue(new HttpCallback(callback));
-            return null;
+        public static <S> S createService(Class<S> serviceClass) {
+            Retrofit retrofit = builder.client(httpClient.build()).build();
+            return retrofit.create(serviceClass);
         }
     }
 
-    /**
-    public interface ProximityAPIService {
-        @retrofit.http.GET("users/{user}/repos")
-        Call<List<Repo>> listRepos(@Path("user") String user);
+    private interface GoogleProximityApiService {
+
+        // not this is the 'browser key' from the Google Dev Console, NOT
+        // the 'android key'.. many bothan spies died obtaining this
+        // information.
+        String API_KEY = "AIzaSyBRQezTd3GBi-az6US93nE_DfQj6kUkmvc";
+
+        @retrofit2.http.POST("beaconinfo:getforobserved?key=" + API_KEY)
+        Call<GetForObservedResponse> getForObserved(@Body GetForObservedRequest getForObservedRequest);
+
+        @GET("namespaces")
+        Call<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
+
+        @POST("beacons:register")
+        Call<Beacon> registerBeacon(@Body Beacon beacon, @Header("Authorization") String authorization);
+
+        @POST("{beaconName}:activate")
+        Call<Void> activateBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+
+        @GET("{beaconName}")
+        Call<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+
+        @POST("{beaconName}/attachments:batchDelete")
+        Call<BatchDeleteResponse> batchDeleteAttachments(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+
+        @POST("{beaconName}/attachments")
+        Call<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment, @Path("beaconName") String beaconName, @Header("Authorization") String authorization);
     }
-     **/
 }

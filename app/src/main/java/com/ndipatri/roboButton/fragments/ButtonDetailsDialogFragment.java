@@ -109,7 +109,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                     }
 
                     private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
-                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button.getId(), new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button.getId(), new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
                             @Override
                             public void onFailure() {
                                 Log.d(TAG, "No attachment available for nearby beacon.");
@@ -120,7 +120,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                             }
 
                             @Override
-                            public void onSuccess(String responseValue) {
+                            public void onSuccess(Void responseValue) {
                                 Log.d(TAG, "BeaconAttachment updated with Button description!");
                                 if (isAdded()) {
                                     Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();

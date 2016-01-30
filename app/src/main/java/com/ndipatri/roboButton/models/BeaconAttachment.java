@@ -11,6 +11,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 // NDJ TODO - Need to set limits on text size and number of buttons to keep within 1000byte payload limit
+
+/**
+ * This contains data that will be associated with this Beacon in the Google Cloud.
+ */
 public class BeaconAttachment implements Serializable {
 
     // This indicates teh 'version' of this class.

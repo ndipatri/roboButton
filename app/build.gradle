@@ -87,8 +87,6 @@ dependencies {
     compile 'com.jakewharton:butterknife:1.4.0'
     compile 'com.google.android.gms:play-services:7.5.0'
     compile 'com.google.api-client:google-api-client:1.20.0'
-    compile 'com.google.http-client:google-http-client-android:1.21.0'
-    compile 'com.squareup.okhttp:okhttp:2.4.0'
     // Dagger dependencies
     compile 'com.google.dagger:dagger:2.0'
     apt 'com.google.dagger:dagger-compiler:2.0'
@@ -104,9 +102,8 @@ dependencies {
     androidTestCompile('com.google.dexmaker:dexmaker-mockito:1.2') {
         exclude module: 'mockito-core'
     }
-    compile 'io.reactivex:rxjava:1.0.+'
-    compile 'io.reactivex:rxandroid:0.23.+'
-    compile 'com.squareup.retrofit:retrofit:1.9.+'
+    compile 'com.squareup.retrofit2:retrofit:2.0.0-beta3'
+    compile 'com.squareup.retrofit2:converter-gson:2.0.0-beta3'
     compile 'com.facebook.stetho:stetho:1.1.1'
     // Robolectric dependencies
     testCompile('junit:junit:4.12') {

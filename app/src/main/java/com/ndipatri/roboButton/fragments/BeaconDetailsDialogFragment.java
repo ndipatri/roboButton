@@ -139,7 +139,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeaconDescription(final EddystoneBeacon beacon, final String description) {
 
-        proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<String>() {
+        proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
             @Override
             public void onFailure() {
                 String msg = "Failed to name beacon.";
@@ -151,7 +151,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             }
 
             @Override
-            public void onSuccess(@Nullable String responseValue) {
+            public void onSuccess(Void response) {
 
                 // We're going to make the assumption that since we got a
                 // success back, we do NOT need to retrieve this data from
