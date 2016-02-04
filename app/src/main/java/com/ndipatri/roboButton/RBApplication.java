@@ -103,7 +103,7 @@ public class RBApplication extends Application {
     }
 
     private void enableStetho() {
-        if (BuildVariant.useStubs) {
+        if (isFlavorStubs()) {
             Stetho.initialize(
                     Stetho.newInitializerBuilder(this)
                             .enableDumpapp(
@@ -112,6 +112,10 @@ public class RBApplication extends Application {
                                     Stetho.defaultInspectorModulesProvider(this))
                             .build());
         }
+    }
+
+    public void setGraph(ObjectGraph graph) {
+        this.graph = graph;
     }
 
     public synchronized ObjectGraph getGraph() {
@@ -210,5 +214,21 @@ public class RBApplication extends Application {
             buttonDiscoveryServiceIntent.putExtra(MonitoringService.RUN_IN_BACKGROUND, shouldBackground);
             startService(buttonDiscoveryServiceIntent);
         }
+    }
+
+    public static final String FLAVOR_STUBS = "emulatorStubs";
+    public static final String FLAVOR_MOCK = "emulatorMocks";
+    public static final String FLAVOR_LIVE = "live";
+
+    public static boolean isFlavorLive() {
+        return BuildConfig.FLAVOR.equals(FLAVOR_LIVE);
+    }
+
+    public static boolean isFlavorStubs() {
+        return BuildConfig.FLAVOR.equals(FLAVOR_STUBS);
+    }
+
+    public static boolean isFlavorMocks() {
+        return BuildConfig.FLAVOR.equals(FLAVOR_MOCK);
     }
 }

@@ -1,13 +1,12 @@
 buildscript {
     dependencies {
-        classpath 'org.robolectric:robolectric-gradle-plugin:1.0.1'
-        classpath 'com.neenbedankt.gradle.plugins:android-apt:1.4'
+        classpath 'com.neenbedankt.gradle.plugins:android-apt:1.8'
+        classpath 'com.jakewharton.sdkmanager:gradle-plugin:0.12.0'
     }
 }
 
 apply plugin: 'android-sdk-manager'
 apply plugin: 'com.android.application'
-apply plugin: 'org.robolectric'
 apply plugin: 'android-apt'
 
 android {
@@ -25,8 +24,9 @@ android {
         minSdkVersion rootProject.ext.get("currentMinSdkVersion")
         targetSdkVersion rootProject.ext.get("currentTargetSdkVersion")
         applicationId "com.ndipatri.roboButton"
-        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
         signingConfig signingConfigs.config
+        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
+        testProguardFile "proguard-rules.txt"
     }
     packagingOptions {
         exclude 'META-INF/LICENSE.txt'
@@ -79,6 +79,7 @@ dependencies {
     compile 'com.squareup.okio:okio:1.4.0'
     compile 'com.android.support:support-v4:21.0.3'
     compile 'com.android.support:appcompat-v7:21.0.2'
+    compile 'com.android.support:recyclerview-v7:+'
     compile 'com.j256.ormlite:ormlite-android:4.47'
     compile 'commons-codec:commons-codec:1.1'
     compile 'commons-io:commons-io:1.2'
@@ -87,21 +88,31 @@ dependencies {
     compile 'com.jakewharton:butterknife:1.4.0'
     compile 'com.google.android.gms:play-services:7.5.0'
     compile 'com.google.api-client:google-api-client:1.20.0'
-    // Dagger dependencies
+
+    // Dagger dependencies for live deployment
     compile 'com.google.dagger:dagger:2.0'
     apt 'com.google.dagger:dagger-compiler:2.0'
+
+    // Dagger dependencies to build Object graph for Instrumentation tests...
+    androidTestCompile 'com.google.dagger:dagger:2.0'
+    androidTestApt 'com.google.dagger:dagger-compiler:2.0'
+
     provided 'org.glassfish:javax.annotation:10.0-b28'
     compile fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+
     // Espresso dependencies
-    androidTestCompile 'com.android.support.test.espresso:espresso-intents:2.1'
-    androidTestCompile 'com.android.support.test:runner:0.2'
-    androidTestCompile 'com.android.support.test:rules:0.2'
-    compile 'com.android.support.test.espresso:espresso-core:2.1'
+    androidTestCompile 'com.android.support.test.espresso:espresso-core:2.0'
+    androidTestCompile 'com.android.support.test:testing-support-lib:0.1'
+    androidTestCompile ('com.android.support.test.espresso:espresso-contrib:2.0') {
+        exclude group: 'com.android.support'
+    }
+
     // dexmaker libraries are required to create Dalvik VM compatible mocks for Espresso.
     androidTestCompile 'com.google.dexmaker:dexmaker:1.2'
     androidTestCompile('com.google.dexmaker:dexmaker-mockito:1.2') {
         exclude module: 'mockito-core'
     }
+
     compile 'com.squareup.retrofit2:retrofit:2.0.0-beta3'
     compile 'com.squareup.retrofit2:converter-gson:2.0.0-beta3'
     compile 'com.facebook.stetho:stetho:1.1.1'

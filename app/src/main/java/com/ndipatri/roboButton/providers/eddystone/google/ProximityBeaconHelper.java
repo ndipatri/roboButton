@@ -3,9 +3,9 @@ package com.ndipatri.roboButton.providers.eddystone.google;
 import android.app.Activity;
 import android.content.Intent;
 import android.support.annotation.Nullable;
+import android.util.Base64;
 import android.util.Log;
 
-import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
 import com.ndipatri.roboButton.activities.AuthenticationActivity;
@@ -230,7 +230,7 @@ public class ProximityBeaconHelper {
                                     null != getForObservedResponse.beacons.get(0).attachments) {
                                     String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
-                                    byte[] attachmentBytes = BaseEncoding.base64().decode(data);
+                                    byte[] attachmentBytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
 
                                     BeaconAttachment attachment = null;
                                     try {
@@ -386,7 +386,7 @@ public class ProximityBeaconHelper {
         try {
             attachment.namespacedType = String.format("%s/%s", namespace, type);
             byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-            attachment.data = BaseEncoding.base64().encode(beaconAttachmentBytes);
+            attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.DEFAULT);
         } catch (IOException e) {
             Log.e(TAG, "Unable to serialize BeaconAttachment.", e);
             callback.onFailure();

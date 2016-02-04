@@ -3,7 +3,7 @@ package com.ndipatri.roboButton.dagger;
 import android.content.Context;
 
 import com.j256.ormlite.android.apptools.OpenHelperManager;
-import com.ndipatri.roboButton.BuildVariant;
+import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.annotations.Named;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
@@ -49,7 +49,7 @@ public class RBModule {
     @Provides
     @Singleton
     ProximityBeaconHelper provideProximityBeaconHelper(ProximityBeaconProvider proximityBeaconProvider) {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconHelper.class);
         } else {
             return new ProximityBeaconHelper(proximityBeaconProvider);
@@ -59,7 +59,7 @@ public class RBModule {
     @Provides
     @Singleton
     ProximityBeaconProvider provideProximityBeaconProvider() {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconProvider.class);
         } else {
             return new ProximityBeaconProviderImpl();
@@ -69,7 +69,7 @@ public class RBModule {
     @Provides
     @Singleton
     NotificationHelper provideNotificationHelper() {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(NotificationHelper.class);
         } else {
             return new NotificationHelper(context);
@@ -85,7 +85,7 @@ public class RBModule {
     @Provides
     @Singleton
     ButtonDao provideButtonDao(OrmLiteDatabaseHelper ormLiteHelper) {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(ButtonDao.class);
         } else {
             return new ButtonDao(ormLiteHelper);
@@ -95,7 +95,7 @@ public class RBModule {
     @Provides
     @Singleton
     BeaconDao provideBeaconDao() {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(BeaconDao.class);
         } else {
             return new BeaconDao();
@@ -105,10 +105,10 @@ public class RBModule {
     @Provides
     @Singleton
     com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider provideBluetoothProvider() {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider.class);
         } else
-        if (BuildVariant.useStubs) {
+        if (RBApplication.isFlavorStubs()) {
             return new BluetoothProviderStub();
         } else {
             return new BluetoothProviderImpl();
@@ -119,10 +119,10 @@ public class RBModule {
     @Singleton
     BeaconDiscoveryProvider provideRegionDiscoveryProvider(BusProvider bus, BeaconDao beaconDao, ProximityBeaconHelper proximityBeaconHelper ) {
 
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(BeaconDiscoveryProvider.class);
         } else
-        if (BuildVariant.useStubs) {
+        if (RBApplication.isFlavorStubs()) {
             return new GenericBeaconDiscoveryProviderStub(context, bus, beaconDao, proximityBeaconHelper);
         } else {
             return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, proximityBeaconHelper);
@@ -133,10 +133,10 @@ public class RBModule {
     @Singleton
     @Named(LIGHTBLUE_BUTTON)
     ButtonDiscoveryProvider provideLightBlueButtonDiscoveryProvider() {
-        if (BuildVariant.useMocks) {
+        if (RBApplication.isFlavorMocks()) {
             return mock(ButtonDiscoveryProvider.class);
         } else
-        if (BuildVariant.useStubs) {
+        if (RBApplication.isFlavorStubs()) {
                 return new GenericButtonDiscoveryProviderStub(context);
         } else {
             return new LightBlueButtonDiscoveryProviderImpl(context);

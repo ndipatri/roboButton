@@ -3,8 +3,8 @@ package com.ndipatri.roboButton.models;
 
 import android.support.annotation.NonNull;
 
-import com.google.android.apps.common.testing.deps.guava.base.Optional;
-import com.google.android.apps.common.testing.deps.guava.primitives.Bytes;
+import com.google.common.base.Optional;
+import com.google.common.primitives.Bytes;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.*;

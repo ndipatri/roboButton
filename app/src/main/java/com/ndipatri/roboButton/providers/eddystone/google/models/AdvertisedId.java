@@ -1,6 +1,7 @@
 package com.ndipatri.roboButton.providers.eddystone.google.models;
 
-import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
+
+import android.util.Base64;
 
 public class AdvertisedId {
 
@@ -8,7 +9,7 @@ public class AdvertisedId {
     // rendered from incoming JSON.
     public AdvertisedId(final String type, final byte[] rawId) {
         this.type = type;
-        this.id = BaseEncoding.base64().encode(rawId);
+        this.id = Base64.encodeToString(rawId, Base64.DEFAULT);
     }
 
     // Should always be EDDYSTONE

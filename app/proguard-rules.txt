@@ -3,28 +3,30 @@
 -dontoptimize
 -keepattributes *Annotation*
 
+-dontwarn org.jacoco.**
 -dontwarn org.apache.commons.**
 -dontwarn org.apache.**
 -dontwarn javax.annotation.**
--dontwarn org.joda.time.**
 -dontwarn javax.inject.**
 -dontwarn android.support.v4.**
 -dontwarn com.octo.android.**
+-dontwarn org.joda.time.**
 -dontwarn butterknife.**
 -dontwarn com.google.**
 -dontwarn com.octo.**
 -dontwarn junit.framework.TestCase
+-dontwarn com.squareup.okhttp.**
 -dontwarn com.squareup.**
 -dontwarn android.net.**
 -dontwarn org.codehaus.**
 -dontwarn org.ietf.**
 -dontwarn java.nio.file.**
--dontwarn sun.misc.**
 -dontwarn javax.xml.bind.DatatypeConverter
 -dontwarn org.w3c.dom.bootstrap.DOMImplementationRegistry
 -dontwarn org.easymock.**
 -dontwarn org.mockito.**
 -dontwarn sun.reflect.**
+-dontwarn sun.misc.**
 -dontwarn android.test.**
 -dontwarn com.android.support.**
 -dontwarn org.mockito.**
@@ -103,6 +105,9 @@
 -keep class retrofit2.** { *; }
 -keepattributes Signature
 -keepattributes Exceptions
+
+-keep class com.ndipatri.roboButton.RBApplication { *; }
+-keep class com.ndipatri.roboButton.dagger.** { *; }
 
 
 #-keep class android.support.test.espresso.** { *; }

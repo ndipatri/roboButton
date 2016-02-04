@@ -1,6 +1,7 @@
 package com.ndipatri.roboButton.providers.eddystone.google.models;
 
-import com.google.android.apps.common.testing.deps.guava.io.BaseEncoding;
+import android.util.Base64;
+
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.utils.ByteUtils;
 
@@ -38,7 +39,7 @@ public class Beacon {
      */
     public String getBeaconName() {
 
-        byte[] rawId = BaseEncoding.base64().decode(advertisedId.id);
+        byte[] rawId = Base64.decode(advertisedId.id, Base64.DEFAULT);
         String hexEncodedId = ByteUtils.convertBytesToHex(rawId);
 
         return "3!" + hexEncodedId;
