@@ -21,7 +21,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     private static final String TAG = LightBlueButtonDiscoveryProviderImpl.class.getCanonicalName();
 
-    private static final String BUTTON_SKETCH_PREFIX = "lightBlueButton";
+    private static final String BUTTON_SKETCH_NAME = "switch";
 
     private static final int discoveryPeriodMillis = 20000;
 
@@ -77,7 +77,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
                     public void onResult(SketchMetadata sketchMetaData) {
                         String sketchName = sketchMetaData.hexName();
 
-                        if (sketchName.contains(BUTTON_SKETCH_PREFIX)) {
+                        if (sketchName.contains(BUTTON_SKETCH_NAME)) {
                             // We're confident we are talking to a LightBlue Bean that
                             // is running the Button sketch.
                             startButtonCommunicator(discoveredBean);

@@ -1,49 +1,20 @@
-/*
-  LightBlue Latch - Sandbox Keycode
+#include <PinChangeInt.h>
 
-  For motor control using Sparkfun:
-  https://www.sparkfun.com/products/9457
-  Motor Driver 1A Dual TB6612FNG
-  P/N: ROB-09457
-
-  Using Lock:
-  http://www.amazon.com/dp/B000FBU2KW/ref=pe_385040_30332200_TE_item
-  Morning Industry RF-01SN Radio Frequency Remote Deadbolt
-  P/N: RF-01SN
-
-  Motor Controller Pin Connections:
-  PWMA:  1
-  AIN1:  0
-  AIN2:  2
-  STBY:  3
-
-  Switch Pin Conneciton: (Active Low)
-  SW1:  5
-
-  Switch High = Locked
-  Switch Low = Unlocked
-
-
-*/
 /*************************************************************************/
 /* Defines */
 /*************************************************************************/
 #define KEYCODE_SIZE         4
 #define DEBUG 0
-#define UNLOCK_TIMEOUT_MS    300
-#define LOCK_TIMEOUT_MS      275
 
 /*************************************************************************/
 /* Pin Defines */
 /*************************************************************************/
-// Motor Controller+
-int PWMA = 1; //Speed control
-int AIN1 = 0; //Direct ion
-int AIN2 = 2; //Direction
 int STBY = 3; //standby
 
-// Switch
+// This switch can be either a momentary (spring-loaded push button) or
+// SPST (single pole single throw) type.
 int SW1 = 5;
+
 /*************************************************************************/
 /* Global Variables */
 /*************************************************************************/
@@ -51,7 +22,6 @@ int SW1 = 5;
 char lockCode[] = {'1', '2', '3', '4'};
 char unlockCode[] = {'1', '2', '3', '4'};
 char queryCode[] = {'1', '2', '3', '4'};
-
 
 // our position in code guess
 int guess_index = 0;
@@ -62,18 +32,15 @@ void setup() {
   Serial.begin(57600);
   Serial.setTimeout(25);
 
-  // Motor Controller Setup
   pinMode(STBY, OUTPUT);
-  pinMode(PWMA, OUTPUT);
-  pinMode(AIN1, OUTPUT);
-  pinMode(AIN2, OUTPUT);
 
+  attachPinChangeInterrupt(SW1, wakeUp, CHANGE);
+  
   // Switch Setup
   pinMode(SW1, INPUT);
   digitalWrite(SW1, HIGH); // Enable internal pullup .. while switch is open (locked), pin will read HIGH
   digitalWrite(STBY, LOW); //enable standby
 
-  Bean.attachChangeInterrupt(SW1, wakeUp); 
 }
 /*************************************************************************/
 void loop() {
@@ -177,18 +144,16 @@ void loop() {
   Bean.sleep(0xFFFFFFFF); // Sleep until a serial message wakes us up
 }
 
-void wakeUp() {
-}
+// This obviously does nothing, but it does cause the loop() method
+// to be called as well.. so it's the perfect 'wake-up' ISR.
+void wakeUp() {}
 
-//bool retrieveLockedState() {
-//				return Bean.readScratchNumber(4) > 0;
-//}
 bool retrieveLockedState() {
-				return digitalRead(SW1);
+    return Bean.readScratchNumber(4) > 0;
 }
 
 void saveLockedState(bool lockedState) {
-    //Bean.setScratchNumber(4, lockedState ? 1L : 0L);
+    Bean.setScratchNumber(4, lockedState ? 1L : 0L);
 }
 
 void sendLockState(bool lockedState) {
