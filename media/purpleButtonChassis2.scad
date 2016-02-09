@@ -66,10 +66,10 @@ module right_wall() {
 }
 
 module corner_column() {
-    translate([36, 60, base_thickness]) {
+    translate([38, 63, 2]) {
         color("Blue") {
             rotate([0, 0, 90]) {
-                cylinder(h=bottom_wall_height, r=4);
+                cylinder(h=30, r=2);
             }
         }
     }
@@ -83,30 +83,30 @@ module corner_bevel() {
     }
 }
 
-module top_bezel_edges() {
-    // bezel
-    translate([base_width/2, base_width/2-wall_thickness+24, bottom_wall_height + top_offset]) {
+
+module top_bezel_corner() {
+    // corner-column
+    translate([38, 63, 28]) {
         rotate([0, 0, 90]) {
-            cube([wall_thickness*3,base_width,base_thickness*2]);
+            cylinder(h=4, r=3);
         }
     }
+    
+    // edge
+    translate([40, 63, 28]) {
+        rotate([0, 0, 90]) {
+            cube([6,80,4]);
+        }
+    }
+    
+    // edge
     rotate([0,0,90]) {
-        translate([base_width/2, -base_width/2-wall_thickness+1, bottom_wall_height + top_offset]) {
+        translate([40, -42, 28]) {
             rotate([0, 0, 90]) {
-                cube([wall_thickness*2,base_width*2,base_thickness*2]);
+                cube([4,160,4]);
             }
         }   
     }
-}
-
-module top_bezel_total() {
-    // corner-columns
-    translate([base_width/2-3, base_width/2+22, bottom_wall_height + top_offset]) {
-        rotate([0, 0, 90]) {
-            cylinder(h=base_thickness*2, r=7);
-        }
-    }
-    top_bezel_edges();    
 }
 
 module top() {
@@ -115,14 +115,14 @@ module top() {
             // transformer push-down
             color("Orange") {
                 translate([19, -49, 15]) {
-                    cylinder(h=bottom_wall_height-16 + 4 - 8 + 8, r=4);
+                    cylinder(h=bottom_wall_height-16 + 4 - 8 + 8, r=2);
                 }
             }
             
             // relay push-down
             color("Orange") {
                 translate([28, 38, 15]) {
-                    cylinder(h=18, r=4);
+                    cylinder(h=18, r=2);
                 }
             }
             
@@ -132,7 +132,7 @@ module top() {
             //}
           
             // Bezel so the top fits into the bottom nicely.
-            difference() {
+            difference() { 
                 color("Purple") {
                     translate([-(base_width/2),-(base_height/2),bottom_wall_height + 2 + top_offset]) {
                         cube([base_width, base_height, base_thickness*3]);
@@ -145,14 +145,14 @@ module top() {
                     }
                 }   
                 
-                top_bezel_total();
+                top_bezel_corner();
                 mirror([0,1,0]) {
-                    top_bezel_total();
+                    top_bezel_corner();
                 }
                 mirror([1,0,0]) {
-                    top_bezel_total();
+                    top_bezel_corner();
                     mirror([0,1,0]) {
-                        top_bezel_total();
+                        top_bezel_corner();
                     }
                 }   
          
@@ -170,9 +170,9 @@ module top() {
         }
         
         // Top ViewPort
-        //translate([-27, -55, bottom_wall_height-1]) {
-        //    cube([55, 110, 10]);
-        //}
+        translate([-15, -55, 29]) {
+            cube([30, 110, 10]);
+        }
         //translate([-27, -55, bottom_wall_height-5]) {
         //    cube([58, 112, 10]);
         //}
@@ -226,16 +226,16 @@ module topAndBottom() {
             }
             color("Purple") {
                 translate([6, 19, 10]) {
-                    cylinder(h=4, r=1);
+                    cylinder(h=6, r=1);
                 }
                 translate([6, 47, 10]) {
-                    cylinder(h=4, r=1);
+                    cylinder(h=6, r=1);
                 }
                 translate([28, 19, 10]) {
-                    cylinder(h=4, r=1);
+                    cylinder(h=6, r=1);
                 }
                 translate([28, 47, 10]) {
-                    cylinder(h=4, r=1);                    
+                    cylinder(h=6, r=1);                    
                 }  
             }
             
@@ -253,11 +253,11 @@ module topAndBottom() {
             }
             color("Purple") {
                 translate([19, -49, 10]) {
-                    cylinder(h=4, r=1.5);
+                    cylinder(h=6, r=1.5);
                 }
                 difference() {
                     translate([26, 5.5, 10]) {
-                        cylinder(h=4, r=2);
+                        cylinder(h=6, r=2);
                     }   
                     translate([24, 1.5, 10]) {
                         cube([4,4,8]);
@@ -265,7 +265,7 @@ module topAndBottom() {
                 }   
                 difference() {
                     translate([12, 5.5, 10]) {
-                        cylinder(h=4, r=2);
+                        cylinder(h=6, r=2);
                     }   
                     translate([10, 1.5, 10]) {
                         cube([4,4,8]);
@@ -273,23 +273,23 @@ module topAndBottom() {
                 }        
             }
             
-            // relay standoffs
+            // Bean standoffs
             difference() {
                 color("Yellow") {
-                    translate([-20, -25, 2]) {
-                        cylinder(h=bottom_wall_height, r=4);
+                    translate([-20, -24, 2]) {
+                        cylinder(h=30, r=4);
                     }
-                    translate([-20, 26, 2]) {
-                        cylinder(h=bottom_wall_height, r=4);
+                    translate([-20, 25, 2]) {
+                        cylinder(h=30, r=4);
                     } 
                 }   
                 
                 color("Orange") {
-                    translate([-20, -22, 6]) {
-                        cylinder(h=bottom_wall_height, r=2);
+                    translate([-20, -21, 11]) {
+                        cylinder(h=30, r=2);
                     }
-                    translate([-20, 23, 6]) {
-                        cylinder(h=bottom_wall_height, r=2);
+                    translate([-20, 22, 11]) {
+                        cylinder(h=30, r=2);
                     }        
                 }              
             }
@@ -306,7 +306,7 @@ module topAndBottom() {
             }   
             
             translate([0,0,10]) {
-                //top();
+                top();
             }
         }
        

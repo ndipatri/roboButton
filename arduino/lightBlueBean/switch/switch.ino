@@ -6,9 +6,9 @@
 /*************************************************************************/
 #define KEYCODE_SIZE         4
 #define DEBUG 0
-#define DATA_1 (PORTC |=  0X01)    // DATA 1    // for LED Strip
-#define DATA_0 (PORTC &=  0XFE)    // DATA 0    // for LED Strip
-#define STRIP_PINOUT (DDRC=0xFF)    // for LED Strip
+#define DATA_1 (PORTF |=  0X01)    // DATA 1    // for ATMEGA
+#define DATA_0 (PORTF &=  0XFE)    // DATA 0    // for ATMEGA
+#define STRIP_PINOUT DDRF=0xFF     // for ATMEGA
 
 PROGMEM const unsigned long pattern_test_red[10][10]={
   {0xff0000,0x000000,0x000000,0x000000,0x000000,0x000000,0x000000,0x000000,0x000000,0x000000},
