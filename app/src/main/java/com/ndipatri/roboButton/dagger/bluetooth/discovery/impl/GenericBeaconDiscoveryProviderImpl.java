@@ -18,6 +18,7 @@ import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
@@ -91,14 +92,6 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     public GenericBeaconDiscoveryProviderImpl(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         super(context, bus, beaconDao, proximityBeaconHelper);
 
-        BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
-        if (mBluetoothManager != null) {
-            mBluetoothAdapter = mBluetoothManager.getAdapter();
-        }
-        scanner = mBluetoothAdapter.getBluetoothLeScanner();
-
-        bus.register(this);
-
         scanFilters = new ArrayList<>();
         scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());
 
@@ -112,8 +105,10 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
         Log.d(TAG, "Starting EddystoneBeacon discovery process...");
 
+        getBluetoothScanner();
+
         //Check to see if the device supports Bluetooth and that it's turned on
-        if (mBluetoothAdapter != null && mBluetoothAdapter.isEnabled()) {
+        if (checkForBluetoothScanner()) {
 
             // This is an idempotent operation
             scanner.startScan(scanFilters, scanSettings, scanRunnable);
@@ -125,15 +120,35 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         }
     }
 
+    protected void getBluetoothScanner() {
+        BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        if (mBluetoothManager != null) {
+            mBluetoothAdapter = mBluetoothManager.getAdapter();
+        } else {
+            bus.post(new BluetoothDisabledEvent());
+        }
+
+        scanner = mBluetoothAdapter.getBluetoothLeScanner();
+    }
+
     @Override
     protected void onStopBeaconDiscovery() {
 
         Log.d(TAG, "Stopping EddystoneBeacon discovery ...");
-        
-        //Check to see if the device supports Bluetooth and that it's turned on
-        if (scanner != null) {
+
+        if (checkForBluetoothScanner()) {
             scanner.stopScan(scanRunnable);
         }
+    }
+
+    protected boolean checkForBluetoothScanner() {
+        boolean btEnabled = scanner != null && mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
+
+        if (!btEnabled) {
+            bus.post(new BluetoothDisabledEvent());
+        }
+
+        return btEnabled;
     }
 
     private Runnable scanTimeoutRunnable = new Runnable() {

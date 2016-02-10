@@ -5,7 +5,7 @@ import android.content.Context;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.roboButton.activities.MainActivity;
-import com.ndipatri.roboButton.activities.RoboActivity;
+import com.ndipatri.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.roboButton.activities.ViewNearbyBeaconsActivity;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
 import com.ndipatri.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
@@ -42,7 +42,7 @@ public interface ObjectGraph {
     void inject(ButtonDetailsDialogFragment thingy);
     void inject(BeaconDetailsDialogFragment thingy);
     void inject(ViewNearbyBeaconsActivity thingy);
-    void inject(RoboActivity thingy);
+    void inject(RoboBaseActivity thingy);
     void inject(AuthenticationActivity thingy);
 
     void inject(BeaconListAdapter thingy);

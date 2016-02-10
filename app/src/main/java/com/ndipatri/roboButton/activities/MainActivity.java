@@ -6,19 +6,15 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
-import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.enums.ButtonState;
 import com.ndipatri.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.roboButton.events.ButtonLostEvent;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.fragments.ButtonFragment;
@@ -38,7 +34,7 @@ import javax.inject.Inject;
 import butterknife.InjectView;
 import butterknife.Views;
 
-public class MainActivity extends RoboActivity {
+public class MainActivity extends RoboBaseActivity {
 
     /**
      * This class is driven by incoming events on the Otto bus as follows:
@@ -62,16 +58,11 @@ public class MainActivity extends RoboActivity {
     BusProvider bus;
 
     // eddystoneBeacon localVariables
-    @Inject
-    protected BluetoothProvider bluetoothProvider;
 
     private static final String TAG = MainActivity.class.getCanonicalName();
 
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
-
-    @InjectView(R.id.enableBluetoothButton)
-    android.widget.Button enableBluetoothButton;
 
     @InjectView(R.id.nearyBeaconStatusTextView)
     TextView nearyBeaconStatusTextView;
@@ -95,8 +86,6 @@ public class MainActivity extends RoboActivity {
     public void onResume() {
         super.onResume();
 
-        registerWithOttoBus();
-        promptUserForBluetoothActivationIfNecessary();
         renderAnyConnectedButtons();
         reportNearbyBeaconStatus();
     }
@@ -130,8 +119,6 @@ public class MainActivity extends RoboActivity {
 
         Log.d(TAG, "onPause()");
 
-        bus.unregister(this);
-
         forgetAllArduinoButtons();
     }
 
@@ -141,29 +128,6 @@ public class MainActivity extends RoboActivity {
             Log.d(TAG, "Rendering fragment for button '" + communicatingButton + "'.");
             renderButtonFragmentIfNotAlready(communicatingButton.getId());
         }
-    }
-
-    protected void promptUserForBluetoothActivationIfNecessary() {
-        if (!bluetoothProvider.isBluetoothSupported()) {
-            Toast.makeText(this, "Bluetooth not supported on this device!", Toast.LENGTH_SHORT).show();
-            finish();
-        } else {
-            if (!bluetoothProvider.isBluetoothEnabled()) {
-                enableBluetoothButton.setVisibility(View.VISIBLE);
-                enableBluetoothButton.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        requestUserToEnableBluetooth();
-                    }
-                });
-            } else {
-                postBluetoothConfirmationSetup();
-            }
-        }
-    }
-
-    protected void registerWithOttoBus() {
-        bus.register(this);
     }
 
     private String getButtonFragmentTag(String buttonId) {
@@ -254,13 +218,6 @@ public class MainActivity extends RoboActivity {
         }
 
         reportNearbyBeaconStatus();
-    }
-
-    @Subscribe
-    public void onArduinoButtonBluetoothDisabled(BluetoothDisabledEvent bluetoothDisabledEvent) {
-        Log.d(TAG, "Bluetooth disabled!");
-
-        promptUserForBluetoothActivationIfNecessary();
     }
 
     @Subscribe

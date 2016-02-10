@@ -20,7 +20,7 @@ import javax.inject.Inject;
  * Displays list of found beacons sorted by RSSI.
  * Starts new activity with selected beacon if activity was provided.
  */
-public class ViewNearbyBeaconsActivity extends RoboActivity {
+public class ViewNearbyBeaconsActivity extends RoboBaseActivity {
 
     @Inject
     protected BeaconListAdapter beaconListAdapter;

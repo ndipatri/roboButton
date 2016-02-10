@@ -21,7 +21,6 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
-import com.ndipatri.roboButton.activities.RoboActivity;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
