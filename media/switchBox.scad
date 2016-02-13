@@ -31,7 +31,7 @@ module right_wall() {
             translate([-12, 64, 20]) {
                 rotate([90,0,0]) {
                     translate([-10, -18, 0]) {
-                        cube([20, 15, 10]);
+                        cube([20, 15, 12]);
                     }
                 }            
             }
@@ -93,7 +93,7 @@ module top_bezel_corner() {
     }
     
     // edge
-    translate([40, 63, 28]) {
+    translate([40, 62.5, 28]) {
         rotate([0, 0, 90]) {
             cube([6,80,4]);
         }
@@ -101,7 +101,7 @@ module top_bezel_corner() {
     
     // edge
     rotate([0,0,90]) {
-        translate([40, -42, 28]) {
+        translate([40, -41.5, 28]) {
             rotate([0, 0, 90]) {
                 cube([4,160,4]);
             }
@@ -115,14 +115,14 @@ module top() {
             // transformer push-down
             color("Orange") {
                 translate([19, -49, 15]) {
-                    cylinder(h=bottom_wall_height-16 + 4 - 8 + 8, r=2);
+                    cylinder(h=bottom_wall_height-16 + 4 - 8 + 8, r=4);
                 }
             }
             
             // relay push-down
             color("Orange") {
                 translate([28, 38, 15]) {
-                    cylinder(h=18, r=2);
+                    cylinder(h=18, r=4);
                 }
             }
             
@@ -168,14 +168,6 @@ module top() {
                 }       
             }
         }
-        
-        // Top ViewPort
-        translate([-15, -55, 29]) {
-            cube([30, 110, 10]);
-        }
-        //translate([-27, -55, bottom_wall_height-5]) {
-        //    cube([58, 112, 10]);
-        //}
     }  
 }
 
@@ -276,20 +268,20 @@ module topAndBottom() {
             // Bean standoffs
             difference() {
                 color("Yellow") {
-                    translate([-20, -24, 2]) {
+                    translate([-30, -29, 2]) {
                         cylinder(h=30, r=4);
                     }
-                    translate([-20, 25, 2]) {
+                    translate([-30, 20, 2]) {
                         cylinder(h=30, r=4);
                     } 
                 }   
                 
                 color("Orange") {
-                    translate([-20, -21, 11]) {
-                        cylinder(h=30, r=2);
+                    translate([-30, -26, 11]) {
+                        cylinder(h=30, r=1.5);
                     }
-                    translate([-20, 22, 11]) {
-                        cylinder(h=30, r=2);
+                    translate([-30, 17, 11]) {
+                        cylinder(h=30, r=1.5);
                     }        
                 }              
             }
@@ -327,18 +319,6 @@ module topAndBottom() {
         translate([-45, 45, 21]) {
             rotate([0, 90, 0]) {
                 cylinder(h=10, r=4);
-            }
-        }
-        
-        // Bean ViewPort
-        translate([-43, -20, 26]) {
-            rotate([0, 90, 0]) {
-                cube([17, 40, 8]);
-            }
-        }
-        translate([-39, -22, 28]) {
-            rotate([0, 90, 0]) {
-                cube([21, 44, 12]);
             }
         }
        

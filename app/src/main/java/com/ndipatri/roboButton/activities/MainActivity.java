@@ -86,6 +86,7 @@ public class MainActivity extends RoboBaseActivity {
     public void onResume() {
         super.onResume();
 
+        bus.register(this);
         renderAnyConnectedButtons();
         reportNearbyBeaconStatus();
     }
@@ -119,6 +120,7 @@ public class MainActivity extends RoboBaseActivity {
 
         Log.d(TAG, "onPause()");
 
+        bus.unregister(this);
         forgetAllArduinoButtons();
     }
 

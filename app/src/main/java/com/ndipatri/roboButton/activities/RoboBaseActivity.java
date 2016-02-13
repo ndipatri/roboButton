@@ -108,5 +108,4 @@ public class RoboBaseActivity extends Activity {
         final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
         stopService(buttonDiscoveryServiceIntent);
     }
-
 }

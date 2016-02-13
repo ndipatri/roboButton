@@ -5,8 +5,11 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.MediaStore;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -14,6 +17,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -41,8 +45,17 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     private static final String TAG = ButtonDetailsDialogFragment.class.getCanonicalName();
 
     // ButterKnife Injected Views
-    protected @InjectView(R.id.nameEditText) EditText nameEditText;
-    protected @InjectView(R.id.autoModeSwitch) Switch autoModeSwitch;
+    protected @InjectView(R.id.nameEditText)
+    EditText nameEditText;
+
+    protected @InjectView(R.id.autoModeSwitch)
+    Switch autoModeSwitch;
+
+    protected @InjectView(R.id.buttonBackgroundImageView)
+    ImageView buttonBackgroundImageView;
+
+    protected @InjectView(R.id.buttonImageView)
+    ImageView buttonImageView;
 
     @Inject
     BusProvider bus;
@@ -169,7 +182,18 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
         final Button existingButton = getButton().get();
 
-        nameEditText.setHint(existingButton.getName());
+        String existingName = existingButton.getName();
+
+        nameEditText.setHint(existingName.equals("") ? "Button Name" : existingName);
+
+        buttonImageView.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                dispatchTakePictureIntent();
+
+                return true;
+            }
+        });
 
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
@@ -192,17 +216,32 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         });
     }
 
+    static final int REQUEST_IMAGE_CAPTURE = 1;
+
+    private void dispatchTakePictureIntent() {
+        if (isAdded()) {
+            Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            if (takePictureIntent.resolveActivity(getActivity().getPackageManager()) != null) {
+                startActivityForResult(takePictureIntent, REQUEST_IMAGE_CAPTURE);
+            }
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_IMAGE_CAPTURE && resultCode == Activity.RESULT_OK) {
+            Bundle extras = data.getExtras();
+            Bitmap imageBitmap = (Bitmap) extras.get("data");
+            buttonBackgroundImageView.setImageBitmap(imageBitmap);
+        }
+    }
+
     private synchronized String getButtonId() {
         return getArguments().getString("buttonId");
     }
 
     private synchronized void setButtonId(String buttonId) {
         getArguments().putString("buttonId", buttonId);
-    }
-
-    @Override
-    public void onAttach(Activity activity) {
-        super.onAttach(activity);
     }
 
     public Switch getAutoModeSwitch() {
