@@ -18,7 +18,6 @@ import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.database.OrmLiteDatabaseHelper;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProvider;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconProviderImpl;
 import com.ndipatri.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.utils.NotificationHelper;
@@ -62,7 +61,7 @@ public class RBModule {
         if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconProvider.class);
         } else {
-            return new ProximityBeaconProviderImpl();
+            return new ProximityBeaconProvider();
         }
     }
 
