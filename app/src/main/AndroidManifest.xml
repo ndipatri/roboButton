@@ -17,8 +17,6 @@
     <!-- Declaration that this app is usable on phones with Bluetooth Low Energy. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
 
-    <uses-feature android:name="android.hardware.camera" android:required="true" />
-
     <!-- for now, only for phones -->
     <compatible-screens>
         <!-- all small size screens -->

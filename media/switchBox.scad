@@ -121,8 +121,8 @@ module top() {
             
             // relay push-down
             color("Orange") {
-                translate([28, 38, 15]) {
-                    cylinder(h=18, r=4);
+                translate([28, 38, 14]) {
+                    cylinder(h=19, r=4);
                 }
             }
             
@@ -297,7 +297,7 @@ module topAndBottom() {
                 }
             }   
             
-            translate([0,0,10]) {
+            translate([0,0,60]) {
                 //top();
             }
         }
