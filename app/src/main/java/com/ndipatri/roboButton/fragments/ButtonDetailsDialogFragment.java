@@ -6,7 +6,6 @@ import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -23,11 +22,9 @@ import com.ndipatri.roboButton.R;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
-import com.ndipatri.roboButton.utils.BusProvider;
 
 import java.util.Set;
 
@@ -43,9 +40,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     // ButterKnife Injected Views
     protected @InjectView(R.id.nameEditText) EditText nameEditText;
     protected @InjectView(R.id.autoModeSwitch) Switch autoModeSwitch;
-
-    @Inject
-    BusProvider bus;
 
     @Inject
     protected ButtonDao buttonDao;
@@ -108,7 +102,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                     }
 
                     private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
-                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button.getId(), new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
+                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
                             @Override
                             public void onFailure() {
                                 Log.d(TAG, "No attachment available for nearby beacon.");
@@ -124,12 +118,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                                 if (isAdded()) {
                                     Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
                                 }
-
-                                // We update this now and save new value to our persistence layer.  Presumably, this persistence
-                                // layer will be loaded with this cloud data upon initial button discovery elsewhere.
-                                button.setName(newButtonDescription);
-                                buttonDao.createOrUpdateButton(button);
-                                postButtonUpdatedEvent(getButtonId());
 
                                 dismiss();
                             }
@@ -148,15 +136,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onPause() {
-        super.onPause();
-        bus.unregister(this);
-    }
-
-    @Override
     public void onResume() {
         super.onResume();
-        bus.register(this);
 
         proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
     }
@@ -176,18 +157,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         autoModeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Button button = getButton().get();
-                button.setAutoModeEnabled(autoModeSwitch.isChecked());
-                buttonDao.createOrUpdateButton(button);
-            }
-        });
-    }
-
-    protected void postButtonUpdatedEvent(final String buttonId) {
-        new Handler(RBApplication.getInstance().getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                bus.post(new ButtonUpdatedEvent(buttonId));
+                buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked());
             }
         });
     }

@@ -47,11 +47,14 @@ public class RBModule {
 
     @Provides
     @Singleton
-    ProximityBeaconHelper provideProximityBeaconHelper(ProximityBeaconProvider proximityBeaconProvider) {
+    ProximityBeaconHelper provideProximityBeaconHelper(ProximityBeaconProvider proximityBeaconProvider,
+                                                       BusProvider bus,
+                                                       ButtonDao buttonDao,
+                                                       BeaconDao beaconDao) {
         if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconHelper.class);
         } else {
-            return new ProximityBeaconHelper(proximityBeaconProvider);
+            return new ProximityBeaconHelper(proximityBeaconProvider, bus, buttonDao, beaconDao);
         }
     }
 

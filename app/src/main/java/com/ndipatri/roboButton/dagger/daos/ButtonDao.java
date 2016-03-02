@@ -97,4 +97,14 @@ public class ButtonDao {
 
         return buttons;
     }
+
+    public void setButtonAutoMode(String buttonId, boolean enabled) {
+        Optional<Button> buttonOptional = getButton(buttonId);
+        if (buttonOptional.isPresent()) {
+            Button button = buttonOptional.get();
+
+            button.setAutoModeEnabled(enabled);
+            createOrUpdateButton(button);
+        }
+    }
 }

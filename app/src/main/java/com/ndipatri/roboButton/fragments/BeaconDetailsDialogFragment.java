@@ -151,14 +151,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             @Override
             public void onSuccess(Void response) {
 
-                // We're going to make the assumption that since we got a
-                // success back, we do NOT need to retrieve this data from
-                // the very same Proximity API.. We'll assume the data exists.
-                beacon.setDescription(description);
-                beaconDao.update(beacon);
-
-                bus.post(new BeaconFoundEvent(beacon));
-
                 dismiss();
             }
         });

@@ -140,8 +140,8 @@ module top() {
                 }    
           
                 color("Red") {
-                    translate([-(base_width/2-9),-(base_height/2-8),bottom_wall_height + -1 + top_offset]) {
-                        cube([base_width-18, base_height-16, base_thickness*3]);
+                    translate([-(base_width/2-4),-(base_height/2-8),bottom_wall_height + -1 + top_offset]) {
+                        cube([base_width-8, base_height-16, base_thickness*3]);
                     }
                 }   
                 
@@ -345,9 +345,9 @@ module topAndBottom() {
 }
 
 rotate([0,180,0]) {
-    //top();
+    top();
 }
-topAndBottom();
+//topAndBottom();
 
     
 

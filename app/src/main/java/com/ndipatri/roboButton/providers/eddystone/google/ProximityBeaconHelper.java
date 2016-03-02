@@ -2,14 +2,21 @@ package com.ndipatri.roboButton.providers.eddystone.google;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
 import android.support.annotation.Nullable;
 import android.util.Base64;
 import android.util.Log;
 
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
+import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.activities.AuthenticationActivity;
+import com.ndipatri.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.roboButton.events.BeaconFoundEvent;
+import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.roboButton.models.BeaconAttachment;
+import com.ndipatri.roboButton.models.Button;
 import com.ndipatri.roboButton.models.EddystoneBeacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
@@ -17,6 +24,7 @@ import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedResponse;
 import com.ndipatri.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
+import com.ndipatri.roboButton.utils.BusProvider;
 
 import org.joda.time.DateTime;
 
@@ -39,6 +47,12 @@ public class ProximityBeaconHelper {
 
     private String googleAccountToken;
 
+    private BusProvider bus;
+
+    private ButtonDao buttonDao;
+
+    private BeaconDao beaconDao;
+
     public interface ProximityBeaconCallback<T> {
         void onFailure();
 
@@ -50,8 +64,14 @@ public class ProximityBeaconHelper {
     // NJD TODO - Attachment data is only cached for 1 minute for now...
     protected AttachmentCache attachmentCache = new AttachmentCache(1 * 60 * 1000);
 
-    public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider) {
+    public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider,
+                                 final BusProvider bus,
+                                 final ButtonDao buttonDao,
+                                 final BeaconDao beaconDao) {
         this.proximityBeaconProvider = proximityBeaconProvider;
+        this.bus = bus;
+        this.buttonDao = buttonDao;
+        this.beaconDao = beaconDao;
     }
 
     /**
@@ -122,7 +142,26 @@ public class ProximityBeaconHelper {
                                         namespace.get(),
                                         "string",
                                         attachmentToUpdate,
-                                        callback);
+                                        new ProximityBeaconCallback<Void>() {
+                                            @Override
+                                            public void onFailure() {
+                                                callback.onFailure();
+                                            }
+
+                                            @Override
+                                            public void onSuccess(@Nullable Void responseObject) {
+
+                                                // We're going to make the assumption that since we got a
+                                                // success back, we do NOT need to retrieve this data from
+                                                // the very same Proximity API.. We'll assume the data exists.
+                                                eddystoneBeacon.setDescription(description);
+                                                beaconDao.update(eddystoneBeacon);
+
+                                                bus.post(new BeaconFoundEvent(eddystoneBeacon));
+
+                                                callback.onSuccess(null);
+                                            }
+                                        });
                             }
                         });
             }
@@ -142,7 +181,7 @@ public class ProximityBeaconHelper {
      */
     public void updateButtonDescription(final EddystoneBeacon eddystoneBeacon,
                                         final String description,
-                                        final String buttonMacAddress,
+                                        final Button button,
                                         final ProximityBeaconCallback<Void> callback) {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
@@ -155,7 +194,7 @@ public class ProximityBeaconHelper {
 
             @Override
             public void onResponse(Response<Void> response) {
-                Log.d(TAG, "ProximityAPI: Attaching Description '" + description + "' to Button '" + buttonMacAddress + "' ...");
+                Log.d(TAG, "ProximityAPI: Attaching Description '" + description + "' to Button '" + button.getId() + "' ...");
 
                 // Ok before we can update our beacon, we have to retrieve the attachment object (which may or may not be cached)
                 retrieveAttachment(eddystoneBeacon,
@@ -176,15 +215,41 @@ public class ProximityBeaconHelper {
                                     attachmentToUpdate.setBeaconDescription("");
                                 }
 
-                                attachmentToUpdate.setButtonDescription(buttonMacAddress, description);
+                                attachmentToUpdate.setButtonDescription(button.getId(), description);
 
                                 createAttachment(apiBeacon,
                                         namespace.get(),
                                         "string",
-                                        attachment.get(),
-                                        callback);
+                                        attachmentToUpdate,
+                                        new ProximityBeaconCallback<Void>() {
+                                            @Override
+                                            public void onFailure() {
+                                                callback.onFailure();
+                                            }
+
+                                            @Override
+                                            public void onSuccess(@Nullable Void responseObject) {
+
+                                                // We update this now and save new value to our persistence layer.  Presumably, this persistence
+                                                // layer will be loaded with this cloud data upon initial button discovery elsewhere.
+                                                button.setName(description);
+                                                buttonDao.createOrUpdateButton(button);
+                                                postButtonUpdatedEvent(button.getId());
+
+                                                callback.onSuccess(null);
+                                            }
+                                        });
                             }
                         });
+            }
+        });
+    }
+
+    protected void postButtonUpdatedEvent(final String buttonId) {
+        new Handler(RBApplication.getInstance().getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                bus.post(new ButtonUpdatedEvent(buttonId));
             }
         });
     }
