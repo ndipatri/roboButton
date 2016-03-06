@@ -1,11 +1,17 @@
-#include <PololuLedStrip.h>
+#include <Adafruit_NeoPixel.h>
+#ifdef __AVR__
+  #include <avr/power.h>
+#endif
 
 /*************************************************************************/
 /* Defines */
 /*************************************************************************/
 #define KEYCODE_SIZE         4
 #define DEBUG 0
+#define NEOPIXEL_PIN         2
 
+// How many NeoPixels are attached to the Arduino?
+#define NUMPIXELS      24
 /*************************************************************************/
 /* Pin Defines */
 /*************************************************************************/
@@ -15,6 +21,7 @@ int STBY = 3; //standby
 // SPST (single pole single throw) type.
 int EXTERNAL_SWITCH_PIN = 5;
 int SOLID_STATE_RELAY_CONTROL_PIN = 4;
+
 
 /*************************************************************************/
 /* Global Variables */
@@ -28,12 +35,10 @@ char queryCode[] = {'1', '2', '3', '4'};
 int guess_index = 0;
 char *targetCode;
 
-// Create an ledStrip object and specify the pin it will use.
-PololuLedStrip<4> ledStrip;
-
-// Create a buffer for holding the colors (3 bytes per color).
-#define LED_COUNT 10
-rgb_color colors[LED_COUNT];
+// When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
+// Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
+// example for more information on possible values.
+//Adafruit_NeoPixel pixels = Adafruit_NeoPixel(NUMPIXELS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
 /*************************************************************************/
 void setup() {
@@ -48,6 +53,8 @@ void setup() {
   digitalWrite(EXTERNAL_SWITCH_PIN, HIGH); // Enable internal pullup .. while switch is open (locked), pin will read HIGH
   
   digitalWrite(STBY, LOW); //enable standby
+
+  //pixels.begin(); // This initializes the NeoPixel library.
 }
 /*************************************************************************/
 void loop() {
@@ -168,9 +175,9 @@ void saveLocalLockedState(bool lockedState) {
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, lockedState);     
     
     if (lockedState) {
-        setLEDRed();
+        //setLEDRed();
     } else {
-        setLEDGreen();
+        //setLEDGreen();
     } 
 }
 
@@ -183,36 +190,22 @@ void sendLockState(bool lockedState) {
 }
 
 void setLEDRed() {
-     rgb_color redRGBColor;
-     redRGBColor.red = 60;
-     redRGBColor.green = 0;
-     redRGBColor.blue = 0;
+  for(int i=0;i<NUMPIXELS;i++){
+    // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
+    //pixels.setPixelColor(i, pixels.Color(0,150,0)); // Moderately bright green color.
 
-     // Update the colors buffer.
-     for(uint16_t i = 0; i < LED_COUNT; i++)
-     {
-         colors[i] = redRGBColor;
-     }
-
-     // Write to the LED strip.
-     ledStrip.write(colors, LED_COUNT); 
+    //pixels.show(); // This sends the updated pixel color to the hardware.
+  } 
 }
 
 
 void setLEDGreen() {
-     rgb_color greenRGBColor;
-     greenRGBColor.red = 60;
-     greenRGBColor.green = 0;
-     greenRGBColor.blue = 0;
+  for(int i=0;i<NUMPIXELS;i++){
+    // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
+    //pixels.setPixelColor(i, pixels.Color(150,0,0)); // Moderately bright green color.
 
-     // Update the colors buffer.
-     for(uint16_t i = 0; i < LED_COUNT; i++)
-     {
-         colors[i] = greenRGBColor;
-     }
-
-     // Write to the LED strip.
-     ledStrip.write(colors, LED_COUNT); 
+    //pixels.show(); // This sends the updated pixel color to the hardware.
+  } 
 }
   
 
