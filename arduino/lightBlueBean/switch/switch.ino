@@ -3,6 +3,8 @@
   #include <avr/power.h>
 #endif
 
+#include <PinChangeInt.h>
+
 /*************************************************************************/
 /* Defines */
 /*************************************************************************/
@@ -38,7 +40,7 @@ char *targetCode;
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
 // Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
 // example for more information on possible values.
-//Adafruit_NeoPixel pixels = Adafruit_NeoPixel(NUMPIXELS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel pixels = Adafruit_NeoPixel(NUMPIXELS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
 /*************************************************************************/
 void setup() {
@@ -47,6 +49,8 @@ void setup() {
 
   pinMode(STBY, OUTPUT);
   pinMode(SOLID_STATE_RELAY_CONTROL_PIN, OUTPUT);
+
+  attachPinChangeInterrupt(EXTERNAL_SWITCH_PIN, wakeUp, CHANGE);
   
   // Switch Setup
   pinMode(EXTERNAL_SWITCH_PIN, INPUT);
@@ -54,7 +58,7 @@ void setup() {
   
   digitalWrite(STBY, LOW); //enable standby
 
-  //pixels.begin(); // This initializes the NeoPixel library.
+  pixels.begin(); // This initializes the NeoPixel library.
 }
 /*************************************************************************/
 void loop() {
@@ -175,9 +179,9 @@ void saveLocalLockedState(bool lockedState) {
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, lockedState);     
     
     if (lockedState) {
-        //setLEDRed();
+        setLEDGreen();
     } else {
-        //setLEDGreen();
+        setLEDRed();
     } 
 }
 
@@ -189,22 +193,35 @@ void sendLockState(bool lockedState) {
    } 
 }
 
+void setLEDOrange() {
+  for(int i=0;i<NUMPIXELS;i++){
+    pixels.setPixelColor(i, pixels.Color(100,61,0)); // Moderately bright green color.
+  }
+  
+  pixels.show(); // This sends the updated pixel color to the hardware.
+}
+
 void setLEDRed() {
+	 setLEDOrange();
   for(int i=0;i<NUMPIXELS;i++){
     // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
-    //pixels.setPixelColor(i, pixels.Color(0,150,0)); // Moderately bright green color.
+    delay(50);
+    pixels.setPixelColor(i, pixels.Color(60,0,0)); // Moderately bright green color.
 
-    //pixels.show(); // This sends the updated pixel color to the hardware.
+    pixels.show(); // This sends the updated pixel color to the hardware.
   } 
 }
 
 
 void setLEDGreen() {
+		 setLEDOrange();
   for(int i=0;i<NUMPIXELS;i++){
     // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
-    //pixels.setPixelColor(i, pixels.Color(150,0,0)); // Moderately bright green color.
+    
+    delay(50);
+    pixels.setPixelColor(i, pixels.Color(0,60,0)); // Moderately bright green color.
 
-    //pixels.show(); // This sends the updated pixel color to the hardware.
+    pixels.show(); // This sends the updated pixel color to the hardware.
   } 
 }
   

@@ -110,26 +110,9 @@ module top_bezel_corner() {
 }
 
 module top() {
-    difference() {
-        union() {
-            // transformer push-down
-            color("Orange") {
-                translate([19, -49, 15]) {
-                    cylinder(h=bottom_wall_height-16 + 4 - 8 + 8, r=4);
-                }
-            }
-            
-            // relay push-down
-            color("Orange") {
-                translate([28, 38, 14]) {
-                    cylinder(h=19, r=4);
-                }
-            }
-            
-            // SerialPort push-down
-            //translate([-42-8, -30-18, top_offset + 8 + 10-12]) {
-            //    cylinder(h=bottom_wall_height-16 + 12 - 8 + 8, r=4);
-            //}
+    difference() { 
+        
+        union() {         
           
             // Bezel so the top fits into the bottom nicely.
             difference() { 
@@ -168,6 +151,13 @@ module top() {
                 }       
             }
         }
+        
+        // Cutout for NeoPixel LED Ring
+        color("Green") {
+             translate([-45,-1,20]) {
+                  cube([15, 3, 20]);
+             }
+        } 
     }  
 }
 
@@ -201,86 +191,22 @@ module topAndBottom() {
             }
             bottom();
                         
-            // relay standoffs
-            color("Red") {
-                translate([6, 19, 2]) {
-                    cylinder(h=8, r=4);
-                }
-                translate([6, 47, 2]) {
-                    cylinder(h=8, r=4);
-                }
-                translate([28, 19, 2]) {
-                    cylinder(h=8, r=4);
-                }
-                translate([28, 47, 2]) {
-                    cylinder(h=8, r=4);
-                }        
-            }
-            color("Purple") {
-                translate([6, 19, 10]) {
-                    cylinder(h=6, r=1);
-                }
-                translate([6, 47, 10]) {
-                    cylinder(h=6, r=1);
-                }
-                translate([28, 19, 10]) {
-                    cylinder(h=6, r=1);
-                }
-                translate([28, 47, 10]) {
-                    cylinder(h=6, r=1);                    
-                }  
-            }
-            
-            // transformer standoffs
-            color("Red") {
-                translate([19, -49, 2]) {
-                    cylinder(h=8, r=4);
-                }
-                translate([12, 5.5, 2]) {
-                    cylinder(h=8, r=4);
-                }   
-                translate([26, 5.5, 2]) {
-                    cylinder(h=8, r=4);
-                }  
-            }
-            color("Purple") {
-                translate([19, -49, 10]) {
-                    cylinder(h=6, r=1.5);
-                }
-                difference() {
-                    translate([26, 5.5, 10]) {
-                        cylinder(h=6, r=2);
-                    }   
-                    translate([24, 1.5, 10]) {
-                        cube([4,4,8]);
-                    }  
-                }   
-                difference() {
-                    translate([12, 5.5, 10]) {
-                        cylinder(h=6, r=2);
-                    }   
-                    translate([10, 1.5, 10]) {
-                        cube([4,4,8]);
-                    }  
-                }        
-            }
-            
             // Bean standoffs
             difference() {
                 color("Yellow") {
-                    translate([-30, -29, 2]) {
+                    translate([26, -29, 2]) {
                         cylinder(h=30, r=4);
                     }
-                    translate([-30, 20, 2]) {
+                    translate([26, 20, 2]) {
                         cylinder(h=30, r=4);
                     } 
                 }   
                 
                 color("Orange") {
-                    translate([-30, -26, 11]) {
+                    translate([26, -26, 11]) {
                         cylinder(h=30, r=1.5);
                     }
-                    translate([-30, 17, 11]) {
+                    translate([26, 17, 11]) {
                         cylinder(h=30, r=1.5);
                     }        
                 }              
@@ -301,33 +227,13 @@ module topAndBottom() {
                 //top();
             }
         }
-       
-        // Switch-State LED Top cut-out
-        translate([-45, 30, 25]) {
-            rotate([0, 90, 0]) {
-                cylinder(h=10, r=4);
-            }
-        }
-        // Switch-State LED Bottom cut-out
-        translate([-45, 30, 21]) {
-            rotate([0, 90, 0]) {
-                cylinder(h=10, r=3);
-            }
-        }
         
         // Switch cut-out
-        translate([-45, 45, 21]) {
-            rotate([0, 90, 0]) {
+        translate([15, 70, 16]) {
+            rotate([90, 90, 0]) {
                 cylinder(h=10, r=4);
             }
         }
-       
-        // Serial-Port cut-out
-        translate([-7, -70, base_thickness]) {
-            rotate([0, 0, 90]) {
-                cube([20, 10, 3]);
-            }
-        } 
     
         corner_bevel();
         mirror([0,1,0]) {
@@ -345,9 +251,9 @@ module topAndBottom() {
 }
 
 rotate([0,180,0]) {
-    top();
+    //top();
 }
-//topAndBottom();
+topAndBottom();
 
     
 
