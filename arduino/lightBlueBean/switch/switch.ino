@@ -13,7 +13,7 @@
 #define NEOPIXEL_PIN         2
 
 // How many NeoPixels are attached to the Arduino?
-#define NUMPIXELS      24
+#define NUMPIXELS      60
 /*************************************************************************/
 /* Pin Defines */
 /*************************************************************************/
@@ -202,10 +202,10 @@ void setLEDOrange() {
 }
 
 void setLEDRed() {
-	 setLEDOrange();
+	 //setLEDOrange();
   for(int i=0;i<NUMPIXELS;i++){
     // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
-    delay(50);
+    //delay(50);
     pixels.setPixelColor(i, pixels.Color(60,0,0)); // Moderately bright green color.
 
     pixels.show(); // This sends the updated pixel color to the hardware.
@@ -214,11 +214,11 @@ void setLEDRed() {
 
 
 void setLEDGreen() {
-		 setLEDOrange();
+		 //setLEDOrange();
   for(int i=0;i<NUMPIXELS;i++){
     // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
     
-    delay(50);
+    //delay(50);
     pixels.setPixelColor(i, pixels.Color(0,60,0)); // Moderately bright green color.
 
     pixels.show(); // This sends the updated pixel color to the hardware.
