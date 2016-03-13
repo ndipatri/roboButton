@@ -451,7 +451,7 @@ public class ProximityBeaconHelper {
         try {
             attachment.namespacedType = String.format("%s/%s", namespace, type);
             byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-            attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.DEFAULT);
+            attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
         } catch (IOException e) {
             Log.e(TAG, "Unable to serialize BeaconAttachment.", e);
             callback.onFailure();

@@ -9,7 +9,7 @@ public class AdvertisedId {
     // rendered from incoming JSON.
     public AdvertisedId(final String type, final byte[] rawId) {
         this.type = type;
-        this.id = Base64.encodeToString(rawId, Base64.DEFAULT);
+        this.id = Base64.encodeToString(rawId, Base64.NO_WRAP);
     }
 
     // Should always be EDDYSTONE

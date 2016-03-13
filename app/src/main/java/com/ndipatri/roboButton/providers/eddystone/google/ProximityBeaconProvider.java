@@ -14,12 +14,22 @@
 
 package com.ndipatri.roboButton.providers.eddystone.google;
 
+import android.util.Log;
+
+import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.providers.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
 import com.ndipatri.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.roboButton.providers.eddystone.google.models.GetForObservedResponse;
 import com.ndipatri.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
+
+import java.security.cert.CertificateException;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 import okhttp3.OkHttpClient;
 import retrofit2.Call;
@@ -45,13 +55,60 @@ public class ProximityBeaconProvider {
 
     public ProximityBeaconProvider() {
 
-        Retrofit retrofit = new Retrofit.Builder()
-                .baseUrl(ENDPOINT)
-                .addConverterFactory(GsonConverterFactory.create())
-                .client(new OkHttpClient())
-                .build();
+        Retrofit retrofit = null;
+        try {
+            Retrofit.Builder builder  = new Retrofit.Builder()
+                    .baseUrl(ENDPOINT)
+                    .addConverterFactory(GsonConverterFactory.create());
+
+            if (RBApplication.isBuildTypeWithSSLProxy()) {
+                builder.client(getTrustAllSSLConnectionsClient());
+            } else {
+                builder.client(new OkHttpClient());
+            }
+
+            retrofit = builder.build();
+        } catch (Exception e) {
+            Log.e(TAG, "Exception while constructing Retrofit.", e);
+        }
 
         service = retrofit.create(GoogleProximityApiService.class) ;
+    }
+
+    protected OkHttpClient getTrustAllSSLConnectionsClient() throws Exception {
+
+        final SSLContext sslContext = SSLContext.getInstance("SSL");
+        sslContext.init(null, getTrustAllCertsTrustManager(), new java.security.SecureRandom());
+
+        // Create an ssl socket factory with our all-trusting manager
+        final SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
+
+        OkHttpClient.Builder authClientBuilder = new OkHttpClient.Builder();
+        authClientBuilder.sslSocketFactory(sslSocketFactory);
+
+        return authClientBuilder.build();
+    }
+
+    // Create a trust manager that does not validate certificate chains
+    protected static TrustManager[] getTrustAllCertsTrustManager() {
+        return new TrustManager[]{
+                new X509TrustManager() {
+                    @Override
+                    public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
+                        // this must never throw the CertificateException
+                    }
+
+                    @Override
+                    public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
+                        // this must never throw the CertificateException
+                    }
+
+                    @Override
+                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+                        return new java.security.cert.X509Certificate[]{};
+                    }
+                }
+        };
     }
 
     public void getForObserved(retrofit2.Callback<GetForObservedResponse> callback, GetForObservedRequest getForObservedRequest) {

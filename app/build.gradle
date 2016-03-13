@@ -70,6 +70,14 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
             signingConfig signingConfigs.config
         }
+        // This is just a marker buildType so we know to enable overly-forgiving SSL
+        // trust-store for testing purposes.
+        debugWithSSLProxy{
+            minifyEnabled true
+            testCoverageEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+            signingConfig signingConfigs.config
+        }
     }
 }
 

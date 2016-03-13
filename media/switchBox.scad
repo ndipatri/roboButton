@@ -1,18 +1,9 @@
-base_thickness = 2;
-base_width = 80;
-base_height = 130;
-bottom_wall_height = 30;
-wall_thickness = 2;
-top_offset = -2;
-//top_offset = 10;
-
-$fn=20;
-
+$fn=40;
 
 module bottom() {
     color("Green") {
-        translate([-(base_width/2),-(base_height/2),0]) {
-            cube([base_width, base_height, base_thickness]);
+        translate([-40, -65, 0]) {
+            cube([80, 130, 2]);
         }
     }
 } 
@@ -21,9 +12,9 @@ module right_wall() {
     difference() {   
         union() {
             // wall
-            translate([-base_width/2, base_height/2-wall_thickness, base_thickness]) {
+            translate([-40, 63, 2]) {
                 color("Red") {
-                    cube([base_width, wall_thickness, bottom_wall_height]);
+                    cube([80, 2, 30]);
                 }
             }
             
@@ -76,9 +67,9 @@ module corner_column() {
 }
 
 module corner_bevel() {
-    translate([base_width/2+2, base_height/2-6, -5]) {
+    translate([42, 59, -5]) {
         rotate([0, 0, 45]) {
-            cube([5, 20, base_thickness+bottom_wall_height*5]);
+            cube([5, 20, 152]);
         }
     }
 }
@@ -111,20 +102,25 @@ module top_bezel_corner() {
 
 module top() {
     difference() { 
-        
-        union() {         
-          
+        union() {           
             // Bezel so the top fits into the bottom nicely.
             difference() { 
                 color("Purple") {
-                    translate([-(base_width/2),-(base_height/2),bottom_wall_height + 2 + top_offset]) {
-                        cube([base_width, base_height, base_thickness*3]);
+                    translate([-40, -65, 30]) {
+                        cube([80, 130, 10]);
                     }
-                }    
-          
+                }            
+                                               
+                // Lid Recess
+                color("Blue") {
+                    translate([0, 0, 38]) {
+                        cylinder(h=3, r=24);
+                    }      
+                } 
+                
                 color("Red") {
-                    translate([-(base_width/2-4),-(base_height/2-8),bottom_wall_height + -1 + top_offset]) {
-                        cube([base_width-8, base_height-16, base_thickness*3]);
+                    translate([-36, -57, 27]) {
+                        cube([72, 114, 6]);
                     }
                 }   
                 
@@ -149,15 +145,29 @@ module top() {
                         corner_bevel();
                     }
                 }       
-            }
+            }           
         }
         
         // Cutout for NeoPixel LED Ring
         color("Green") {
-             translate([-45,-1,20]) {
-                  cube([15, 3, 20]);
+             translate([-19,-4,20]) {
+                  cube([38, 8, 20]);
              }
         } 
+        
+        // NeoPixel Outer Ring
+        color("Orange") {
+            translate([0, 0, 35]) {
+                 cylinder(h=6, r=22);
+            }      
+        }
+        
+        // NeoPixel Inner Ring
+        color("Orange") {
+            translate([0, 0, 32]) {
+                 cylinder(h=6, r=10);
+            }      
+        }   
     }  
 }
 
@@ -177,16 +187,16 @@ module topAndBottom() {
                 right_wall();
             }
             // back
-            translate([-38, -base_height/2, base_thickness]) {
+            translate([-38, -65, 2]) {
                 rotate([0,0,90]) {
-                    cube([128, wall_thickness, bottom_wall_height]);
+                    cube([128, 2, 30]);
                 }
             }
             
             // front
-            translate([40, -base_height/2, base_thickness]) {
+            translate([40, -65, 2]) {
                 rotate([0,0,90]) {
-                    cube([128, wall_thickness, bottom_wall_height]);
+                    cube([128, 2, 30]);
                 }
             }
             bottom();
@@ -251,8 +261,36 @@ module topAndBottom() {
 }
 
 rotate([0,180,0]) {
-    //top();
+    top();
 }
+
+rotate([0,180,0]) {
+    translate([0, 0, 2]) {
+        // NeoPixel Cap
+        difference() {           
+            // Outer
+            color("Orange") {
+                translate([0, 0, 49]) {
+                     cylinder(h=2, r=22);
+                }      
+            }
+            // Inner
+            color("Purple") {
+                translate([0, 0, 44]) {
+                     cylinder(h=9, r=20);
+                }      
+            }
+        }
+        
+        // Lid
+        color("Red") {
+            translate([0, 0, 51]) {
+                 cylinder(h=2, r=24);
+            }      
+        }             
+    }
+}
+
 topAndBottom();
 
     
