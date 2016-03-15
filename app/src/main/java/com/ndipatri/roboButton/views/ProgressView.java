@@ -82,13 +82,44 @@ public class ProgressView extends View {
         setVisibility(View.GONE);
     }
 
-    public void render(final ButtonState buttonState) {
+    public void render(final ButtonState buttonState, final AnimationEndListener listener) {
 
         setVisibility(View.VISIBLE);
 
         this.buttonState = buttonState;
 
-        start();
+        if (arcAnimator != null) {
+            arcAnimator.cancel();
+            arcAnimator = null;
+        }
+
+        arcAnimator = ObjectAnimator.ofInt(this, "currentValue", 0, 100);
+        arcAnimator.setRepeatCount(0); // execute only once
+        arcAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+        arcAnimator.setDuration(animationDurationMillis);
+        arcAnimator.setStartDelay(0);
+        arcAnimator.addListener(new Animator.AnimatorListener() {
+            @Override
+            public void onAnimationStart(Animator animation) {
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                setVisibility(GONE);
+                listener.animationEnded();
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+
+            }
+
+            @Override
+            public void onAnimationRepeat(Animator animation) {
+
+            }
+        });
+        arcAnimator.start();
     }
 
     protected Paint getPaint(final ButtonState buttonState) {
@@ -149,39 +180,8 @@ public class ProgressView extends View {
         return path;
     }
 
-    public void start() {
-
-        if (arcAnimator != null) {
-            arcAnimator.cancel();
-            arcAnimator = null;
-        }
-
-        arcAnimator = ObjectAnimator.ofInt(this, "currentValue", 0, 100);
-        arcAnimator.setRepeatCount(0); // execute only once
-        arcAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
-        arcAnimator.setDuration(animationDurationMillis);
-        arcAnimator.setStartDelay(0);
-        arcAnimator.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-
-            }
-
-            @Override
-            public void onAnimationRepeat(Animator animation) {
-
-            }
-        });
-        arcAnimator.start();
+    public interface AnimationEndListener {
+        void animationEnded();
     }
 
     @Override

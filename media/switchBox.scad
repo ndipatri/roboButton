@@ -1,4 +1,4 @@
-$fn=40;
+$fn=50;
 
 module bottom() {
     color("Green") {
@@ -260,38 +260,45 @@ module topAndBottom() {
     }
 }
 
-rotate([0,180,0]) {
-    top();
-}
-
-rotate([0,180,0]) {
-    translate([0, 0, 2]) {
-        // NeoPixel Cap
-        difference() {           
-            // Outer
-            color("Orange") {
-                translate([0, 0, 49]) {
-                     cylinder(h=2, r=22);
-                }      
-            }
-            // Inner
-            color("Purple") {
-                translate([0, 0, 44]) {
-                     cylinder(h=9, r=20);
-                }      
+module ledCap() {
+    rotate([0,180,0]) {
+        translate([0, 0, 2]) {
+            // NeoPixel Cap
+            difference() {  
+                union() {
+                     // Lid
+                    color("Red") {
+                        translate([0, 0, 51]) {
+                             cylinder(h=6, r=23.5);
+                        }      
+                    }   
+                    // Outer
+                    color("Orange") {
+                        translate([0, 0, 49]) {
+                             cylinder(h=2, r=21);
+                        }      
+                    }
+                }
+                
+                // Inner
+                color("Purple") {
+                    translate([0, 0, 41]) {
+                         cylinder(h=14, r=20);
+                    }      
+                }
             }
         }
-        
-        // Lid
-        color("Red") {
-            translate([0, 0, 51]) {
-                 cylinder(h=2, r=24);
-            }      
-        }             
     }
 }
 
-topAndBottom();
+rotate([0,180,0]) {
+    //top();
+}
+translate([0,0,5]) {
+    ledCap();
+}
+
+//topAndBottom();
 
     
 

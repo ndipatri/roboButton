@@ -14,20 +14,14 @@ import butterknife.Views;
 import com.google.common.base.Optional;
 import com.ndipatri.roboButton.RBApplication;
 import com.ndipatri.roboButton.R;
-import com.ndipatri.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.roboButton.enums.ButtonState;
 import com.ndipatri.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
-import com.ndipatri.roboButton.models.BeaconAttachment;
 import com.ndipatri.roboButton.models.Button;
-import com.ndipatri.roboButton.models.EddystoneBeacon;
-import com.ndipatri.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.roboButton.utils.BusProvider;
 import com.ndipatri.roboButton.views.ProgressView;
 import com.squareup.otto.Subscribe;
-
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -68,6 +62,8 @@ public class ButtonFragment extends Fragment {
     protected @InjectView(R.id.progressView) ProgressView progressView;
     protected @InjectView(R.id.buttonLabelTextView) TextView buttonLabelTextView;
 
+    boolean changingState = false;
+
     public ButtonFragment() {
         RBApplication.getInstance().getGraph().inject(this);
     }
@@ -93,12 +89,14 @@ public class ButtonFragment extends Fragment {
         rootView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Optional<Button> button = getButton();
-                if (button.isPresent()) {
-                    ButtonState buttonState = button.get().getState();
-                    if (buttonState.enabled) {
-                        Log.d(TAG, "Button Pressed!");
-                        toggleButtonState();
+                if (!changingState) {
+                    Optional<Button> button = getButton();
+                    if (button.isPresent()) {
+                        ButtonState buttonState = button.get().getState();
+                        if (buttonState.enabled) {
+                            Log.d(TAG, "Button Pressed!");
+                            toggleButtonState();
+                        }
                     }
                 }
             }
@@ -132,7 +130,7 @@ public class ButtonFragment extends Fragment {
                 proposedButtonState = ButtonState.ON_PENDING;
             }
 
-            updateButtonState(proposedButtonState);
+            updateButtonState(proposedButtonState, true);
             bus.post(new ButtonStateChangeRequest(getButtonId(), proposedButtonState));
         }
     }
@@ -143,7 +141,7 @@ public class ButtonFragment extends Fragment {
 
         bus.register(this);
 
-        updateButtonState();
+        updateButtonState(false);
     }
 
     @Override
@@ -165,32 +163,44 @@ public class ButtonFragment extends Fragment {
         getArguments().putString("buttonId", buttonId);
     }
 
-    private void updateButtonState() {
+    private void updateButtonState(boolean shouldAnimate) {
         Optional<Button> button = getButton();
 
         // If communications is just starting with the button, it might not be created yet and
         // we're just waiting
         if (button.isPresent()) {
-            updateButtonState(button.get().getState());
+            updateButtonState(button.get().getState(), shouldAnimate);
             buttonLabelTextView.setText(button.get().getName());
         }
     }
 
     /**
-     * Use this when we want to force a local button state representation regardless reality
+     * Use this when we want to force a local button state representation regardless of reality
      */
-    private void updateButtonState(final ButtonState buttonState) {
+    private void updateButtonState(final ButtonState buttonState, boolean shouldAnimate) {
         Optional<Button> button = getButton();
         if (button.isPresent()) {
             imageView.setImageResource(buttonState.drawableResourceId);
-            progressView.render(buttonState);
+
+            if (shouldAnimate) {
+                changingState = true;
+                progressView.render(buttonState, new ProgressView.AnimationEndListener() {
+                    @Override
+                    public void animationEnded() {
+                        // Just make sure state hasn't changed while we were
+                        // animating...
+                        changingState = false;
+                        updateButtonState(false);
+                    }
+                });
+            }
         }
     }
 
     @Subscribe
     public void onButtonUpdatedEvent(final ButtonUpdatedEvent event) {
-        if (event.getButtonId().equals(getButtonId())) {
-            updateButtonState();
+        if (event.getButtonId().equals(getButtonId()) && !changingState) {
+            updateButtonState(true);
         }
     }
 }
