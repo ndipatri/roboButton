@@ -291,8 +291,10 @@ public class ProximityBeaconHelper {
                         public void onResponse(Response<GetForObservedResponse> response) {
                             if (response.isSuccess()) {
                                 GetForObservedResponse getForObservedResponse = response.body();
-                                if (getForObservedResponse.beacons.size() > 0 &&
+                                if (getForObservedResponse.beacons != null &&
+                                    getForObservedResponse.beacons.size() > 0 &&
                                     null != getForObservedResponse.beacons.get(0).attachments) {
+
                                     String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
                                     byte[] attachmentBytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);

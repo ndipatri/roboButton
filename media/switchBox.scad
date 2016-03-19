@@ -100,9 +100,49 @@ module top_bezel_corner() {
     }
 }
 
+module top_clip() {
+    // Side Clip
+    color("Green") {
+        translate([-16, 65, 23]) {
+            rotate([90, 0, 0]) {
+                cube([8, 12, 2]);
+            }
+        }
+    } 
+    difference() {
+        color("Green") {
+            translate([-12, 65, 24]) {
+                rotate([90, 0, 0]) {
+                    cylinder(h=2, r=9);
+                }
+            }
+        }
+        color("Blue") {
+            translate([-22, 66, 35]) {
+                rotate([90, 90, 0]) {
+                    cube([8, 20, 8]);
+                }
+            }
+        }                 
+        color("Blue") {
+            translate([-22, 66, 23]) {
+                rotate([90, 90, 0]) {
+                    cube([8, 20, 8]);
+                }
+            }
+        } 
+    } 
+}
+
 module top() {
     difference() { 
-        union() {           
+        union() {   
+
+            top_clip();
+            mirror([0,1,0]) {
+                top_clip();
+            }
+            
             // Bezel so the top fits into the bottom nicely.
             difference() { 
                 color("Purple") {
@@ -172,8 +212,6 @@ module top() {
 }
 
  
- 
-    
 
 //////////////////////////////////////////////////////////////
 // START RENDERING
@@ -233,8 +271,8 @@ module topAndBottom() {
                 }
             }   
             
-            translate([0,0,60]) {
-                //top();
+            translate([0,0,30]) {
+                top();
             }
         }
         
@@ -283,10 +321,10 @@ module ledCap() {
                 // Inner
                 color("Purple") {
                     translate([0, 0, 41]) {
-                         cylinder(h=14, r=20);
+                         cylinder(h=14, r=19);
                     }      
                 }
-            }
+            }  
         }
     }
 }
@@ -295,10 +333,10 @@ rotate([0,180,0]) {
     //top();
 }
 translate([0,0,5]) {
-    ledCap();
+    //ledCap();
 }
 
-//topAndBottom();
+topAndBottom();
 
     
 
