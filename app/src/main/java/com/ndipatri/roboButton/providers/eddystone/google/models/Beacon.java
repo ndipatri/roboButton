@@ -19,18 +19,15 @@ public class Beacon {
     public String status;
     public String placeId;
 
-    public int rssi;
-
     public Beacon(EddystoneBeacon eddystoneBeacon) {
-        this("EDDYSTONE", eddystoneBeacon.getAdvertiseId(), Beacon.STATUS_ACTIVE, eddystoneBeacon.getRssi());
+        this("EDDYSTONE", eddystoneBeacon.getAdvertiseId(), Beacon.STATUS_ACTIVE);
     }
 
-    public Beacon(String type, byte[] rawId, String status, int rssi) {
+    public Beacon(String type, byte[] rawId, String status) {
 
         this.advertisedId = new AdvertisedId(type, rawId);
         this.status = status;
         this.placeId = null;
-        this.rssi = rssi;
     }
 
     /**

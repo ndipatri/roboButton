@@ -292,8 +292,8 @@ public class ProximityBeaconHelper {
                             if (response.isSuccess()) {
                                 GetForObservedResponse getForObservedResponse = response.body();
                                 if (getForObservedResponse.beacons != null &&
-                                    getForObservedResponse.beacons.size() > 0 &&
-                                    null != getForObservedResponse.beacons.get(0).attachments) {
+                                        getForObservedResponse.beacons.size() > 0 &&
+                                        null != getForObservedResponse.beacons.get(0).attachments) {
 
                                     String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
@@ -391,46 +391,60 @@ public class ProximityBeaconHelper {
                             }
                         }, apiBeacon.getBeaconName(), googleAccountToken);
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
-                            retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+                               retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
 
-                        proximityBeaconProvider.registerBeacon(new Callback<Beacon>() {
-                            @Override
-                            public void onResponse(Response<Beacon> response) {
-
-                                if (response.isSuccess()) {
-                                    Beacon retrievedBeacon = response.body();
-
-                                    proximityBeaconProvider.activateBeacon(new Callback<Void>() {
-                                        @Override
-                                        public void onResponse(Response<Void> response) {
-                                            if (response.isSuccess()) {
-                                                callback.onResponse(null);
-                                            } else {
-                                                callback.onFailure(null);
-                                            }
-                                        }
-
-                                        @Override
-                                        public void onFailure(Throwable t) {
-                                            callback.onFailure(null);
-                                        }
-                                    }, retrievedBeacon.getBeaconName(), googleAccountToken);
-
-                                } else {
-                                    callback.onFailure(null);
-                                }
-                            }
-
-                            @Override
-                            public void onFailure(Throwable t) {
-                                callback.onFailure(null);
-                            }
-                        }, apiBeacon, googleAccountToken);
+                        registerBeacon(callback, apiBeacon);
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
                         callback.onResponse(null);
                     } else {
                         callback.onFailure(null);
                     }
+                } else {
+                    Log.d(TAG, "Response: " + response.message());
+                    // The API used to report this 'Not Found' status inside a Beacon
+                    // object, but not it seems it's reported in an error message
+                    // The Proximity API is obviously still in flux.
+                    // And the text is sometimes 'NOT_FOUND' and sometimes 'Not Found', so look
+                    // for HTTP response code.
+                    if (response.code() == 404) {
+                        registerBeacon(callback, apiBeacon);
+                    } else {
+                        callback.onFailure(null);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Throwable t) {
+                callback.onFailure(null);
+            }
+        }, apiBeacon.getBeaconName(), googleAccountToken);
+    }
+
+    protected void registerBeacon(final Callback<Void> callback, Beacon apiBeacon) {
+        proximityBeaconProvider.registerBeacon(new Callback<Beacon>() {
+            @Override
+            public void onResponse(Response<Beacon> response) {
+
+                if (response.isSuccess()) {
+                    Beacon retrievedBeacon = response.body();
+
+                    proximityBeaconProvider.activateBeacon(new Callback<Void>() {
+                        @Override
+                        public void onResponse(Response<Void> response) {
+                            if (response.isSuccess()) {
+                                callback.onResponse(null);
+                            } else {
+                                callback.onFailure(null);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Throwable t) {
+                            callback.onFailure(null);
+                        }
+                    }, retrievedBeacon.getBeaconName(), googleAccountToken);
+
                 } else {
                     callback.onFailure(null);
                 }
@@ -440,7 +454,7 @@ public class ProximityBeaconHelper {
             public void onFailure(Throwable t) {
                 callback.onFailure(null);
             }
-        }, apiBeacon.getBeaconName(), googleAccountToken);
+        }, apiBeacon, googleAccountToken);
     }
 
     protected void createAttachment(final Beacon apiBeacon,
