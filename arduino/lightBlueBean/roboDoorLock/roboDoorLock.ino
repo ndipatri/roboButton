@@ -25,6 +25,8 @@
 
 
 */
+#include <PinChangeInt.h>
+
 /*************************************************************************/
 /* Defines */
 /*************************************************************************/
@@ -72,8 +74,8 @@ void setup() {
   pinMode(SW1, INPUT);
   digitalWrite(SW1, HIGH); // Enable internal pullup .. while switch is open (locked), pin will read HIGH
   digitalWrite(STBY, LOW); //enable standby
-  
-  Bean.attachChangeInterrupt(SW1, wakeUp); 
+
+  attachPinChangeInterrupt(SW1, wakeUp, CHANGE);
 }
 /*************************************************************************/
 void loop() {
@@ -203,26 +205,26 @@ void move(int speed, int direction) {
 void LockTheDoor(void) {
   if(digitalRead(SW1) == LOW){
      digitalWrite(STBY, HIGH); //disable standby
-     Bean.detachChangeInterrupt(SW1);
+     detachPinChangeInterrupt(SW1);
      move(255,1);
      while(digitalRead(SW1) == LOW);
      delay(LOCK_TIMEOUT_MS);
      move(0,0);
      digitalWrite(STBY, LOW); //enable standby
-     Bean.attachChangeInterrupt(SW1, wakeUp); 
+     attachPinChangeInterrupt(SW1, wakeUp, CHANGE);
   }
 }
 /*************************************************************************/
 void UnlockTheDoor(void) {
   if(digitalRead(SW1) == HIGH){
      digitalWrite(STBY, HIGH); //disable 
-     Bean.detachChangeInterrupt(SW1);
+     detachPinChangeInterrupt(SW1);
      move(255,0);
      while(digitalRead(SW1) == HIGH);
      delay(UNLOCK_TIMEOUT_MS);
      move(0,1);
      digitalWrite(STBY, LOW); //enable standby
-     Bean.attachChangeInterrupt(SW1, wakeUp); 
+     attachPinChangeInterrupt(SW1, wakeUp, CHANGE);
   }
 }
 /*************************************************************************/

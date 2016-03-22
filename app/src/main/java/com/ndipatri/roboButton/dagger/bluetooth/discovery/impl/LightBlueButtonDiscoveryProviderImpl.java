@@ -21,7 +21,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     private static final String TAG = LightBlueButtonDiscoveryProviderImpl.class.getCanonicalName();
 
-    private static final String BUTTON_SKETCH_NAME = "switch";
+    private static final String BUTTON_SKETCH_NAME = "robo";
 
     private static final int discoveryPeriodMillis = 20000;
 
