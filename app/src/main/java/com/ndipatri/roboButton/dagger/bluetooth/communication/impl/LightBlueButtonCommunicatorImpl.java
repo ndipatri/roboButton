@@ -94,8 +94,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
                     if (lightBlueButtonValue != null) {
 
-                        // I'm making unlocked equivalent to 'ON' so 'green' means the door is open :-)
-                        int buttonValue = lightBlueButtonValue.equals("unlocked") ? 1 : 0;
+                        int buttonValue = lightBlueButtonValue.equals("unlocked") ? 0 : 1;
 
                         Log.d(TAG, "Serial data from LightBlue Bean: '" + this + " ', '" + buttonValue + "'.");
                         try {
@@ -122,12 +121,11 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
             if (getButton().get().getState() != buttonState) {
                 if (buttonState.value) {
-                    // For the LightBlue, 'ON' means unlocked
-                    encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
-                    Log.d(TAG, "Sending 'Unlock' Command");
-                } else {
                     encodedButtonState = new byte[]{'L', '1', '2', '3', '4'};
                     Log.d(TAG, "Sending 'Lock' Command");
+                } else {
+                    encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
+                    Log.d(TAG, "Sending 'Unlock' Command");
                 }
             }
 
