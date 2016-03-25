@@ -150,7 +150,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
         final Button existingButton = getButton().get();
 
-        nameEditText.setHint(existingButton.getName());
+        nameEditText.setText(existingButton.getName());
 
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());

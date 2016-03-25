@@ -12,7 +12,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     private static final boolean SHOULD_CYCLE = true;
     private static final int MAX_RESOURCE_COUNT = 1;
-    private static final long RESOURCE_DURATION = 12000; // for how long the resource is found
+    private static final long RESOURCE_DURATION = 20000; // for how long the resource is found
     private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost
     private static final long STARTUP_DURATION = 500; // how long the resource is found first
 
