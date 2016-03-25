@@ -39,6 +39,7 @@ import javax.inject.Inject;
  * This class communicates with a specific button.
  *
  * When a new button state is received from a connected button, we call this 'localButtonState'.
+ *
  * Implementations are expected to call 'setLocalButtonState(ButtonState)' when a new remote
  * button state has been detected.
  *
@@ -140,6 +141,8 @@ public abstract class ButtonCommunicator {
 
                         button.setName(buttonDescription);
                         buttonDao.createOrUpdateButton(button);
+
+                        sendButtonStateNotificationIfChanged(true);
                     } else {
                         Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
                     }
@@ -245,7 +248,8 @@ public abstract class ButtonCommunicator {
 
         if (state == STATE.RUNNING &&
             button.getState() == ButtonState.OFFLINE &&
-            isAutoModeEnabled() && button.isAutoModeEnabled() &&
+            isAutoModeEnabled() &&
+            button.isAutoModeEnabled() &&
             remoteState == ButtonState.OFF) {
 
             // Now that we've established we can communicate with newly discovered

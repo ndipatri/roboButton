@@ -62,7 +62,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
 
     @Override
     public EddystoneBeacon createResource(String resourceIdSuffix) {
-        String instanceString = "e7c091f6d6" + resourceIdSuffix;
+        String instanceString = "e7c091f6e5" + resourceIdSuffix;
         return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString);
     }
 

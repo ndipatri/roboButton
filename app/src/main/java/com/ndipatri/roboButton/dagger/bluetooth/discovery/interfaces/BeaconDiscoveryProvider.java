@@ -118,6 +118,5 @@ public abstract class BeaconDiscoveryProvider {
                 bus.post(new BeaconFoundEvent(beacon));
             }
         });
-
     }
 }
