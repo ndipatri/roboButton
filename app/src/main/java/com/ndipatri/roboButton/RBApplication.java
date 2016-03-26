@@ -219,7 +219,7 @@ public class RBApplication extends Application {
     public static final String FLAVOR_STUBS = "emulatorStubs";
     public static final String FLAVOR_MOCK = "emulatorMocks";
     public static final String FLAVOR_LIVE = "live";
-    public static final String BUILD_TYPE_DEBUG_WITH_SSL_PROXY = "debugWithSSLProxy";
+    public static final String FLAVOR_PREFIX_WITH_SSL_PROXY = "WithSSLProxy";
 
     public static boolean isFlavorLive() {
         return BuildConfig.FLAVOR.equals(FLAVOR_LIVE);
@@ -233,7 +233,7 @@ public class RBApplication extends Application {
         return BuildConfig.FLAVOR.equals(FLAVOR_MOCK);
     }
 
-    public static boolean isBuildTypeWithSSLProxy() {
-        return BuildConfig.BUILD_TYPE.equals(BUILD_TYPE_DEBUG_WITH_SSL_PROXY);
+    public static boolean isFlavorTypeWithSSLProxy() {
+        return BuildConfig.FLAVOR.contains(FLAVOR_PREFIX_WITH_SSL_PROXY);
     }
 }

@@ -61,7 +61,7 @@ public class ProximityBeaconProvider {
                     .baseUrl(ENDPOINT)
                     .addConverterFactory(GsonConverterFactory.create());
 
-            if (RBApplication.isBuildTypeWithSSLProxy()) {
+            if (RBApplication.isFlavorTypeWithSSLProxy()) {
                 builder.client(getTrustAllSSLConnectionsClient());
             } else {
                 builder.client(new OkHttpClient());
