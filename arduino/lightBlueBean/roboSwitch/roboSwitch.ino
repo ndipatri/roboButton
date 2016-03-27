@@ -139,6 +139,8 @@ void loop() {
           } // end if code completed
       } // done with current buffer
   } else {
+  	   // if we were awaken with no incoming data, we assume it
+  	   // was the toggle switch
 						if (lockedState) {
 						    lockedState = false;
 						    if (DEBUG) Serial.println("Toggle Unlocked!");
@@ -214,7 +216,7 @@ void setLEDRed() {
 
 
 void setLEDGreen() {
-		 setLEDOrange();
+		setLEDOrange();
   for(int i=0;i<NUMPIXELS;i++){
     // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
     
