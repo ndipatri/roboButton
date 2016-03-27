@@ -1,8 +1,8 @@
-package com.ndipatri.roboButton.dagger;
+package com.ndipatri.iot.roboButton.dagger;
 
 import android.content.Context;
 
-import com.ndipatri.roboButton.activities.MainActivityIntegrationTest;
+import com.ndipatri.iot.roboButton.activities.MainActivityIntegrationTest;
 
 import javax.inject.Singleton;
 

@@ -1,0 +1,73 @@
+package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.stubs;
+
+import android.content.Context;
+
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.utils.BusProvider;
+
+public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider implements GenericResourceDiscoveryHelper.ResourceDiscoveryListener<EddystoneBeacon> {
+
+    private static final boolean SHOULD_CYCLE = true;
+    private static final int MAX_RESOURCE_COUNT = 1;
+    private static final long RESOURCE_DURATION = 20000; // for how long the resource is found
+    private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost
+    private static final long STARTUP_DURATION = 500; // how long the resource is found first
+
+    private static final String TAG = GenericBeaconDiscoveryProviderStub.class.getCanonicalName();
+
+    GenericResourceDiscoveryHelper<EddystoneBeacon> discoveryHelper;
+
+    public GenericBeaconDiscoveryProviderStub(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
+        super(context, bus, beaconDao, proximityBeaconHelper);
+
+        discoveryHelper =
+                new GenericResourceDiscoveryHelper<>(SHOULD_CYCLE,
+                                                     MAX_RESOURCE_COUNT,
+                                                     RESOURCE_DURATION,
+                                                     NEW_RESOURCE_DISCOVER_INTERVAL,
+                                                     STARTUP_DURATION,
+                                                     this); // listener
+    }
+
+    @Override
+    protected void onStartBeaconDiscovery() {
+        discoveryHelper.startResourceDiscovery();
+    }
+
+    @Override
+    protected void onStopBeaconDiscovery() {
+        beaconDao.deleteAll();
+        discoveryHelper.stopResourceDiscovery();
+    }
+
+
+    @Override
+    public void processResourceFound(EddystoneBeacon foundBeacon) {
+        processBeaconFound(foundBeacon);
+        processBeaconFound(getEddystoneTelemetryBeacon(foundBeacon.getHardwareAddress(), foundBeacon.getNamespaceHex(), foundBeacon.getInstanceHex()));
+    }
+
+    private EddystoneBeacon getEddystoneTelemetryBeacon(String hardwareAddress, String namespace, String instance) {
+        EddystoneBeacon eddystoneBeacon = new EddystoneBeacon(hardwareAddress, namespace, instance);
+        eddystoneBeacon.setRssi(10);
+        eddystoneBeacon.setTxPower(20);
+        eddystoneBeacon.setTemperature(75.2f);
+        eddystoneBeacon.setBatteryVoltage((short) 3);
+
+        return eddystoneBeacon;
+    }
+
+    @Override
+    public EddystoneBeacon createResource(String resourceIdSuffix) {
+        String instanceString = "e7c091f6e5" + resourceIdSuffix;
+        return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString);
+    }
+
+    @Override
+    public void processResourceLost(EddystoneBeacon lostBeacon) {
+        processBeaconLost(lostBeacon);
+    }
+}

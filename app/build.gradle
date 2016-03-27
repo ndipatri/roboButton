@@ -29,7 +29,7 @@ android {
     defaultConfig {
         minSdkVersion rootProject.ext.get("currentMinSdkVersion")
         targetSdkVersion rootProject.ext.get("currentTargetSdkVersion")
-        applicationId "com.ndipatri.roboButton"
+        applicationId "com.ndipatri.iot.roboButton"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
         proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
     }

@@ -1,19 +1,19 @@
-package com.ndipatri.roboButton.activities;
+package com.ndipatri.iot.roboButton.activities;
 
 import android.graphics.drawable.Drawable;
 import android.test.suitebuilder.annotation.LargeTest;
 
 import com.google.common.base.Optional;
-import com.ndipatri.roboButton.R;
-import com.ndipatri.roboButton.dagger.InjectableActivityInstrumentationTest;
-import com.ndipatri.roboButton.dagger.TestObjectGraph;
-import com.ndipatri.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
-import com.ndipatri.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.roboButton.enums.ButtonState;
-import com.ndipatri.roboButton.events.ButtonUpdatedEvent;
-import com.ndipatri.roboButton.models.Button;
-import com.ndipatri.roboButton.utils.BusProvider;
-import com.ndipatri.roboButton.utils.TestUtils;
+import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.dagger.InjectableActivityInstrumentationTest;
+import com.ndipatri.iot.roboButton.dagger.TestObjectGraph;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.models.Button;
+import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.TestUtils;
 
 import javax.inject.Inject;
 

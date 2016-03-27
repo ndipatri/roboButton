@@ -36,7 +36,7 @@
         android:textSize="18sp"
         android:textStyle="bold"/>
 
-    <com.ndipatri.roboButton.views.ProgressView
+    <com.ndipatri.iot.roboButton.views.ProgressView
         android:id="@+id/progressView"
 
         android:layout_width="match_parent"

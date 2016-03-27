@@ -106,8 +106,8 @@
 -keepattributes Signature
 -keepattributes Exceptions
 
--keep class com.ndipatri.roboButton.RBApplication { *; }
--keep class com.ndipatri.roboButton.dagger.** { *; }
+-keep class com.ndipatri.iot.roboButton.RBApplication { *; }
+-keep class com.ndipatri.iot.roboButton.dagger.** { *; }
 
 
 #-keep class android.support.test.espresso.** { *; }

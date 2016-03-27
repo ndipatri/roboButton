@@ -1,10 +1,10 @@
-package com.ndipatri.roboButton.dagger;
+package com.ndipatri.iot.roboButton.dagger;
 
 import android.app.Activity;
 import android.support.test.InstrumentationRegistry;
 import android.test.ActivityInstrumentationTestCase2;
 
-import com.ndipatri.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.RBApplication;
 
 public class InjectableActivityInstrumentationTest<T extends Activity> extends ActivityInstrumentationTestCase2<T> {
 
