@@ -18,7 +18,7 @@ public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider 
     private static final int MAX_RESOURCE_COUNT = 2;
     private static final long RESOURCE_DURATION = 60000; // for how long the resource is found
     private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 1000; // how long the resource is lost
-    private static final long STARTUP_DURATION = 5000; // how long the resource is found first
+    private static final long STARTUP_DURATION = 500; // how long the resource is found first
 
     private static final String BUTTON_NAME_PREFIX = "testButton";
 
