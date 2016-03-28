@@ -34,4 +34,6 @@
     <string name="click_to_enable_bluetooth">Click to enabe Bluetooth</string>
     <string name="enter_button_name">Enter Button Name</string>
     <string name="bluetooth_disabled">Bluetooth Disabled</string>
+    <string name="scanning_for_robobuttons">Scanning for RobButtons ...</string>
+    <string name="scanning_for_beacons">Scanning for Eddystone Beacons ...</string>
 </resources>

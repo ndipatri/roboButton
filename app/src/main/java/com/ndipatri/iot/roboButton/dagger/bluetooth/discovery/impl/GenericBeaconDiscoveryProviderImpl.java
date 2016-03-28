@@ -44,9 +44,7 @@ import java.util.Map;
  * This class can look for more than one type of EddystoneBeacon.  A 'type' is identified by the UUID found in the transmitted iBeacon
  * advertisement packet.
  *
- * This advertisement information is returned in a 'scanRecord' after a 'startLeScan()'.  Parsing this scanRecord for
- * various Regions can require a different 'offset' from the beginning to find the UUID.  THis offset must also be passed
- * in when constructing this provider.
+ * This advertisement information is returned in a 'scanRecord' after a 'startLeScan()'.
  */
 public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 

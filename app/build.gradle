@@ -93,6 +93,7 @@ dependencies {
     compile 'com.android.support:support-v4:21.0.3'
     compile 'com.android.support:appcompat-v7:21.0.2'
     compile 'com.android.support:recyclerview-v7:+'
+    compile 'com.android.support:percent:22.2.0'
     compile 'com.j256.ormlite:ormlite-android:4.47'
     compile 'commons-codec:commons-codec:1.1'
     compile 'commons-io:commons-io:1.2'

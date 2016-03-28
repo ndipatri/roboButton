@@ -1,37 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<android.support.percent.PercentRelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:robo="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center_vertical"
-    android:weightSum="10"
     android:orientation="vertical">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="9"
-        android:fillViewport="true">
+    <FrameLayout
+        android:id="@+id/topContentFrameLayout"
+        robo:layout_heightPercent="90%"
+        robo:layout_widthPercent="100%">
 
-        <LinearLayout
-            android:id="@+id/mainViewGroup"
+        <TextView
+            android:id="@+id/scanningTextView"
+
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
-        </LinearLayout>
-    </ScrollView>
+
+            android:gravity="center_vertical|center_horizontal"
+
+            android:text="@string/scanning_for_beacons"
+
+            android:textColor="@color/off_white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:visibility="visible" />
+
+        <ScrollView
+            android:id="@+id/nearbyButtonScrollView"
+
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+
+            android:fillViewport="true"
+
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/mainViewGroup"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="vertical"/>
+        </ScrollView>
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/nearyBeaconStatusTextView"
 
         android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_gravity="center_horizontal|center_vertical"
 
-        android:paddingBottom="40dp"
+        android:layout_below="@+id/topContentFrameLayout"
+        android:layout_centerHorizontal="true"
+
+        android:text="TV Room is nearby."
+
         android:textColor="@color/off_white"
-        android:textSize="18sp"
-        android:textStyle="bold"/>
 
-</LinearLayout>
+        android:textSize="18sp"
+
+        android:textStyle="bold"
+        android:visibility="visible"
+        robo:layout_heightPercent="10%" />
+
+
+</android.support.percent.PercentRelativeLayout>

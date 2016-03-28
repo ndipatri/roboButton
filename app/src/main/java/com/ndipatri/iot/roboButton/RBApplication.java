@@ -222,15 +222,15 @@ public class RBApplication extends Application {
     public static final String FLAVOR_PREFIX_WITH_SSL_PROXY = "WithSSLProxy";
 
     public static boolean isFlavorLive() {
-        return BuildConfig.FLAVOR.equals(FLAVOR_LIVE);
+        return BuildConfig.FLAVOR.contains(FLAVOR_LIVE);
     }
 
     public static boolean isFlavorStubs() {
-        return BuildConfig.FLAVOR.equals(FLAVOR_STUBS);
+        return BuildConfig.FLAVOR.contains(FLAVOR_STUBS);
     }
 
     public static boolean isFlavorMocks() {
-        return BuildConfig.FLAVOR.equals(FLAVOR_MOCK);
+        return BuildConfig.FLAVOR.contains(FLAVOR_MOCK);
     }
 
     public static boolean isFlavorTypeWithSSLProxy() {

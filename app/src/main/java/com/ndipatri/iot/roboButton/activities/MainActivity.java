@@ -6,6 +6,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.TextView;
 
 import com.google.common.base.Optional;
@@ -67,6 +68,12 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.nearyBeaconStatusTextView)
     TextView nearyBeaconStatusTextView;
 
+    @InjectView(R.id.nearbyButtonScrollView)
+    View nearbyButtonScrollView;
+
+    @InjectView(R.id.scanningTextView)
+    TextView scanningTextView;
+
     //endregion
 
     @Override
@@ -87,17 +94,51 @@ public class MainActivity extends RoboBaseActivity {
         super.onResume();
 
         bus.register(this);
-        renderAnyConnectedButtons();
-        reportNearbyBeaconStatus();
+
+        renderViews();
     }
 
-    protected void reportNearbyBeaconStatus() {
+    protected void renderViews() {
+        Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
+
+        if (beacons.isEmpty()) {
+            nearyBeaconStatusTextView.setVisibility(View.INVISIBLE);
+            nearbyButtonScrollView.setVisibility(View.GONE);
+
+            scanningTextView.setVisibility(View.VISIBLE);
+            scanningTextView.setText(R.string.scanning_for_beacons);
+        } else {
+            updateNearbyBeaconStatusText(beacons);
+            nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
+
+            List<Button> connectedButtons = buttonDao.getCommunicatingButtons();
+
+            if (connectedButtons.isEmpty()) {
+                nearbyButtonScrollView.setVisibility(View.GONE);
+
+                scanningTextView.setText(R.string.scanning_for_robobuttons);
+                scanningTextView.setVisibility(View.VISIBLE);
+
+            } else {
+                nearbyButtonScrollView.setVisibility(View.VISIBLE);
+                scanningTextView.setVisibility(View.GONE);
+
+                renderAnyConnectedButtons(connectedButtons);
+            }
+        }
+    }
+
+    /**
+     * Renders text to indicate which, if any, beacons are nearby.
+     * @return The number of nearby beacons.
+     */
+    protected void updateNearbyBeaconStatusText(Set<EddystoneBeacon> beacons) {
 
         StringBuilder sbuf = new StringBuilder();
 
         int regionCount = 0;
 
-        for (EddystoneBeacon nearbyBeacon : beaconDao.getNearbyBeacons()) {
+        for (EddystoneBeacon nearbyBeacon : beacons) {
             if (nearbyBeacon.getDescription().isPresent()) {
                 regionCount++;
                 sbuf.append(nearbyBeacon.getDescription().get());
@@ -109,8 +150,6 @@ public class MainActivity extends RoboBaseActivity {
             sbuf.deleteCharAt(sbuf.length() - 1);
 
             nearyBeaconStatusTextView.setText(sbuf.toString() + (regionCount < 2 ? " is " : " are ") + "nearby.");
-        } else {
-            nearyBeaconStatusTextView.setText("");
         }
     }
 
@@ -124,8 +163,7 @@ public class MainActivity extends RoboBaseActivity {
         forgetAllArduinoButtons();
     }
 
-    protected void renderAnyConnectedButtons() {
-        List<Button> connectedButtons = buttonDao.getCommunicatingButtons();
+    protected void renderAnyConnectedButtons(List<Button> connectedButtons) {
         for (Button communicatingButton : connectedButtons) {
             Log.d(TAG, "Rendering fragment for button '" + communicatingButton + "'.");
             renderButtonFragmentIfNotAlready(communicatingButton.getId());
@@ -204,7 +242,7 @@ public class MainActivity extends RoboBaseActivity {
 
     @Subscribe
     public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        reportNearbyBeaconStatus();
+        renderViews();
     }
 
     @Subscribe
@@ -219,7 +257,7 @@ public class MainActivity extends RoboBaseActivity {
             buttonsWithFragments.remove(lostButtonId);
         }
 
-        reportNearbyBeaconStatus();
+        renderViews();
     }
 
     @Subscribe
@@ -239,7 +277,6 @@ public class MainActivity extends RoboBaseActivity {
 
     private void renderButtonFragmentIfNotAlready(final String buttonId) {
         if (!buttonsWithFragments.contains(buttonId)) {
-
             Optional<Button> button = buttonDao.getButton(buttonId);
             if (button.isPresent()) {
 
