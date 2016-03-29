@@ -74,6 +74,9 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.scanningTextView)
     TextView scanningTextView;
 
+    @InjectView(R.id.indeterminateProgressBar)
+    View indeterminateProgressBar;
+
     //endregion
 
     @Override
@@ -107,6 +110,7 @@ public class MainActivity extends RoboBaseActivity {
 
             scanningTextView.setVisibility(View.VISIBLE);
             scanningTextView.setText(R.string.scanning_for_beacons);
+            indeterminateProgressBar.setVisibility(View.VISIBLE);
         } else {
             updateNearbyBeaconStatusText(beacons);
             nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
@@ -118,10 +122,12 @@ public class MainActivity extends RoboBaseActivity {
 
                 scanningTextView.setText(R.string.scanning_for_robobuttons);
                 scanningTextView.setVisibility(View.VISIBLE);
+                indeterminateProgressBar.setVisibility(View.VISIBLE);
 
             } else {
                 nearbyButtonScrollView.setVisibility(View.VISIBLE);
                 scanningTextView.setVisibility(View.GONE);
+                indeterminateProgressBar.setVisibility(View.GONE);
 
                 renderAnyConnectedButtons(connectedButtons);
             }
@@ -263,6 +269,9 @@ public class MainActivity extends RoboBaseActivity {
     @Subscribe
     public void onButtonUpdatedEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
 
+        renderViews();
+
+        /**
         Optional<Button> updatedButton = buttonDao.getButton(buttonUpdatedEvent.getButtonId());
         if (updatedButton.isPresent()) {
 
@@ -271,6 +280,7 @@ public class MainActivity extends RoboBaseActivity {
             // After a button fragment is rendered, it will handle button state changes on its own.
             renderButtonFragmentIfNotAlready(buttonUpdatedEvent.buttonId);
         }
+         **/
     }
 
     //endregion

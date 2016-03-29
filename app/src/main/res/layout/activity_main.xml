@@ -6,7 +6,7 @@
     android:gravity="center_vertical"
     android:orientation="vertical">
 
-    <FrameLayout
+    <RelativeLayout
         android:id="@+id/topContentFrameLayout"
         robo:layout_heightPercent="90%"
         robo:layout_widthPercent="100%">
@@ -14,10 +14,10 @@
         <TextView
             android:id="@+id/scanningTextView"
 
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
 
-            android:gravity="center_vertical|center_horizontal"
+            android:layout_centerInParent="true"
 
             android:text="@string/scanning_for_beacons"
 
@@ -25,6 +25,14 @@
             android:textSize="18sp"
             android:textStyle="bold"
             android:visibility="visible" />
+
+        <ProgressBar
+            android:id="@+id/indeterminateProgressBar"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:paddingRight="3dp"
+            android:layout_centerVertical="true"
+            android:layout_toLeftOf="@+id/scanningTextView"/>
 
         <ScrollView
             android:id="@+id/nearbyButtonScrollView"
@@ -44,7 +52,7 @@
                 android:orientation="vertical"/>
         </ScrollView>
 
-    </FrameLayout>
+    </RelativeLayout>
 
     <TextView
         android:id="@+id/nearyBeaconStatusTextView"
