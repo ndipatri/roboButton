@@ -16,6 +16,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
+import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
@@ -248,6 +249,11 @@ public class MainActivity extends RoboBaseActivity {
 
     @Subscribe
     public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
+        renderViews();
+    }
+
+    @Subscribe
+    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
         renderViews();
     }
 
