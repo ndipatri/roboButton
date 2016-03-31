@@ -2,6 +2,8 @@ This project is a ‘case study’ implementation of Bluetooth geo-fencing.  It�
 
 (this document is under construction, but you can get the general idea)
 
+Here's a [quick video](https://www.youtube.com/watch?v=K9NtrOZGosg) that demonstrates this project 
+
 See my [2015 AnDevCon Presentation](https://drive.google.com/file/d/0BxujY_Gv8MOgTkFzZHJQTnQwcGM/view?usp=sharing) on this project.
 
 It's a work-in-progress - meant to be used purely for inspiration and experimentation.  At present, it's a simple demonstration:  An Android phone running the RoboButton application in the background will consume very little power as it monitors for nearby beacons (provided by Estimote and configured as described below).
