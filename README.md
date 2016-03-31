@@ -1,26 +1,27 @@
 This project is a ‘case study’ implementation of Bluetooth geo-fencing.  It’s open-source and freely available.  The project consists of Android and [Arduino](http://en.wikipedia.org/wiki/Arduino) code and some hardware readily available online.
 
+(this document is under construction, but you can get the general idea)
+
 See my [2015 AnDevCon Presentation](https://drive.google.com/file/d/0BxujY_Gv8MOgTkFzZHJQTnQwcGM/view?usp=sharing) on this project.
 
-There are two different 'RobotButtons' that I've created.  The first employs Bluetooth Classic technology and the second uses Bluetooth LE (BLE).  Both use BLE as an iBeacon for proximal context.
-
 It's a work-in-progress - meant to be used purely for inspiration and experimentation.  At present, it's a simple demonstration:  An Android phone running the RoboButton application in the background will consume very little power as it monitors for nearby beacons (provided by Estimote and configured as described below).
-Once the phone detects a beacon, it then scans for any nearby 'buttons' (which you have to build with the parts described below).  If a button is found, the application then initiates a more costly 'Bluetooth Classic' serial connection or a low-power BLE connection.
+Once the phone detects a beacon, it then scans for any nearby 'buttons' (which you have to build with the parts described below).  If a button is found, the application then initiates a low-power BLE connection.
 
-While connected, the application presents the user with a simple UI button.  In the Bluetooth Classic RoboButton, toggling this button on the phone will toggle the state of the relay on the remote button using the Bluetooth Classic serial connection.  This relay can handle line-current; so you can power on and off an electric lamp, as an example.  In the BLE RoboButton, toggling this button will open and close a dead-bolt lock.
+While connected, the application presents the user with a simple UI button.  Toggling this button on the phone will toggle the state of the relay on the remote button using the BLE connection.  This relay can handle line-current; so you can power on and off an electric lamp, as an example.
 
 The application includes an 'auto' mode:  when a button is found, it is immediately turned on.  When a beacon is 'lost', it immediately turns off the button.  This auto-mode works because the range of the RoboButton is much greater than the configured range of the beacon.  The application considers itself 'out of range' of the beacon well before actual communications with the beacon is lost.
 
 This application also uses notifications in conjunction with a background service to provide the user with the ability to control the button completely from the Android Notification Bar --> without explicitly launching the application.
 
+The latest addition to this experiment as been the use of the Google Proximity API.  I use this to provide 'labels' to both the neraby beacon and the connected button.
+
+This app can support multiple, siimultaneous beacons and buttons.
+
 ## Hardware
 
-For either RoboButton, you'll need to buy an [Estimote](http://estimote.com/) Bluetooth LE beacons Devlopers Kit.
+You'll need to buy an [Estimote](http://estimote.com/) Bluetooth LE beacons Devlopers Kit.
 
-For the Classic RoboButton, the major hardware components include an [Arduino RedBoard](https://www.sparkfun.com/products/12757), a [Bluetooth Classic IC](https://www.sparkfun.com/products/12576), a [Solid State Relay](https://www.sparkfun.com/products/10684), a 12V power supply, an extension cord you don't mind cutting up, and an Android phone (4.3 API Level 18 or above) capable of operating as a Bluetooth LE client or ‘central device’.  With this RoboButton, you can have a light turn on and off automatically as you enter and leave a room - all the while having your phone asleep in your pocket.
-
-For the BLE RoboButton, the major hardware components include a [Light Blue Bean BLE/Microprocessor](http://punchthrough.myshopify.com/products/bean), an [H-Bridge Motor Controller](https://www.sparkfun.com/products/9457), a keyfob-controlled [remote controlled dead bolt](http://www.amazon.com/gp/product/B000FBU2KW/ref=oh_aui_detailpage_o01_s00?ie=UTF8&psc=1) (don't worry, we're going to rip out any existing RF circuitry) and an Android phone (4.3 API Level 18 or above) capable of operating as a Bluetooth LE client or ‘central device’.  With this RoboButton, you can open and close a dead bolt automatically as you enter and leave a room - all the while having your phone asleep in your pocket.  This button was derived from one of the many great example projects from [PunchThrough Bean Examples](https://punchthrough.com/bean/examples/)
-
+The major hardware components include a [Light Blue Bean BLE/Microprocessor](http://punchthrough.myshopify.com/products/bean), an [H-Bridge Motor Controller](https://www.sparkfun.com/products/9457), a keyfob-controlled [remote controlled dead bolt](http://www.amazon.com/gp/product/B000FBU2KW/ref=oh_aui_detailpage_o01_s00?ie=UTF8&psc=1) (don't worry, we're going to rip out any existing RF circuitry) and an Android phone (4.3 API Level 18 or above) capable of operating as a Bluetooth LE client or ‘central device’.  With this RoboButton, you can open and close a dead bolt automatically as you enter and leave a room - all the while having your phone asleep in your pocket.  This button was derived from one of the many great example projects from [PunchThrough Bean Examples](https://punchthrough.com/bean/examples/)
 
 
 ## Setup
