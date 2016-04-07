@@ -56,7 +56,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private BluetoothAdapter mBluetoothAdapter;
 
-    private int beaconDetectionThresholdDbms = -80;
+    private int maxPowerLoss = 40;
     
     // If we've heard from a EddystoneBeacon and then stop hearing from the EddystoneBeacon (which isn't the same as INFERIOR RSSI),
     // this is the number of scan periods we wait before declaring the EddystoneBeacon 'lost'.
@@ -157,7 +157,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                 stopBeaconDiscovery();
 
-                // When a beacon is detected, its 'LostMetric' gets reset to '0'.  Otherwise, at the end of a scan
+                // When a beacon is detected, its 'LostMetric' gets removed.  Otherwise, at the end of a scan
                 // period, all previously detected beacons get their metric increased by '1'.
                 // This is how we detect Regions that are just lost and do no necessarily degrade w.r.t RSSI over time.
                 Iterator<EddystoneBeacon> lostRegionIterator = regionToLostMetricMap.keySet().iterator();
@@ -166,12 +166,12 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                     MutableInteger lostMetric = regionToLostMetricMap.get(lostEddystoneBeacon);
 
                     if (lostMetric.value >= beaconLostScanIntervals) {
-                        Log.i(TAG, "Rejecting stale beacon '" + lostEddystoneBeacon + ".");
+                        Log.d(TAG, "Rejecting stale beacon '" + lostEddystoneBeacon + ".");
                         processBeaconLost(lostEddystoneBeacon);
                         lostRegionIterator.remove();
                     } else {
                         lostMetric.value += 1;
-                        Log.i(TAG, "Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
+                        Log.d(TAG, "Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
                     }
                 }
 
@@ -260,14 +260,20 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
             }
 
             private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, EddystoneBeacon discoveredEddystoneBeacon) {
-                if (receivedSignalStrength > beaconDetectionThresholdDbms) {
-                    Log.d(TAG, "EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "' (" + discoveredEddystoneBeacon + "'!");
+
+                int txPower = discoveredEddystoneBeacon.getTxPower();
+                int signalLossDB = Math.abs(txPower - receivedSignalStrength);
+
+                Log.d(TAG, "EddystoneBeacon with Power Loss '" + signalLossDB + "', (" + discoveredEddystoneBeacon + ")'!");
+
+                if (signalLossDB < maxPowerLoss) {
+                    Log.d(TAG, "EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
                     processBeaconFound(discoveredEddystoneBeacon);
 
                     successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                     regionToLostMetricMap.put(discoveredEddystoneBeacon, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
                 } else {
-                    Log.d(TAG, "EddystoneBeacon with INFERIOR RSSI '" + receivedSignalStrength + "' (" + discoveredEddystoneBeacon + "'!");
+                    Log.d(TAG, "EddystoneBeacon with INFERIOR RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
 
                     MutableInteger inferiorRSSIInteger = successiveInferiorRSSICountMap.get(device);
                     if (inferiorRSSIInteger == null) {
