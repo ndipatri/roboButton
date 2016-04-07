@@ -12,6 +12,7 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 
 public class NotificationHelper {
@@ -25,30 +26,32 @@ public class NotificationHelper {
     }
 
     public void clearAllNotifications() {
+        Log.d(TAG, "Clearing notification for all buttons.");
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancelAll();
     }
 
-    public void clearNotification(String buttonId) {
+    public void clearNotification(Button button) {
+        Log.d(TAG, "Clearing notification for button '" + button.getName() + "'.");
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
-        notificationManager.cancel(buttonId.hashCode());
+        notificationManager.cancel(button.getId().hashCode());
     }
 
-    public void sendNotification(String buttonId, String buttonName, ButtonState buttonState) {
+    public void sendNotification(Button button) {
 
-        Log.d(TAG, "Sending notification for state '" + buttonState + "'.");
+        Log.d(TAG, "Sending notification for state '" + button.getState() + "'.");
 
         StringBuilder sbuf = new StringBuilder("Tap here to toggle '");
-        sbuf.append(buttonName).append("'.");
+        sbuf.append(button.getName()).append("'.");
 
-        int notifId = buttonId.hashCode();
+        int notifId = button.getId().hashCode();
 
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
 
         // construct the Notification object.
         Notification.Builder builder = new Notification.Builder(context);
         builder.setWhen(System.currentTimeMillis());
-        builder.setSmallIcon(buttonState.smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
+        builder.setSmallIcon(button.getState().smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
         builder.setAutoCancel(true);
         builder.setOnlyAlertOnce(true);
         builder.setVibrate(new long[]{0,     // start immediately
@@ -60,12 +63,12 @@ public class NotificationHelper {
         Notification notification = builder.build();
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
-        contentView.setImageViewResource(R.id.buttonImageView, buttonState.smallDrawableResourceId);
+        contentView.setImageViewResource(R.id.buttonImageView, button.getState().smallDrawableResourceId);
         contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
         notification.contentView = contentView;
 
         Intent toggleIntent = new Intent(context, ToggleReceiver.class);
-        toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, buttonId);
+        toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, button.getId());
         toggleIntent.setAction(ToggleReceiver.TOGGLE_ACTION);
         PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:versionCode="2"
+    android:versionCode="4"
     android:versionName="1.0.0-SNAPSHOT"
     package="com.ndipatri.iot.roboButton">
 
@@ -24,6 +24,7 @@
         <screen android:screenSize="small" android:screenDensity="mdpi" />
         <screen android:screenSize="small" android:screenDensity="hdpi" />
         <screen android:screenSize="small" android:screenDensity="xhdpi" />
+        <screen android:screenSize="small" android:screenDensity="420"/>
         <screen android:screenSize="small" android:screenDensity="480"/>
         <screen android:screenSize="small" android:screenDensity="560"/>
         <!-- all normal size screens -->
@@ -31,6 +32,7 @@
         <screen android:screenSize="normal" android:screenDensity="mdpi" />
         <screen android:screenSize="normal" android:screenDensity="hdpi" />
         <screen android:screenSize="normal" android:screenDensity="xhdpi" />
+        <screen android:screenSize="normal" android:screenDensity="420"/>
         <screen android:screenSize="normal" android:screenDensity="480"/>
         <screen android:screenSize="normal" android:screenDensity="560"/>
     </compatible-screens>
