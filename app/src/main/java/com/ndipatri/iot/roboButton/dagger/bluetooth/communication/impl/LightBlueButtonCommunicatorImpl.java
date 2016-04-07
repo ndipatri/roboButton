@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.util.Log;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.punchthrough.bean.sdk.Bean;
 import com.punchthrough.bean.sdk.BeanListener;
 import com.punchthrough.bean.sdk.message.BeanError;
@@ -18,16 +19,19 @@ import java.io.UnsupportedEncodingException;
  */
 public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
-    private static final String TAG = LightBlueButtonCommunicatorImpl.class.getCanonicalName();
+    protected RoboLogger Log = new RoboLogger(LightBlueButtonCommunicatorImpl.class);
 
     private Bean discoveredBean;
 
     private static final int BEAN_STARTUP_DELAY = 10000;
 
+    private int connectAttemptCount = 0;
+    private static final int CONNECTION_ATTEMPT_LIMIT = 2;
+
     public LightBlueButtonCommunicatorImpl(final Context context, Bean discoveredBean) {
         super(context, discoveredBean.getDevice(), discoveredBean.getDevice().getAddress());
 
-        Log.d(TAG, "Starting LightBlue button communicator for '" + buttonId + "' (already connected).");
+        Log.d("Starting LightBlue button communicator for '" + buttonId + "' (already connected).");
 
         this.discoveredBean = discoveredBean;
 
@@ -35,12 +39,23 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     }
 
     public void startCommunicating() {
-        startButtonConnect();
+        attemptButtonConnect();
         sendDelayedRemoteStateQuery();
     }
 
-    public synchronized void startButtonConnect() {
-        discoveredBean.connect(context, getBeanConnectionListener());
+    public synchronized void attemptButtonConnect() {
+
+        // try indefinitely until this communicator is explicitly running
+        connectAttemptCount++;
+
+        if (connectAttemptCount <= CONNECTION_ATTEMPT_LIMIT) {
+            Log.d("attemptButtonConnect(): Attempt: '" + connectAttemptCount + "'.");
+            discoveredBean.connect(context, getBeanConnectionListener());
+        } else {
+            Log.d("attemptButtonConnect(): Connection attempts expired.  Stopping.");
+            connectAttemptCount = 0;
+            stop();
+        }
     }
 
     protected BeanListener getBeanConnectionListener() {
@@ -48,39 +63,37 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
             @Override
             public void onConnected() {
-                Log.d(TAG, "onConnected()");
+                Log.d("onConnected()");
 
+                connectAttemptCount = 0;
                 sendDelayedRemoteStateQuery();
             }
 
             @Override
             public void onConnectionFailed() {
-                Log.d(TAG, "onConnectionFailed()");
+                Log.d("onConnectionFailed()");
 
-                // try indefinitely until this communicator is explicitly running
-                startButtonConnect();
+                attemptButtonConnect();
             }
 
             @Override
             public void onError(BeanError beanError) {
-                Log.d(TAG, "onError()");
+                Log.d("onError()");
 
-                // try indefinitely until this communicator is explicitly running
-                startButtonConnect();
+                attemptButtonConnect();
             }
 
             @Override
             public void onDisconnected() {
-                Log.d(TAG, "onDisconnected()");
+                Log.d("onDisconnected()");
 
                 stop();
-                setLocalButtonState(ButtonState.OFFLINE);
             }
 
             @Override
             public void onSerialMessageReceived(byte[] bytes) {
 
-                Log.d(TAG, "onSerialMessageReceived()");
+                Log.d("onSerialMessageReceived()");
 
                 if (state == STATE.RUNNING) {
                     ButtonState newButtonState;
@@ -96,7 +109,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
                         int buttonValue = lightBlueButtonValue.equals("unlocked") ? 0 : 1;
 
-                        Log.d(TAG, "Serial data from LightBlue Bean: '" + this + " ', '" + buttonValue + "'.");
+                        Log.d("Serial data from LightBlue Bean: '" + this + " ', '" + buttonValue + "'.");
                         try {
                             newButtonState = buttonValue > 0 ? ButtonState.ON : ButtonState.OFF;
                         } catch (NumberFormatException nex) {
@@ -110,7 +123,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
             @Override
             public void onScratchValueChanged(ScratchBank scratchBank, byte[] bytes) {
-                Log.d(TAG, "onScratchValueChanged()");
+                Log.d("onScratchValueChanged()");
             }
         };
     }
@@ -122,10 +135,10 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
             if (getButton().get().getState() != buttonState) {
                 if (buttonState.value) {
                     encodedButtonState = new byte[]{'L', '1', '2', '3', '4'};
-                    Log.d(TAG, "Sending 'Lock' Command");
+                    Log.d("Sending 'Lock' Command"); // GREEN
                 } else {
                     encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
-                    Log.d(TAG, "Sending 'Unlock' Command");
+                    Log.d("Sending 'Unlock' Command"); // RED
                 }
             }
 
@@ -146,7 +159,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
     protected void sendRemoteStateQuery() {
         if (state == STATE.RUNNING && discoveredBean != null && discoveredBean.isConnected()) {
-            Log.d(TAG, "Sending remote state query...");
+            Log.d("Sending remote state query...");
             discoveredBean.sendSerialMessage(new byte[]{'Q', '1', '2', '3', '4'});
             // The LightBlue will respond with a serial message..
         }
@@ -156,6 +169,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         super.stop();
 
         disconnect();
+        setLocalButtonState(ButtonState.OFFLINE);
     }
 
     protected void disconnect() {

@@ -16,8 +16,6 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost
     private static final long STARTUP_DURATION = 1000; // how long the resource is found first
 
-    private static final String TAG = GenericBeaconDiscoveryProviderStub.class.getCanonicalName();
-
     GenericResourceDiscoveryHelper<EddystoneBeacon> discoveryHelper;
 
     public GenericBeaconDiscoveryProviderStub(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {

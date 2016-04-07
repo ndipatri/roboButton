@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
-import android.util.Log;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -29,6 +28,7 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
 import java.util.Set;
@@ -59,7 +59,7 @@ import javax.inject.Inject;
  */
 public abstract class ButtonCommunicator {
 
-    private static final String TAG = ButtonCommunicator.class.getCanonicalName();
+    protected RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
 
     protected abstract void setRemoteState(ButtonState buttonState);
     protected abstract void startCommunicating();
@@ -106,7 +106,7 @@ public abstract class ButtonCommunicator {
                               final BluetoothDevice bluetoothDevice,
                               final String buttonId) {
 
-        Log.d(TAG, "Starting button communicator for '" + buttonId + "'.");
+        Log.d("Starting button communicator for '" + buttonId + "'.");
 
         this.context = context;
         this.buttonId = buttonId;
@@ -130,21 +130,21 @@ public abstract class ButtonCommunicator {
 
                 @Override
                 public void onFailure() {
-                    Log.d(TAG, "No description available for nearby beacon.");
+                    Log.d("No description available for nearby beacon.");
                 }
 
                 @Override
                 public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
                     if (beaconAttachment.isPresent()) {
                         String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
-                        Log.d(TAG, "BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
+                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
 
                         button.setName(buttonDescription);
                         buttonDao.createOrUpdateButton(button);
 
                         sendButtonStateNotificationIfChanged(true);
                     } else {
-                        Log.d(TAG, "No BeaconAttachment exists for nearby beacon!");
+                        Log.d("No BeaconAttachment exists for nearby beacon!");
                     }
                 }
             });
@@ -198,17 +198,22 @@ public abstract class ButtonCommunicator {
             if (state == STATE.RUNNING) {
                 state = STATE.SHUTTING_DOWN;
                 if (button.getState() != ButtonState.OFF) {
-                    Log.d(TAG, "Auto Shutdown!");
+                    Log.d("Auto Shutdown!");
                     setRemoteState(ButtonState.OFF);
                 }
             }
         }
 
-        stop();
+        new Handler(context.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                stop();
+            }
+        }, 2000);
     }
 
     protected void stop() {
-        Log.d(TAG, "stop()");
+        Log.d("stop()");
 
         if (state == STATE.STOPPED) {
             return;
@@ -221,7 +226,7 @@ public abstract class ButtonCommunicator {
 
         postButtonLostEvent(buttonId);
 
-        clearNotification();
+        notificationHelper.clearNotification(getButton().get());
 
         setLocalButtonState(ButtonState.OFFLINE);
 
@@ -235,7 +240,7 @@ public abstract class ButtonCommunicator {
 
     protected void setLocalButtonState(final ButtonState remoteState) {
 
-        Log.d(TAG, "setLocalButtonState(): " + remoteState);
+        Log.d("setLocalButtonState(): " + remoteState);
 
         setAutoOnIfApplicable(remoteState);
         setButtonPersistedState(remoteState);
@@ -302,7 +307,7 @@ public abstract class ButtonCommunicator {
             Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
             if (beacons.isEmpty()) {
                 shutdown();
-                clearNotification();
+                notificationHelper.clearAllNotifications();
             }
         }
 
@@ -331,7 +336,7 @@ public abstract class ButtonCommunicator {
 
         @Subscribe
         public void onButtonStateChangeRequest(final ButtonStateChangeRequest event) {
-            Log.d(TAG, "onButtonStateChangeRequest()");
+            Log.d("onButtonStateChangeRequest()");
             if (event.buttonId.equals(ButtonCommunicator.this.buttonId)) {
                 setRemoteState(event.requestedButtonState);
             }
@@ -342,7 +347,7 @@ public abstract class ButtonCommunicator {
             if (event.inBackground) {
                 sendButtonStateNotificationIfChanged(true);
             } else {
-                clearNotification();
+                notificationHelper.clearAllNotifications();
             }
         }
     }
@@ -372,7 +377,7 @@ public abstract class ButtonCommunicator {
     private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            Log.d(TAG, "onReceive()");
+            Log.d("onReceive()");
             sendButtonStateNotificationIfChanged();
         }
     };
@@ -388,11 +393,7 @@ public abstract class ButtonCommunicator {
         if (RBApplication.getInstance().isBackgrounded() &&
                 (force || lastNotifiedState == null || button.getState() != lastNotifiedState)) {
             lastNotifiedState = button.getState();
-            notificationHelper.sendNotification(button.getId(), button.getName(), button.getState());
+            notificationHelper.sendNotification(button);
         }
-    }
-
-    protected void clearNotification() {
-        notificationHelper.clearNotification(getButton().get().getId());
     }
 }
