@@ -2,9 +2,11 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
 import android.bluetooth.BluetoothAdapter;
 
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
 public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider {
 
-    private static final String TAG = BluetoothProviderImpl.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(BluetoothProviderImpl.class);
 
     private BluetoothAdapter bluetoothAdapter;
 

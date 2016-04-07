@@ -25,6 +25,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.Set;
 
@@ -35,7 +36,7 @@ import butterknife.Views;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
 
-    private static final String TAG = ButtonDetailsDialogFragment.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ButtonDetailsDialogFragment.class);
 
     // ButterKnife Injected Views
     protected @InjectView(R.id.nameEditText) EditText nameEditText;
@@ -105,7 +106,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
                             @Override
                             public void onFailure() {
-                                Log.d(TAG, "No attachment available for nearby beacon.");
+                                Log.d("No attachment available for nearby beacon.");
                                 if (isAdded()) {
                                     nameEditText.setHint(R.string.enter_button_name);
                                     Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
@@ -114,7 +115,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                             @Override
                             public void onSuccess(Void responseValue) {
-                                Log.d(TAG, "BeaconAttachment updated with Button description!");
+                                Log.d("BeaconAttachment updated with Button description!");
                                 if (isAdded()) {
                                     Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
                                 }

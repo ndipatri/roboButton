@@ -20,6 +20,7 @@ import com.google.android.gms.common.GooglePlayServicesUtil;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.io.IOException;
 
@@ -29,7 +30,8 @@ import butterknife.InjectView;
 import butterknife.Views;
 
 public class AuthenticationActivity extends Activity {
-    private static final String TAG = AuthenticationActivity.class.getSimpleName();
+
+    private static RoboLogger Log = new RoboLogger(AuthenticationActivity.class);
 
     private static final int REQUEST_PICK_ACCOUNT = 42;
     private static final int REQUEST_ERROR_RECOVER = 43;
@@ -118,7 +120,7 @@ public class AuthenticationActivity extends Activity {
 
     private String fetchToken(String email) throws IOException {
         try {
-            Log.d(TAG, "Retrieving Google OAuth token for Account '" + email + "'...");
+            Log.d("Retrieving Google OAuth token for Account '" + email + "'...");
 
             return GoogleAuthUtil.getToken(this, email, SCOPE_PROXIMITY);
 
@@ -154,7 +156,7 @@ public class AuthenticationActivity extends Activity {
         } catch (UserRecoverableAuthException e) {
             handleException(e);
         } catch (GoogleAuthException e) {
-            Log.w(TAG, "Fatal Exception", e);
+            Log.e("Fatal Exception", e);
         }
 
         return null;

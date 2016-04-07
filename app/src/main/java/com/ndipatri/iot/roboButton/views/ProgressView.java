@@ -16,10 +16,11 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 public class ProgressView extends View {
 
-    private static final String TAG = ProgressView.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ProgressView.class);
 
     ButtonState buttonState;
 
@@ -63,7 +64,7 @@ public class ProgressView extends View {
 
     //initialize the paints,colors,views, etc...
     private void setup() {
-        Log.d(TAG, "init()");
+        Log.d("init()");
 
         redPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         redPaint.setStrokeWidth(strokeWidth);

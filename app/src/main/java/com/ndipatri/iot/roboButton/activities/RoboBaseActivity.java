@@ -12,13 +12,14 @@ import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
 public class RoboBaseActivity extends Activity {
 
-    private static final String TAG = RoboBaseActivity.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(RoboBaseActivity.class);
 
     @Inject
     BusProvider bus;
@@ -57,7 +58,7 @@ public class RoboBaseActivity extends Activity {
 
         @Subscribe
         public void onBluetoothDisabledEvent(BluetoothDisabledEvent bluetoothDisabledEvent) {
-            Log.d(TAG, "Bluetooth disabled!");
+            Log.d("Bluetooth disabled!");
 
             if (null != enableBluetoothDialogFragment) {
                 promptUserForBluetoothActivationIfNecessary();

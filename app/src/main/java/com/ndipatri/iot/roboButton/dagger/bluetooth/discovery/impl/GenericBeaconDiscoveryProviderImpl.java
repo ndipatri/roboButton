@@ -12,10 +12,8 @@ import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.os.Handler;
 import android.os.ParcelUuid;
-import android.util.Log;
 
 import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
@@ -23,6 +21,7 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.ByteUtils;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -48,7 +47,7 @@ import java.util.Map;
  */
 public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
-    private static final String TAG = GenericBeaconDiscoveryProviderImpl.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(GenericBeaconDiscoveryProviderImpl.class);
 
     // The Eddystone Service UUID, 0xFEAA.
     private static final ParcelUuid EDDYSTONE_SERVICE_UUID =
@@ -101,7 +100,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     @Override
     protected void onStartBeaconDiscovery() {
 
-        Log.d(TAG, "Starting EddystoneBeacon discovery process...");
+        Log.d("Starting EddystoneBeacon discovery process...");
 
         getBluetoothScanner();
 
@@ -132,7 +131,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     @Override
     protected void onStopBeaconDiscovery() {
 
-        Log.d(TAG, "Stopping EddystoneBeacon discovery ...");
+        Log.d("Stopping EddystoneBeacon discovery ...");
 
         if (checkForBluetoothScanner()) {
             scanner.stopScan(scanRunnable);
@@ -166,12 +165,12 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                     MutableInteger lostMetric = regionToLostMetricMap.get(lostEddystoneBeacon);
 
                     if (lostMetric.value >= beaconLostScanIntervals) {
-                        Log.d(TAG, "Rejecting stale beacon '" + lostEddystoneBeacon + ".");
+                        Log.d("Rejecting stale beacon '" + lostEddystoneBeacon + ".");
                         processBeaconLost(lostEddystoneBeacon);
                         lostRegionIterator.remove();
                     } else {
                         lostMetric.value += 1;
-                        Log.d(TAG, "Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
+                        Log.d("Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
                     }
                 }
 
@@ -242,19 +241,19 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
             public void onScanFailed(int errorCode) {
                 switch (errorCode) {
                     case SCAN_FAILED_ALREADY_STARTED:
-                        Log.d(TAG, "SCAN_FAILED_ALREADY_STARTED");
+                        Log.d("SCAN_FAILED_ALREADY_STARTED");
                         break;
                     case SCAN_FAILED_APPLICATION_REGISTRATION_FAILED:
-                        Log.d(TAG, "SCAN_FAILED_APPLICATION_REGISTRATION_FAILED");
+                        Log.d("SCAN_FAILED_APPLICATION_REGISTRATION_FAILED");
                         break;
                     case SCAN_FAILED_FEATURE_UNSUPPORTED:
-                        Log.d(TAG, "SCAN_FAILED_FEATURE_UNSUPPORTED");
+                        Log.d("SCAN_FAILED_FEATURE_UNSUPPORTED");
                         break;
                     case SCAN_FAILED_INTERNAL_ERROR:
-                        Log.d(TAG, "SCAN_FAILED_INTERNAL_ERROR");
+                        Log.d("SCAN_FAILED_INTERNAL_ERROR");
                         break;
                     default:
-                        Log.d(TAG, "Scan failed, unknown error code");
+                        Log.d("Scan failed, unknown error code");
                         break;
                 }
             }
@@ -264,16 +263,16 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 int txPower = discoveredEddystoneBeacon.getTxPower();
                 int signalLossDB = Math.abs(txPower - receivedSignalStrength);
 
-                Log.d(TAG, "EddystoneBeacon with Power Loss '" + signalLossDB + "', (" + discoveredEddystoneBeacon + ")'!");
+                Log.d("EddystoneBeacon with Power Loss '" + signalLossDB + "', (" + discoveredEddystoneBeacon + ")'!");
 
                 if (signalLossDB < maxPowerLoss) {
-                    Log.d(TAG, "EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
+                    Log.d("EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
                     processBeaconFound(discoveredEddystoneBeacon);
 
                     successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                     regionToLostMetricMap.put(discoveredEddystoneBeacon, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
                 } else {
-                    Log.d(TAG, "EddystoneBeacon with INFERIOR RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
+                    Log.d("EddystoneBeacon with INFERIOR RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
 
                     MutableInteger inferiorRSSIInteger = successiveInferiorRSSICountMap.get(device);
                     if (inferiorRSSIInteger == null) {
@@ -301,7 +300,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                 // The version should be zero.
                 byte version = buf.get();
-                Log.d(TAG, "Telemetry packet version ')" + String.format("0x%02X", version) + "'.");
+                Log.d("Telemetry packet version ')" + String.format("0x%02X", version) + "'.");
 
                 // Battery voltage should be sane. Zero is fine if the device is externally powered, but
                 // it shouldn't be negative or unreasonably high.

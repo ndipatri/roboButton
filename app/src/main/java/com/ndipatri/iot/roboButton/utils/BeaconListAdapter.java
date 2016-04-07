@@ -24,7 +24,7 @@ import java.util.Set;
  */
 public class BeaconListAdapter extends BaseAdapter {
 
-    private static final String TAG = BeaconListAdapter.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(BeaconListAdapter.class);
 
     protected final Context context;
     protected final BusProvider busProvider;
@@ -56,21 +56,21 @@ public class BeaconListAdapter extends BaseAdapter {
 
     @Subscribe
     public void onRegionFound(BeaconFoundEvent beaconFoundEvent) {
-        Log.d(TAG, "onRegionFound(): " + beaconFoundEvent);
+        Log.d("onRegionFound(): " + beaconFoundEvent);
         updateBeaconList();
         notifyDataSetChanged();
     }
 
     @Subscribe
     public void onRegionLost(BeaconLostEvent beaconLostEvent) {
-        Log.d(TAG, "onRegionLost(): " + beaconLostEvent);
+        Log.d("onRegionLost(): " + beaconLostEvent);
         updateBeaconList();
         notifyDataSetChanged();
     }
 
     private void updateBeaconList() {
         Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-        Log.d(TAG, "updateBeaconList(): " + nearbyBeacons);
+        Log.d("updateBeaconList(): " + nearbyBeacons);
         eddystoneBeaconList = ImmutableList.copyOf(nearbyBeacons);
     }
 

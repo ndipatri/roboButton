@@ -13,6 +13,7 @@ import com.ndipatri.iot.roboButton.database.OrmLiteDatabaseHelper;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -22,7 +23,7 @@ import javax.inject.Inject;
 
 public class ButtonDao {
 
-    private static final String TAG = ButtonDao.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ButtonDao.class);
 
     @Inject BusProvider bus;
 
@@ -46,9 +47,9 @@ public class ButtonDao {
         try {
             updateBuilder.updateColumnValue(Button.STATE_COLUMN_NAME, ButtonState.OFFLINE);
             int clearedButtons = updateBuilder.update();
-            Log.d(TAG, "Cleared state of '" + clearedButtons + "' buttons.");
+            Log.d("Cleared state of '" + clearedButtons + "' buttons.");
         } catch (SQLException s) {
-            Log.e(TAG, "Exception while clearing state of all buttons.");
+            Log.e("Exception while clearing state of all buttons.");
         }
     }
 
@@ -91,7 +92,7 @@ public class ButtonDao {
             PreparedQuery<Button> preparedQuery = queryBuilder.prepare();
             buttons = buttonDao.query(preparedQuery);
         } catch (SQLException s) {
-            Log.e(TAG, "Exception while retrieving button.", s);
+            Log.e("Exception while retrieving button.", s);
             buttons = null;
         }
 

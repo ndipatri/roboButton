@@ -5,13 +5,14 @@ import android.util.Log;
 
 import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.stubs.GenericButtonCommunicatorStub;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 // NJD TODO - What isn't explored here is the potential for a Button to go lost before a Beacon does... we need to do that.
 
 
 public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider implements GenericResourceDiscoveryHelper.ResourceDiscoveryListener<String>  {
 
-    private static final String TAG = GenericButtonDiscoveryProviderStub.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(GenericButtonDiscoveryProviderStub.class);
 
     // For now, the button never goes lost
     private static final boolean SHOULD_CYCLE = false;
@@ -38,13 +39,13 @@ public class GenericButtonDiscoveryProviderStub extends ButtonDiscoveryProvider 
 
     @Override
     public synchronized void _startButtonDiscovery() {
-        Log.d(TAG, "Beginning '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
+        Log.d("Beginning '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
         discoveryHelper.startResourceDiscovery();
     }
 
     @Override
     public synchronized void _stopButtonDiscovery() {
-        Log.d(TAG, "Stopping '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
+        Log.d("Stopping '" + BUTTON_NAME_PREFIX + "' Button Monitoring Process...");
         discoveryHelper.stopResourceDiscovery();
     }
 

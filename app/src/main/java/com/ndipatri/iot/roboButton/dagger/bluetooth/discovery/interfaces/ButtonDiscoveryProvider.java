@@ -9,6 +9,7 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
 import java.util.Set;
@@ -28,7 +29,7 @@ import javax.inject.Inject;
  */
 public abstract class ButtonDiscoveryProvider {
 
-    private static final String TAG = ButtonDiscoveryProvider.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ButtonDiscoveryProvider.class);
 
     protected boolean discovering = false;
 
@@ -61,7 +62,7 @@ public abstract class ButtonDiscoveryProvider {
             // Make sure at last one beacon is present ...
             Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
             if (!nearbyBeacons.isEmpty()) {
-                Log.d(TAG, "At least one beacon nearby.. Starting button discovery.");
+                Log.d("At least one beacon nearby.. Starting button discovery.");
                 startButtonDiscovery();
             }
         }
@@ -69,12 +70,12 @@ public abstract class ButtonDiscoveryProvider {
         @Subscribe
         public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
 
-            Log.d(TAG, "ButtonLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
+            Log.d("ButtonLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
 
             // See if all beacons have been lost...
             Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
             if (beacons.isEmpty()) {
-                Log.d(TAG, "No nearby beacons.. Stopping button discovery.");
+                Log.d("No nearby beacons.. Stopping button discovery.");
                 stopButtonDiscovery();
             }
         }

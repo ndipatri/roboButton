@@ -8,6 +8,7 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.punchthrough.bean.sdk.Bean;
 import com.punchthrough.bean.sdk.BeanDiscoveryListener;
 import com.punchthrough.bean.sdk.BeanListener;
@@ -19,7 +20,7 @@ import com.punchthrough.bean.sdk.message.SketchMetadata;
 
 public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvider {
 
-    private static final String TAG = LightBlueButtonDiscoveryProviderImpl.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(LightBlueButtonDiscoveryProviderImpl.class);
 
     private static final String BUTTON_SKETCH_NAME = "robo";
 
@@ -37,7 +38,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     public synchronized void _startButtonDiscovery() {
 
-        Log.d(TAG, "Beginning LightBlue Button Discovery Process...");
+        Log.d("Beginning LightBlue Button Discovery Process...");
 
         getBeanManager().startDiscovery(getButtonDiscoveryListener());
 
@@ -53,13 +54,13 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
         return new BeanDiscoveryListener() {
             @Override
             public void onBeanDiscovered(Bean discoveredBean, int receivedRSSI) {
-                Log.d(TAG, "onBeanDiscovered():");
+                Log.d("onBeanDiscovered():");
                 discoveredBean.connect(context, getBeanConnectionListener(discoveredBean));
             }
 
             @Override
             public void onDiscoveryComplete() {
-                Log.d(TAG, "onBeanDiscoveryComplete():");
+                Log.d("onBeanDiscoveryComplete():");
 
                 stopButtonDiscovery();
             }
@@ -71,7 +72,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
             @Override
             public void onConnected() {
-                Log.d(TAG, "onConnected");
+                Log.d("onConnected");
                 discoveredBean.readSketchMetadata(new Callback<SketchMetadata>() {
                     @Override
                     public void onResult(SketchMetadata sketchMetaData) {
@@ -88,34 +89,34 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
             @Override
             public void onConnectionFailed() {
-                Log.d(TAG, "onConnectionFailed");
+                Log.d("onConnectionFailed");
             }
 
             @Override
             public void onDisconnected() {
-                Log.d(TAG, "onDisconnected");
+                Log.d("onDisconnected");
             }
 
             @Override
             public void onSerialMessageReceived(byte[] bytes) {
-                Log.d(TAG, "onSerialMessageReceived");
+                Log.d("onSerialMessageReceived");
             }
 
             @Override
             public void onError(BeanError beanError) {
-                Log.d(TAG, "onError()");
+                Log.d("onError()");
             }
 
             @Override
             public void onScratchValueChanged(ScratchBank scratchBank, byte[] bytes) {
-                Log.d(TAG, "onScratchValueChanged");
+                Log.d("onScratchValueChanged");
             }
         };
     }
 
     @Override
     public synchronized void _stopButtonDiscovery() {
-        Log.d(TAG, "Stopping Button Discovery...");
+        Log.d("Stopping Button Discovery...");
 
         getBeanManager().cancelDiscovery();
     }

@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.util.Log;
 
 import com.ndipatri.iot.roboButton.utils.ByteUtils;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,7 @@ import java.util.List;
  */
 public class GenericResourceDiscoveryHelper<T> {
 
-    private static final String TAG = GenericResourceDiscoveryHelper.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(GenericResourceDiscoveryHelper.class);
 
     // If true, will repeat the 'lost-found-lost' cycle... otherwise, will only do once.
     private final boolean shouldCycle;
@@ -67,7 +68,7 @@ public class GenericResourceDiscoveryHelper<T> {
     public void startResourceDiscovery() {
         scanning = true;
 
-        Log.d(TAG, "Beginning Resource Discovery Process...");
+        Log.d("Beginning Resource Discovery Process...");
 
         mainThreadHandler.postDelayed(resourceFoundRunnable, startupDuration);
     }

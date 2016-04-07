@@ -12,10 +12,11 @@ import android.view.Gravity;
 import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 public class EnableBluetoothDialogFragment extends DialogFragment {
 
-    private static final String TAG = EnableBluetoothDialogFragment.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(EnableBluetoothDialogFragment.class);
 
     public static final int REQUEST_ENABLE_BT = -101;
 

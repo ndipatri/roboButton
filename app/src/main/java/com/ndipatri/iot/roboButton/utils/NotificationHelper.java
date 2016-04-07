@@ -17,7 +17,7 @@ import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 
 public class NotificationHelper {
 
-    public static final String TAG = NotificationHelper.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(NotificationHelper.class);
 
     private Context context;
 
@@ -26,20 +26,20 @@ public class NotificationHelper {
     }
 
     public void clearAllNotifications() {
-        Log.d(TAG, "Clearing notification for all buttons.");
+        Log.d("Clearing notification for all buttons.");
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancelAll();
     }
 
     public void clearNotification(Button button) {
-        Log.d(TAG, "Clearing notification for button '" + button.getName() + "'.");
+        Log.d("Clearing notification for button '" + button.getName() + "'.");
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancel(button.getId().hashCode());
     }
 
     public void sendNotification(Button button) {
 
-        Log.d(TAG, "Sending notification for state '" + button.getState() + "'.");
+        Log.d("Sending notification for state '" + button.getState() + "'.");
 
         StringBuilder sbuf = new StringBuilder("Tap here to toggle '");
         sbuf.append(button.getName()).append("'.");

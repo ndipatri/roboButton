@@ -25,6 +25,7 @@ import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObser
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObservedResponse;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.joda.time.DateTime;
 
@@ -41,7 +42,7 @@ import retrofit2.Response;
  */
 public class ProximityBeaconHelper {
 
-    private static final String TAG = ProximityBeaconHelper.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ProximityBeaconHelper.class);
 
     private static Optional<String> namespace = Optional.absent();
 
@@ -111,20 +112,20 @@ public class ProximityBeaconHelper {
         initializeProximityAPIForBeacon(apiBeacon, new Callback<Void>() {
             @Override
             public void onFailure(Throwable t) {
-                Log.e(TAG, "ProximityAPI: Exception while updating beacon description.", t);
+                Log.e("ProximityAPI: Exception while updating beacon description.", t);
                 callback.onFailure();
             }
 
             @Override
             public void onResponse(Response<Void> response) {
-                Log.d(TAG, "ProximityAPI: Attaching Description '" + description + "' to Beacon...");
+                Log.d("ProximityAPI: Attaching Description '" + description + "' to Beacon...");
 
                 // Ok before we can update our beacon, we have to retrieve the attachment object (which may or may not be cached)
                 retrieveAttachment(eddystoneBeacon,
                         new ProximityBeaconCallback<Optional<BeaconAttachment>>() {
                             @Override
                             public void onFailure() {
-                                Log.e(TAG, "ProximityAPI: Failed to retrieve attachment.");
+                                Log.e("ProximityAPI: Failed to retrieve attachment.");
                                 callback.onFailure();
                             }
 
@@ -194,7 +195,7 @@ public class ProximityBeaconHelper {
 
             @Override
             public void onResponse(Response<Void> response) {
-                Log.d(TAG, "ProximityAPI: Attaching Description '" + description + "' to Button '" + button.getId() + "' ...");
+                Log.d("ProximityAPI: Attaching Description '" + description + "' to Button '" + button.getId() + "' ...");
 
                 // Ok before we can update our beacon, we have to retrieve the attachment object (which may or may not be cached)
                 retrieveAttachment(eddystoneBeacon,
@@ -283,7 +284,7 @@ public class ProximityBeaconHelper {
 
                         @Override
                         public void onFailure(Throwable t) {
-                            Log.e(TAG, "Exception while fetching attachments", t);
+                            Log.e("Exception while fetching attachments", t);
                             callback.onFailure();
                         }
 
@@ -303,11 +304,11 @@ public class ProximityBeaconHelper {
                                     try {
                                         attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
                                     } catch (IOException e) {
-                                        Log.e(TAG, "Exception while fetching attachments", e);
+                                        Log.e("Exception while fetching attachments", e);
                                         callback.onFailure();
                                         return;
                                     } catch (ClassNotFoundException e) {
-                                        Log.e(TAG, "Exception while fetching attachments", e);
+                                        Log.e("Exception while fetching attachments", e);
 
                                         // This means the attachment is dead to us, so delete it...
                                         proximityBeaconProvider.batchDeleteAttachments(
@@ -321,10 +322,10 @@ public class ProximityBeaconHelper {
                                                     @Override
                                                     public void onResponse(Response<BatchDeleteResponse> response) {
                                                         if (response.isSuccess()) {
-                                                            Log.e(TAG, "ProximityAPI: Cleared out bad attachment.");
+                                                            Log.e("ProximityAPI: Cleared out bad attachment.");
                                                             callback.onSuccess(Optional.<BeaconAttachment>absent());
                                                         } else {
-                                                            Log.e(TAG, "ProximityAPI: Failed to delete bad attachments.");
+                                                            Log.e("ProximityAPI: Failed to delete bad attachments.");
                                                             callback.onFailure();
                                                         }
                                                     }
@@ -336,11 +337,11 @@ public class ProximityBeaconHelper {
 
                                     callback.onSuccess(Optional.of(attachment));
                                 } else {
-                                    Log.e(TAG, "ProximityAPI: Empty attachment.");
+                                    Log.e("ProximityAPI: Empty attachment.");
                                     callback.onSuccess(Optional.<BeaconAttachment>absent());
                                 }
                             } else {
-                                Log.e(TAG, "ProximityAPI: Failed to retrieve description.");
+                                Log.e("ProximityAPI: Failed to retrieve description.");
                                 callback.onFailure();
                             }
                         }
@@ -377,7 +378,7 @@ public class ProximityBeaconHelper {
 
                 @Override
                 public void onFailure(Throwable t) {
-                    Log.d(TAG, "Since we couldn't retrieve project namespace, we cannot support attachments.");
+                    Log.d("Since we couldn't retrieve project namespace, we cannot support attachments.");
                     callback.onFailure(null);
                 }
             }, googleAccountToken);
@@ -422,7 +423,7 @@ public class ProximityBeaconHelper {
                         callback.onFailure(null);
                     }
                 } else {
-                    Log.d(TAG, "Response: " + response.message());
+                    Log.d("Response: " + response.message());
                     // The API used to report this 'Not Found' status inside a Beacon
                     // object, but not it seems it's reported in an error message
                     // The Proximity API is obviously still in flux.
@@ -491,12 +492,12 @@ public class ProximityBeaconHelper {
             byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
             attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
         } catch (IOException e) {
-            Log.e(TAG, "Unable to serialize BeaconAttachment.", e);
+            Log.e("Unable to serialize BeaconAttachment.", e);
             callback.onFailure();
             return;
         }
 
-        Log.d(TAG, "Creating beacon attachment '" + beaconAttachment + "'.");
+        Log.d("Creating beacon attachment '" + beaconAttachment + "'.");
 
         // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
@@ -526,11 +527,11 @@ public class ProximityBeaconHelper {
 
                                                 int createdAttachmentBytes = createdAttachment.data.length();
 
-                                                Log.d(TAG, "ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                                                Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
                                                 callback.onSuccess(null);
 
                                             } else {
-                                                Log.e(TAG, "ProximityAPI: Failed to attach description.");
+                                                Log.e("ProximityAPI: Failed to attach description.");
                                                 callback.onFailure();
                                             }
                                         }
@@ -538,7 +539,7 @@ public class ProximityBeaconHelper {
 
 
                         } else {
-                            Log.e(TAG, "ProximityAPI: Failed to delete existing attachments.");
+                            Log.e("ProximityAPI: Failed to delete existing attachments.");
                             callback.onFailure();
                         }
                     }
@@ -593,7 +594,7 @@ public class ProximityBeaconHelper {
     }
 
     public void setGoogleAccountToken(final String googleAccountToken) {
-        Log.d(TAG, "Registered new token '" + googleAccountToken + "'.");
+        Log.d("Registered new token '" + googleAccountToken + "'.");
         this.googleAccountToken = googleAccountToken;
     }
 }

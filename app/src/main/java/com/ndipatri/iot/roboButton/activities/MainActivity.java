@@ -22,7 +22,9 @@ import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
 import java.util.Collections;
@@ -61,7 +63,7 @@ public class MainActivity extends RoboBaseActivity {
 
     // eddystoneBeacon localVariables
 
-    private static final String TAG = MainActivity.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(BeaconListAdapter.class);
 
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
@@ -84,7 +86,7 @@ public class MainActivity extends RoboBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        Log.d(TAG, "onCreate()");
+        Log.d("onCreate()");
 
         setContentView(R.layout.activity_main);
 
@@ -164,7 +166,7 @@ public class MainActivity extends RoboBaseActivity {
     public void onPause() {
         super.onPause();
 
-        Log.d(TAG, "onPause()");
+        Log.d("onPause()");
 
         bus.unregister(this);
         forgetAllArduinoButtons();
@@ -172,7 +174,7 @@ public class MainActivity extends RoboBaseActivity {
 
     protected void renderAnyConnectedButtons(List<Button> connectedButtons) {
         for (Button communicatingButton : connectedButtons) {
-            Log.d(TAG, "Rendering fragment for button '" + communicatingButton + "'.");
+            Log.d("Rendering fragment for button '" + communicatingButton + "'.");
             renderButtonFragmentIfNotAlready(communicatingButton.getId());
         }
     }
@@ -259,7 +261,7 @@ public class MainActivity extends RoboBaseActivity {
 
     @Subscribe
     public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) {
-        Log.d(TAG, "onButtonLostEvent()");
+        Log.d("onButtonLostEvent()");
 
         String lostButtonId = ButtonLostEvent.getButtonId();
 
@@ -281,7 +283,7 @@ public class MainActivity extends RoboBaseActivity {
         Optional<Button> updatedButton = buttonDao.getButton(buttonUpdatedEvent.getButtonId());
         if (updatedButton.isPresent()) {
 
-            Log.d(TAG, "onButtonUpdatedEvent('" + updatedButton.get() + ").')");
+            Log.d("onButtonUpdatedEvent('" + updatedButton.get() + ").')");
 
             // After a button fragment is rendered, it will handle button state changes on its own.
             renderButtonFragmentIfNotAlready(buttonUpdatedEvent.buttonId);

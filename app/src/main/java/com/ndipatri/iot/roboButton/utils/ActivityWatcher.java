@@ -10,7 +10,7 @@ import java.lang.ref.WeakReference;
 
 public class ActivityWatcher implements Application.ActivityLifecycleCallbacks {
 
-    private static final String TAG = ActivityWatcher.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ActivityWatcher.class);
 
     private int activeActivities = 0;
     private ActivityWatcherCallbacks callbacks;
@@ -27,7 +27,7 @@ public class ActivityWatcher implements Application.ActivityLifecycleCallbacks {
         activeActivities += 1;
 
         if (activeActivities > 0 && callbacks != null) {
-            Log.d(TAG, "onActivityResumed()");
+            Log.d("onActivityResumed()");
             currentActivity = new WeakReference<Activity>(activity);
             callbacks.onAnyActivityResumed(activity.getClass());
         }
@@ -47,7 +47,7 @@ public class ActivityWatcher implements Application.ActivityLifecycleCallbacks {
 
         if(activeActivities < 1) {
             currentActivity = null;
-            Log.d(TAG, "onActivityPaused()");
+            Log.d("onActivityPaused()");
 
             // there's a brief time during transition from one activity to another
             // when the count is zero, so we wait 1 second to see if another activity is resumed
@@ -58,7 +58,7 @@ public class ActivityWatcher implements Application.ActivityLifecycleCallbacks {
 
                 public void onFinish() {
                     if(activeActivities < 1 && callbacks != null) {
-                        Log.d(TAG, "declaringLastActivityPaused!");
+                        Log.d("declaringLastActivityPaused!");
                         callbacks.onLastActivityPaused();
                     }
                 }

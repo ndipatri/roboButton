@@ -16,6 +16,7 @@ import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import javax.inject.Inject;
 
@@ -40,7 +41,8 @@ import javax.inject.Inject;
  */
 public class RBApplication extends Application {
 
-    private static final String TAG = RBApplication.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(RBApplication.class);
+
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
     // eddystoneBeacon localVars
@@ -139,7 +141,7 @@ public class RBApplication extends Application {
     }
 
     protected void onForeground() {
-        Log.d(TAG, "Application foregrounded...");
+        Log.d("Application foregrounded...");
 
         foregroundBluetoothMonitoringService();
         notificationHelper.clearAllNotifications();
@@ -155,7 +157,7 @@ public class RBApplication extends Application {
     }
 
     protected void onBackground() {
-        Log.d(TAG, "Application backgrounded...");
+        Log.d("Application backgrounded...");
 
         backgroundBluetoothMonitoringService();
         postApplicationBackgroundedEvent();

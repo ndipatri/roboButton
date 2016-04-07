@@ -59,7 +59,7 @@ import javax.inject.Inject;
  */
 public abstract class ButtonCommunicator {
 
-    protected RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
+    private static RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
 
     protected abstract void setRemoteState(ButtonState buttonState);
     protected abstract void startCommunicating();

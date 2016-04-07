@@ -19,7 +19,7 @@ import java.io.UnsupportedEncodingException;
  */
 public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
-    protected RoboLogger Log = new RoboLogger(LightBlueButtonCommunicatorImpl.class);
+    private static RoboLogger Log = new RoboLogger(LightBlueButtonCommunicatorImpl.class);
 
     private Bean discoveredBean;
 

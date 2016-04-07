@@ -14,8 +14,6 @@
 
 package com.ndipatri.iot.roboButton.providers.eddystone.google;
 
-import android.util.Log;
-
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
@@ -23,6 +21,7 @@ import com.ndipatri.iot.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObservedResponse;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.security.cert.CertificateException;
 
@@ -43,7 +42,9 @@ import retrofit2.http.Path;
 import retrofit2.http.Url;
 
 public class ProximityBeaconProvider {
-    private static final String TAG = ProximityBeaconProvider.class.getSimpleName();
+
+    private static RoboLogger Log = new RoboLogger(ProximityBeaconProvider.class);
+
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
 
     // not this is the 'browser key' from the Google Dev Console, NOT
@@ -69,7 +70,7 @@ public class ProximityBeaconProvider {
 
             retrofit = builder.build();
         } catch (Exception e) {
-            Log.e(TAG, "Exception while constructing Retrofit.", e);
+            Log.e("Exception while constructing Retrofit.", e);
         }
 
         service = retrofit.create(GoogleProximityApiService.class) ;

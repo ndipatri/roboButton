@@ -21,6 +21,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import javax.inject.Inject;
 
@@ -29,7 +30,7 @@ import butterknife.Views;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
-    private static final String TAG = BeaconDetailsDialogFragment.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(BeaconDetailsDialogFragment.class);
 
     // ButterKnife Injected Views
     protected @InjectView(R.id.descriptionEditText) EditText descriptionEditText;
@@ -140,7 +141,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             @Override
             public void onFailure() {
                 String msg = "Failed to name beacon.";
-                Log.e(TAG, msg);
+                Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
                 }

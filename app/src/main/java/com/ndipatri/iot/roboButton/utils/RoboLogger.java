@@ -10,7 +10,7 @@ public class RoboLogger {
     private String prefix;
 
     public RoboLogger (Class clazz) {
-        this.logger = org.slf4j.LoggerFactory.getLogger(clazz);
+        this.logger = org.slf4j.LoggerFactory.getLogger("RoboButton");
         this.prefix = clazz.getSimpleName();
     }
 

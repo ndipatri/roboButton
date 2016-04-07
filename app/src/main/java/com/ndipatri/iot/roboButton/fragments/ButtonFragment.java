@@ -20,6 +20,7 @@ import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.views.ProgressView;
 import com.squareup.otto.Subscribe;
 
@@ -49,7 +50,7 @@ import butterknife.InjectView;
  */
 public class ButtonFragment extends Fragment {
 
-    private static final String TAG = ButtonFragment.class.getCanonicalName();
+    private static RoboLogger Log = new RoboLogger(ButtonFragment.class);
 
     @Inject
     BusProvider bus;
@@ -94,7 +95,7 @@ public class ButtonFragment extends Fragment {
                     if (button.isPresent()) {
                         ButtonState buttonState = button.get().getState();
                         if (buttonState.enabled) {
-                            Log.d(TAG, "Button Pressed!");
+                            Log.d("Button Pressed!");
                             toggleButtonState();
                         }
                     }
