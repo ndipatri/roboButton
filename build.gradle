@@ -20,6 +20,7 @@ subprojects {
             maven {
                 url 'https://oss.sonatype.org/content/repositories/snapshots/'
             }
+            maven { url "https://jitpack.io" }
             flatDir {
                 dirs 'libs'
                 dirs 'aars'
@@ -27,14 +28,14 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:1.2.3'
-            classpath 'com.jakewharton.sdkmanager:gradle-plugin:0.12.0'
+            classpath 'com.android.tools.build:gradle:2.0.0'
             classpath 'com.github.dcendents:android-maven-plugin:1.0'
+            classpath 'com.github.JakeWharton:sdk-manager-plugin:1d29782dd6ffa18880c8cbada748fb3dea45e7be'
         }
     }
 }
 
-project.ext.set("currentGradleVersion", "2.3")
+project.ext.set("currentGradleVersion", "2.10")
 project.ext.set("currentBuildToolsVersion", "21.1.1")
 project.ext.set("currentCompileSdkVersion", 21)
 project.ext.set("currentMinSdkVersion", 21)
