@@ -51,7 +51,11 @@ public class ButtonDao {
         }
     }
 
-    public List<Button> getCommunicatingButtons() {
+    /**
+     * These are buttons that are not only 'connected', but that are actively
+     * sending data back (and responding to data change requests)
+     */
+    public List<Button> getActivelyCommunicatingButtons() {
         return getButtons(null, true);
     }
 
@@ -65,7 +69,7 @@ public class ButtonDao {
         return Optional.fromNullable(button);
     }
 
-    private List<Button> getButtons(final List<String> buttonIdList, final boolean connectedOnly) {
+    private List<Button> getButtons(final List<String> buttonIdList, final boolean activelyCommunicatingOnly) {
 
         List<Button> buttons;
 
@@ -77,15 +81,12 @@ public class ButtonDao {
                 where.in(Button.ID_COLUMN_NAME, buttonIdList);
             }
 
-            if (connectedOnly) {
+            if (activelyCommunicatingOnly) {
                 if (buttonIdList != null && !buttonIdList.isEmpty()) {
                     where.and();
                 }
 
-                // TODO NJD - all 'communicating' states. Should build this dynamically using
-                // 'isCommunicating' flag on enum
-                where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.CONNECTED_BUT_NO_DATA_YET),
-                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
+                where.or(where.ne(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON));

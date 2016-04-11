@@ -154,7 +154,13 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
             }
 
             if (encodedButtonState != null) {
-                discoveredBean.sendSerialMessage(encodedButtonState);
+                try {
+                    discoveredBean.sendSerialMessage(encodedButtonState);
+                } catch (Exception ex) {
+                    // This is a low level attempt, so we don't attempt
+                    // to modify local state at all due to this error..
+                    Log.e("Exception while communicating with button.", ex);
+                }
             }
         }
     }

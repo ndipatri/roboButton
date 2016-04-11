@@ -195,24 +195,19 @@ public abstract class ButtonCommunicator {
         updateButtonStateNotificationIfChanged();
     }
 
+    // When we get our first response back from a Button, we see if
+    // we need to change it's state to 'ON' for the 'AutoOn' feature.
     private void setAutoOnIfApplicable(final ButtonState remoteState) {
 
         Button button = getButton().get();
 
-        if (button.getState().isCommunicating &&
+        if (button.getState().equals(ButtonState.CONNECTED_BUT_NO_DATA_YET) &&
             isAutoModeEnabled() &&
             button.isAutoModeEnabled() &&
             ButtonState.OFF.equals(remoteState)) {
 
-            // Now that we've established we can communicate with newly discovered
-            // button, let's set its auto-state....
-            new Handler(context.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    requestRemoteStateChange(ButtonState.ON);
-                }
-            }, 5000);
-
+            Log.d("Initiating Auto-On feature...");
+            requestRemoteStateChange(ButtonState.ON);
         }
     }
 

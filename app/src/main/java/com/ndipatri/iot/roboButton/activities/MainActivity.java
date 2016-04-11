@@ -2,7 +2,6 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -118,9 +117,9 @@ public class MainActivity extends RoboBaseActivity {
             updateNearbyBeaconStatusText(beacons);
             nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
 
-            List<Button> connectedButtons = buttonDao.getCommunicatingButtons();
+            List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
 
-            if (connectedButtons.isEmpty()) {
+            if (onlineButtons.isEmpty()) {
                 nearbyButtonScrollView.setVisibility(View.GONE);
 
                 scanningTextView.setText(R.string.scanning_for_robobuttons);
@@ -132,7 +131,7 @@ public class MainActivity extends RoboBaseActivity {
                 scanningTextView.setVisibility(View.GONE);
                 indeterminateProgressBar.setVisibility(View.GONE);
 
-                renderAnyConnectedButtons(connectedButtons);
+                renderAnyConnectedButtons(onlineButtons);
             }
         }
     }
