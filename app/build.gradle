@@ -111,7 +111,8 @@ dependencies {
     androidTestCompile 'com.google.dagger:dagger:2.0'
     androidTestApt 'com.google.dagger:dagger-compiler:2.0'
     provided 'org.glassfish:javax.annotation:10.0-b28'
-    compile fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    compile name: 'sdk-1.0.3'
+    compile name: 'estimote-sdk-preview'
     // Espresso dependencies
     androidTestCompile 'com.android.support.test.espresso:espresso-core:2.0'
     androidTestCompile 'com.android.support.test:testing-support-lib:0.1'

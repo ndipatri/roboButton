@@ -28,7 +28,7 @@ public class Button {
     private boolean autoModeEnabled;
 
     public static final String STATE_COLUMN_NAME = "state";
-    @DatabaseField(columnName = STATE_COLUMN_NAME, defaultValue = "OFFLINE")
+    @DatabaseField(columnName = STATE_COLUMN_NAME, defaultValue = "CONNECTED_BUT_NO_DATA_YET")
     private ButtonState state;
 
     public String getId() {

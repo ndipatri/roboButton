@@ -1,7 +1,5 @@
 package com.ndipatri.iot.roboButton.dagger.daos;
 
-import android.util.Log;
-
 import com.google.common.base.Optional;
 import com.j256.ormlite.dao.RuntimeExceptionDao;
 import com.j256.ormlite.stmt.PreparedQuery;
@@ -67,7 +65,6 @@ public class ButtonDao {
         return Optional.fromNullable(button);
     }
 
-
     private List<Button> getButtons(final List<String> buttonIdList, final boolean connectedOnly) {
 
         List<Button> buttons;
@@ -85,7 +82,12 @@ public class ButtonDao {
                     where.and();
                 }
 
-                where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
+                // TODO NJD - all 'communicating' states. Should build this dynamically using
+                // 'isCommunicating' flag on enum
+                where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.CONNECTED_BUT_NO_DATA_YET),
+                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
+                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
+                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON));
             }
 

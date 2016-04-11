@@ -24,8 +24,8 @@ import javax.inject.Inject;
  * Implementations of this class will handle starting and stopping button discovery
  * (@see _startButtonDiscovery() and @see _stopButtonDiscovery())
  *
- * Implementations of this class are also responsible for spawning their own ButtonCommunicator; this class is only
- * concerned with button discovery.
+ * Implementations of this class are also responsible for spawning their own ButtonCommunicator; this
+ * abstract class is only concerned with button discovery.
  */
 public abstract class ButtonDiscoveryProvider {
 
@@ -46,6 +46,9 @@ public abstract class ButtonDiscoveryProvider {
 
     private BusProxy busProxy = new BusProxy();
 
+    protected abstract void _startButtonDiscovery();
+    protected abstract void _stopButtonDiscovery();
+
     public ButtonDiscoveryProvider(Context context) {
         this.context = context;
 
@@ -62,15 +65,12 @@ public abstract class ButtonDiscoveryProvider {
             // Make sure at last one beacon is present ...
             Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
             if (!nearbyBeacons.isEmpty()) {
-                Log.d("At least one beacon nearby.. Starting button discovery.");
                 startButtonDiscovery();
             }
         }
 
         @Subscribe
         public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
-
-            Log.d("ButtonLost: ('" + beaconLostEvent.getEddystoneBeacon().toString() + "'.)");
 
             // See if all beacons have been lost...
             Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
@@ -89,6 +89,8 @@ public abstract class ButtonDiscoveryProvider {
         }
         this.discovering = true;
 
+        Log.d("Starting button discovery...");
+
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             _startButtonDiscovery();
         } else {
@@ -103,8 +105,4 @@ public abstract class ButtonDiscoveryProvider {
             _stopButtonDiscovery();
         }
     }
-
-    protected abstract void _startButtonDiscovery();
-
-    protected abstract void _stopButtonDiscovery();
 }

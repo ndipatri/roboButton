@@ -2,7 +2,6 @@ package com.ndipatri.iot.roboButton.fragments;
 
 import android.app.Fragment;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -94,7 +93,7 @@ public class ButtonFragment extends Fragment {
                     Optional<Button> button = getButton();
                     if (button.isPresent()) {
                         ButtonState buttonState = button.get().getState();
-                        if (buttonState.enabled) {
+                        if (buttonState.uiClickable) {
                             Log.d("Button Pressed!");
                             toggleButtonState();
                         }

@@ -35,7 +35,6 @@ public abstract class BeaconDiscoveryProvider {
     protected final ProximityBeaconHelper proximityBeaconHelper;
 
     protected abstract void onStartBeaconDiscovery();
-
     protected abstract void onStopBeaconDiscovery();
 
     public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {

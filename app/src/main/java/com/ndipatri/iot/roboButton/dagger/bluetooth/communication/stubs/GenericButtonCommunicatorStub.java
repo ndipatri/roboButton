@@ -6,6 +6,7 @@ import android.os.Handler;
 
 import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.models.Button;
 
 import java.util.HashMap;
 
@@ -45,15 +46,22 @@ public class GenericButtonCommunicatorStub extends ButtonCommunicator {
         setLocalButtonState(getRemoteButtonState());
     }
 
+    @Override
+    protected void stopCommunicating() {
+
+    }
+
     // We will assume this is always successful with a slight delay..
-    protected void setRemoteState(final ButtonState requestedButtonState) {
+    protected void requestRemoteStateChange(final ButtonState requestedButtonState) {
 
         setRemoteButtonState(requestedButtonState);
 
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (state == STATE.RUNNING) {
+                Button button = getButton().get();
+
+                if (button.getState().isCommunicating) {
                     if (requestedButtonState.value) {
                         setLocalButtonState(ButtonState.ON);
                     } else {

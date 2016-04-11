@@ -1,35 +1,32 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
 import android.content.Context;
-import android.os.Handler;
-import android.util.Log;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.punchthrough.bean.sdk.Bean;
 import com.punchthrough.bean.sdk.BeanDiscoveryListener;
-import com.punchthrough.bean.sdk.BeanListener;
 import com.punchthrough.bean.sdk.BeanManager;
-import com.punchthrough.bean.sdk.message.BeanError;
-import com.punchthrough.bean.sdk.message.Callback;
-import com.punchthrough.bean.sdk.message.ScratchBank;
-import com.punchthrough.bean.sdk.message.SketchMetadata;
 
 public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvider {
 
     private static RoboLogger Log = new RoboLogger(LightBlueButtonDiscoveryProviderImpl.class);
 
-    private static final String BUTTON_SKETCH_NAME = "robo";
-
-    private static final int discoveryPeriodMillis = 20000;
-
     String discoverableButtonPatternString;
 
-    public LightBlueButtonDiscoveryProviderImpl(Context context) {
+    ButtonDao buttonDao;
+
+    public LightBlueButtonDiscoveryProviderImpl(Context context, ButtonDao buttondao) {
         super(context);
+
+        this.buttonDao = buttondao;
 
         RBApplication.getInstance().getGraph().inject(this);
 
@@ -40,78 +37,36 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
         Log.d("Beginning LightBlue Button Discovery Process...");
 
-        getBeanManager().startDiscovery(getButtonDiscoveryListener());
-
-        new Handler().postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                stopButtonDiscovery();
-            }
-        }, discoveryPeriodMillis);
-    }
-
-    protected BeanDiscoveryListener getButtonDiscoveryListener() {
-        return new BeanDiscoveryListener() {
+        // This will discover for 30 seconds and then call 'onDiscoveryComplete()'
+        getBeanManager().startDiscovery(new BeanDiscoveryListener() {
             @Override
             public void onBeanDiscovered(Bean discoveredBean, int receivedRSSI) {
                 Log.d("onBeanDiscovered():");
-                discoveredBean.connect(context, getBeanConnectionListener(discoveredBean));
+                Optional<Button> persistedButtonOptional = buttonDao.getButton(discoveredBean.getDevice().getAddress());
+                if (persistedButtonOptional.isPresent()) {
+
+                    Button persistedButton = persistedButtonOptional.get();
+
+                    if (!ButtonState.OFFLINE.equals(persistedButton.getState())) {
+                        Log.d("Already communicating (or try to, anyway) with this button '" + persistedButton + "'");
+                        return;
+                    }
+                }
+
+                new LightBlueButtonCommunicatorImpl(context, discoveredBean);
             }
 
             @Override
             public void onDiscoveryComplete() {
                 Log.d("onBeanDiscoveryComplete():");
 
+                // We don't bother restarting discovery here.. The
+                // 'ButtonDiscoveryProvider' base class will restart
+                // discovery automatically if we're still in range
+                // of beacons...
                 stopButtonDiscovery();
             }
-        };
-    }
-
-    protected BeanListener getBeanConnectionListener(final Bean discoveredBean) {
-        return new BeanListener() {
-
-            @Override
-            public void onConnected() {
-                Log.d("onConnected");
-                discoveredBean.readSketchMetadata(new Callback<SketchMetadata>() {
-                    @Override
-                    public void onResult(SketchMetadata sketchMetaData) {
-                        String sketchName = sketchMetaData.hexName();
-
-                        if (sketchName.contains(BUTTON_SKETCH_NAME)) {
-                            // We're confident we are talking to a LightBlue Bean that
-                            // is running the Button sketch.
-                            startButtonCommunicator(discoveredBean);
-                        }
-                    }
-                });
-            }
-
-            @Override
-            public void onConnectionFailed() {
-                Log.d("onConnectionFailed");
-            }
-
-            @Override
-            public void onDisconnected() {
-                Log.d("onDisconnected");
-            }
-
-            @Override
-            public void onSerialMessageReceived(byte[] bytes) {
-                Log.d("onSerialMessageReceived");
-            }
-
-            @Override
-            public void onError(BeanError beanError) {
-                Log.d("onError()");
-            }
-
-            @Override
-            public void onScratchValueChanged(ScratchBank scratchBank, byte[] bytes) {
-                Log.d("onScratchValueChanged");
-            }
-        };
+        });
     }
 
     @Override
@@ -123,9 +78,5 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
     protected BeanManager getBeanManager() {
         return BeanManager.getInstance();
-    }
-
-    protected void startButtonCommunicator(Bean discoveredBean) {
-        new LightBlueButtonCommunicatorImpl(context, discoveredBean);
     }
 }

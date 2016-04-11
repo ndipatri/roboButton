@@ -53,7 +53,7 @@ import javax.inject.Inject;
  * destroyed (@see MonitoringServiceDestroyedEvent), this class will shutdown button communications.
  *
  * If a button state change request is received (@see ButtonStateChangeRequest, @see ToggleButtonStateRequest), this
- * class will call the implementation of the 'setRemoteState' method which will, presumably, send a new state quest to the
+ * class will call the implementation of the 'requestRemoteStateChange' method which will, presumably, send a new state quest to the
  * connected button.
  *
  */
@@ -61,16 +61,9 @@ public abstract class ButtonCommunicator {
 
     private static RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
 
-    protected abstract void setRemoteState(ButtonState buttonState);
+    protected abstract void requestRemoteStateChange(ButtonState buttonState);
     protected abstract void startCommunicating();
-
-    protected enum STATE {
-        RUNNING,
-        SHUTTING_DOWN,
-        STOPPED,;
-    }
-
-    protected STATE state = STATE.STOPPED;
+    protected abstract void stopCommunicating();
 
     protected ButtonState lastNotifiedState;
 
@@ -119,38 +112,6 @@ public abstract class ButtonCommunicator {
         retrieveButtonNameFromCloud(button);
     }
 
-    protected void retrieveButtonNameFromCloud(final Button button) {
-        // NJD TODO - we shoud get teh one with highest RSSI?
-        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-        if (!nearbyBeacons.isEmpty()) {
-
-            // We use the unauthorized version so the user isn't challenged in any way: the user's google account
-            // doesn't have to be declared.
-            proximityBeaconHelper.retrieveAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
-
-                @Override
-                public void onFailure() {
-                    Log.d("No description available for nearby beacon.");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-                    if (beaconAttachment.isPresent()) {
-                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
-                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
-
-                        button.setName(buttonDescription);
-                        buttonDao.createOrUpdateButton(button);
-
-                        sendButtonStateNotificationIfChanged(true);
-                    } else {
-                        Log.d("No BeaconAttachment exists for nearby beacon!");
-                    }
-                }
-            });
-        }
-    }
-
     protected Button createOrUpdateButton(final String buttonAddress) {
 
         Button discoveredButton;
@@ -162,7 +123,7 @@ public abstract class ButtonCommunicator {
         } else {
             discoveredButton = new Button(buttonAddress, buttonAddress, true);
         }
-        discoveredButton.setState(ButtonState.OFFLINE);
+        discoveredButton.setState(ButtonState.CONNECTING);
 
         buttonDao.createOrUpdateButton(discoveredButton);
 
@@ -174,92 +135,84 @@ public abstract class ButtonCommunicator {
         bus.register(busProxy);
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
-            state = STATE.RUNNING;
-
-            setButtonPersistedState(ButtonState.OFFLINE);
-            sendButtonStateNotificationIfChanged();
+            setButtonPersistedState(ButtonState.CONNECTING);
 
             registerForScreenWakeBroadcast();
             startCommunicating();
         } else {
             bus.post(new BluetoothDisabledEvent());
-            state = STATE.STOPPED;
+            stop();
         }
-    }
-
-    public void shutdown() {
-        if (state != STATE.RUNNING) {
-            return;
-        }
-
-        Button button = getButton().get();
-
-        if (isAutoModeEnabled() && button.isAutoModeEnabled()) {
-            if (state == STATE.RUNNING) {
-                state = STATE.SHUTTING_DOWN;
-                if (button.getState() != ButtonState.OFF) {
-                    Log.d("Auto Shutdown!");
-                    setRemoteState(ButtonState.OFF);
-                }
-            }
-        }
-
-        new Handler(context.getMainLooper()).postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                stop();
-            }
-        }, 2000);
     }
 
     protected void stop() {
         Log.d("stop()");
 
-        if (state == STATE.STOPPED) {
+        Button button = getButton().get();
+
+        if (isAutoModeEnabled() &&
+            button.isAutoModeEnabled() &&
+            (ButtonState.ON.equals(button.getState()) || ButtonState.ON_PENDING.equals(button.getState()))) {
+
+            Log.d("Auto Shutdown!");
+            requestRemoteStateChange(ButtonState.OFF);
+
+            // defer stopping until we turn button off
+            setButtonPersistedState(ButtonState.WAITING_FOR_AUTO_OFF);
             return;
         }
 
-        if (state == STATE.RUNNING) {
-            unRegisterForScreenWakeBroadcast();
-        }
-        state = STATE.STOPPED;
+        unRegisterForScreenWakeBroadcast();
 
         postButtonLostEvent(buttonId);
 
         notificationHelper.clearNotification(getButton().get());
 
+        stopCommunicating();
+
         setLocalButtonState(ButtonState.OFFLINE);
 
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                bus.unregister(busProxy);
-            }
-        });
+        bus.unregister(busProxy);
     }
 
     protected void setLocalButtonState(final ButtonState remoteState) {
 
         Log.d("setLocalButtonState(): " + remoteState);
 
+        Button button = getButton().get();
+
+        if (ButtonState.WAITING_FOR_AUTO_OFF.equals(button.getState()) &&
+            ButtonState.OFF.equals(remoteState)) {
+
+            // We've been waiting for button to turn off, now we can
+            // stop this communicator.
+            stop();
+            return;
+        }
+
         setAutoOnIfApplicable(remoteState);
         setButtonPersistedState(remoteState);
-        sendButtonStateNotificationIfChanged();
+        updateButtonStateNotificationIfChanged();
     }
 
     private void setAutoOnIfApplicable(final ButtonState remoteState) {
 
         Button button = getButton().get();
 
-        if (state == STATE.RUNNING &&
-            button.getState() == ButtonState.OFFLINE &&
+        if (button.getState().isCommunicating &&
             isAutoModeEnabled() &&
             button.isAutoModeEnabled() &&
-            remoteState == ButtonState.OFF) {
+            ButtonState.OFF.equals(remoteState)) {
 
             // Now that we've established we can communicate with newly discovered
             // button, let's set its auto-state....
-            setRemoteState(ButtonState.ON);
+            new Handler(context.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    requestRemoteStateChange(ButtonState.ON);
+                }
+            }, 5000);
+
         }
     }
 
@@ -267,10 +220,6 @@ public abstract class ButtonCommunicator {
         Button button = getButton().get();
         button.setState(buttonState);
         buttonDao.createOrUpdateButton(button);
-
-        if (state == STATE.RUNNING) {
-            postButtonUpdatedEvent(buttonId);
-        }
     }
 
     protected boolean isAutoModeEnabled() {
@@ -295,7 +244,7 @@ public abstract class ButtonCommunicator {
         });
     }
 
-    public Optional<Button> getButton() {
+    protected Optional<Button> getButton() {
         return buttonDao.getButton(buttonId);
     }
 
@@ -306,14 +255,14 @@ public abstract class ButtonCommunicator {
             // See if all beacons have been lost...
             Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
             if (beacons.isEmpty()) {
-                shutdown();
+                stop();
                 notificationHelper.clearAllNotifications();
             }
         }
 
         @Subscribe
         public void onMonitoringServiceDestroyedEvent(final MonitoringServiceDestroyedEvent event) {
-            shutdown();
+            stop();
         }
 
         @Subscribe
@@ -338,14 +287,14 @@ public abstract class ButtonCommunicator {
         public void onButtonStateChangeRequest(final ButtonStateChangeRequest event) {
             Log.d("onButtonStateChangeRequest()");
             if (event.buttonId.equals(ButtonCommunicator.this.buttonId)) {
-                setRemoteState(event.requestedButtonState);
+                requestRemoteStateChange(event.requestedButtonState);
             }
         }
 
         @Subscribe
         public void onApplicationFocusChanged(final ApplicationFocusChangeEvent event) {
             if (event.inBackground) {
-                sendButtonStateNotificationIfChanged(true);
+                updateButtonStateNotificationIfChanged(true);
             } else {
                 notificationHelper.clearAllNotifications();
             }
@@ -361,7 +310,7 @@ public abstract class ButtonCommunicator {
             requestedButtonState = ButtonState.ON;
         }
 
-        setRemoteState(requestedButtonState);
+        requestRemoteStateChange(requestedButtonState);
     }
 
     private void registerForScreenWakeBroadcast() {
@@ -378,22 +327,59 @@ public abstract class ButtonCommunicator {
         @Override
         public void onReceive(Context context, Intent intent) {
             Log.d("onReceive()");
-            sendButtonStateNotificationIfChanged();
+            updateButtonStateNotificationIfChanged();
         }
     };
 
-    protected void sendButtonStateNotificationIfChanged() {
-        sendButtonStateNotificationIfChanged(false);
+    protected void updateButtonStateNotificationIfChanged() {
+        updateButtonStateNotificationIfChanged(false);
     }
 
-    protected void sendButtonStateNotificationIfChanged(boolean force) {
+    protected void updateButtonStateNotificationIfChanged(boolean force) {
 
         Button button = getButton().get();
 
         if (RBApplication.getInstance().isBackgrounded() &&
                 (force || lastNotifiedState == null || button.getState() != lastNotifiedState)) {
-            lastNotifiedState = button.getState();
-            notificationHelper.sendNotification(button);
+
+            if (!button.getState().uiClickable) {
+                notificationHelper.clearNotification(button);
+            } else{
+                lastNotifiedState = button.getState();
+                notificationHelper.sendNotification(button);
+            }
+        }
+    }
+
+    protected void retrieveButtonNameFromCloud(final Button button) {
+        // NJD TODO - we shoud get teh one with highest RSSI?
+        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+        if (!nearbyBeacons.isEmpty()) {
+
+            // We use the unauthorized version so the user isn't challenged in any way: the user's google account
+            // doesn't have to be declared.
+            proximityBeaconHelper.retrieveAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+
+                @Override
+                public void onFailure() {
+                    Log.d("No description available for nearby beacon.");
+                }
+
+                @Override
+                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
+                    if (beaconAttachment.isPresent()) {
+                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
+                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
+
+                        button.setName(buttonDescription);
+                        buttonDao.createOrUpdateButton(button);
+
+                        updateButtonStateNotificationIfChanged(true);
+                    } else {
+                        Log.d("No BeaconAttachment exists for nearby beacon!");
+                    }
+                }
+            });
         }
     }
 }

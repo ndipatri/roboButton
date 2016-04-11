@@ -92,7 +92,7 @@ public class RoboBaseActivity extends Activity {
                 if (resultCode == RESULT_OK) {
                     postBluetoothConfirmationSetup();
                 } else {
-                    Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "This application cannot run without Bluetooth uiClickable!", Toast.LENGTH_SHORT).show();
                     stopBluetoothMonitoringService();
                     finish();
                 }

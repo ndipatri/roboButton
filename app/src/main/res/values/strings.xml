@@ -23,6 +23,8 @@
     <string name="connecting">connecting</string>
     <string name="unknown">Unknown</string>
     <string name="is_connecting">is connecting</string>
+    <string name="shutting_down">is shutting down</string>
+    <string name="is_pending_change">is pending change</string>
     <string name="view_nearby_beacons">View Nearby Beacons</string>
     <string name="enable_auto_control">Enable Auto Control</string>
     <string name="disable_auto_control">Disable Auto Control</string>

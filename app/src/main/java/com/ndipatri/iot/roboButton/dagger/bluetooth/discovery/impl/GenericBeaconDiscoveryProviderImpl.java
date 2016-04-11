@@ -266,13 +266,13 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 Log.d("EddystoneBeacon with Power Loss '" + signalLossDB + "', (" + discoveredEddystoneBeacon + ")'!");
 
                 if (signalLossDB < maxPowerLoss) {
-                    Log.d("EddystoneBeacon with ACCEPTABLE RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
+                    Log.d("EddystoneBeacon is NEARBY!");
                     processBeaconFound(discoveredEddystoneBeacon);
 
                     successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
                     regionToLostMetricMap.put(discoveredEddystoneBeacon, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
                 } else {
-                    Log.d("EddystoneBeacon with INFERIOR RSSI '" + receivedSignalStrength + "', txPower '" + txPower + "', (" + discoveredEddystoneBeacon + "'!");
+                    Log.d("EddystoneBeacon is LOST!");
 
                     MutableInteger inferiorRSSIInteger = successiveInferiorRSSICountMap.get(device);
                     if (inferiorRSSIInteger == null) {

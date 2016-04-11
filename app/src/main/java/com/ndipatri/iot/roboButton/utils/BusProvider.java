@@ -34,4 +34,18 @@ public class BusProvider extends Bus {
             });
         }
     }
+
+    @Override
+    public void unregister(final Object listener) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            super.unregister(listener);
+        } else {
+            new Handler(Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() {
+                    unregister(listener);
+                }
+            });
+        }
+    }
 }

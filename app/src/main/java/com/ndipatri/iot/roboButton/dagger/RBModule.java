@@ -134,14 +134,14 @@ public class RBModule {
     @Provides
     @Singleton
     @Named(LIGHTBLUE_BUTTON)
-    ButtonDiscoveryProvider provideLightBlueButtonDiscoveryProvider() {
+    ButtonDiscoveryProvider provideLightBlueButtonDiscoveryProvider(ButtonDao buttonDao) {
         if (RBApplication.isFlavorMocks()) {
             return mock(ButtonDiscoveryProvider.class);
         } else
         if (RBApplication.isFlavorStubs()) {
                 return new GenericButtonDiscoveryProviderStub(context);
         } else {
-            return new LightBlueButtonDiscoveryProviderImpl(context);
+            return new LightBlueButtonDiscoveryProviderImpl(context, buttonDao);
         }
     }
 
