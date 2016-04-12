@@ -164,7 +164,7 @@ public abstract class ButtonCommunicator {
 
         unRegisterForScreenWakeBroadcast();
 
-        postButtonLostEvent(buttonId);
+        bus.post(new ButtonLostEvent(buttonId));
 
         notificationHelper.clearNotification(getButton().get());
 
@@ -190,25 +190,27 @@ public abstract class ButtonCommunicator {
             return;
         }
 
-        setAutoOnIfApplicable(remoteState);
-        setButtonPersistedState(remoteState);
-        updateButtonStateNotificationIfChanged();
-    }
-
-    // When we get our first response back from a Button, we see if
-    // we need to change it's state to 'ON' for the 'AutoOn' feature.
-    private void setAutoOnIfApplicable(final ButtonState remoteState) {
-
-        Button button = getButton().get();
-
+        // If this is our first response back from a Button, we see if
+        // we need to change it's state to 'ON' for the 'AutoOn' feature.
         if (button.getState().equals(ButtonState.CONNECTED_BUT_NO_DATA_YET) &&
             isAutoModeEnabled() &&
             button.isAutoModeEnabled() &&
             ButtonState.OFF.equals(remoteState)) {
 
             Log.d("Initiating Auto-On feature...");
-            requestRemoteStateChange(ButtonState.ON);
+            new Handler().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    requestRemoteStateChange(ButtonState.ON);
+                }
+            }, 2000);
         }
+
+        setButtonPersistedState(remoteState);
+
+        bus.post(new ButtonUpdatedEvent(buttonId));
+
+        updateButtonStateNotificationIfChanged();
     }
 
     protected void setButtonPersistedState(ButtonState buttonState) {
@@ -219,24 +221,6 @@ public abstract class ButtonCommunicator {
 
     protected boolean isAutoModeEnabled() {
         return RBApplication.getInstance().getAutoModeEnabledFlag();
-    }
-
-    protected void postButtonUpdatedEvent(final String buttonId) {
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                bus.post(new ButtonUpdatedEvent(buttonId));
-            }
-        });
-    }
-
-    protected void postButtonLostEvent(final String buttonId) {
-        new Handler(context.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                bus.post(new ButtonLostEvent(buttonId));
-            }
-        });
     }
 
     protected Optional<Button> getButton() {

@@ -45,7 +45,6 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         // the beanConnectionListener() will be notified and we will stop this communicator;
         // with the hope that another will be spawn shortly thereafter...
         discoveredBean.connect(context, getBeanConnectionListener());
-        sendDelayedRemoteStateQuery();
     }
 
     protected BeanListener getBeanConnectionListener() {
@@ -140,27 +139,25 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
         Button button = getButton().get();
 
-        if (button.getState().isCommunicating) {
-            byte[] encodedButtonState = null;
+        byte[] encodedButtonState = null;
 
-            if (getButton().get().getState() != buttonState) {
-                if (buttonState.value) {
-                    encodedButtonState = new byte[]{'L', '1', '2', '3', '4'};
-                    Log.d("Sending 'Lock' Command"); // GREEN
-                } else {
-                    encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
-                    Log.d("Sending 'Unlock' Command"); // RED
-                }
+        if (getButton().get().getState() != buttonState) {
+            if (buttonState.value) {
+                encodedButtonState = new byte[]{'L', '1', '2', '3', '4'};
+                Log.d("Sending 'Lock' Command"); // GREEN
+            } else {
+                encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
+                Log.d("Sending 'Unlock' Command"); // RED
             }
+        }
 
-            if (encodedButtonState != null) {
-                try {
-                    discoveredBean.sendSerialMessage(encodedButtonState);
-                } catch (Exception ex) {
-                    // This is a low level attempt, so we don't attempt
-                    // to modify local state at all due to this error..
-                    Log.e("Exception while communicating with button.", ex);
-                }
+        if (encodedButtonState != null) {
+            try {
+                discoveredBean.sendSerialMessage(encodedButtonState);
+            } catch (Exception ex) {
+                // This is a low level attempt, so we don't attempt
+                // to modify local state at all due to this error..
+                Log.e("Exception while communicating with button.", ex);
             }
         }
     }
