@@ -18,10 +18,19 @@ import java.util.Map;
 public class BeaconAttachment implements Serializable {
 
     // This indicates teh 'version' of this class.
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
+    private int beaconRange;
     private String beaconDescription;
     private Map<String, String> buttonDescriptionMap = new HashMap<>();
+
+    public int getBeaconRange() {
+        return beaconRange;
+    }
+
+    public void setBeaconRange(int beaconRange) {
+        this.beaconRange = beaconRange;
+    }
 
     public String getBeaconDescription() {
         return beaconDescription;
@@ -59,6 +68,7 @@ public class BeaconAttachment implements Serializable {
         return "BeaconAttachment{" +
                 "beaconDescription='" + beaconDescription + '\'' +
                 ", buttonDescriptionMap=" + buttonDescriptionMap +
+                ", beaconRange =" + beaconRange +
                 '}';
     }
 }

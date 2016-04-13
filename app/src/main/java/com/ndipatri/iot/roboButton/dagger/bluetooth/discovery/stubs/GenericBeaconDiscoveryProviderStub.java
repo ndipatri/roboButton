@@ -10,7 +10,7 @@ import com.ndipatri.iot.roboButton.utils.BusProvider;
 
 public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider implements GenericResourceDiscoveryHelper.ResourceDiscoveryListener<EddystoneBeacon> {
 
-    private static final boolean SHOULD_CYCLE = true;
+    private static final boolean SHOULD_CYCLE = false;
     private static final int MAX_RESOURCE_COUNT = 1;
     private static final long RESOURCE_DURATION = 10000; // for how long the resource is found
     private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost

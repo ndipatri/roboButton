@@ -55,8 +55,10 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private BluetoothAdapter mBluetoothAdapter;
 
-    private int maxPowerLoss = 40;
-    
+    // This is a 'constant of sensitivity' that is used to determine if the path loss is minimal
+    // to consider a beacon in range.
+    private int DEFAULT_BEACON_RANGE = 40;
+
     // If we've heard from a EddystoneBeacon and then stop hearing from the EddystoneBeacon (which isn't the same as INFERIOR RSSI),
     // this is the number of scan periods we wait before declaring the EddystoneBeacon 'lost'.
     private int beaconLostScanIntervals = 2;
@@ -214,12 +216,24 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                         byte[] instanceBytes = Arrays.copyOfRange(serviceData, 12, 18);
                         String instanceHexString = ByteUtils.convertBytesToHex(instanceBytes);
 
-                        EddystoneBeacon discoveredEddystoneBeacon = new EddystoneBeacon(device.getAddress(), namespaceHexString, instanceHexString);
+                        EddystoneBeacon discoveredEddystoneBeacon = null;
+
+                        Optional<EddystoneBeacon> eddystoneBeaconOptional = getExistingBeacon(device.getAddress());
+                        if (eddystoneBeaconOptional.isPresent()) {
+                            discoveredEddystoneBeacon = eddystoneBeaconOptional.get();
+                        } else {
+                            discoveredEddystoneBeacon = new EddystoneBeacon(device.getAddress(), namespaceHexString, instanceHexString);
+                        }
 
                         discoveredEddystoneBeacon.setRssi(receivedSignalStrength);
                         discoveredEddystoneBeacon.setTxPower(txPower);
 
-                        processRegionRSSI(device, receivedSignalStrength, discoveredEddystoneBeacon);
+                        int beaconRange = DEFAULT_BEACON_RANGE;
+                        if (discoveredEddystoneBeacon.getRange().isPresent()) {
+                            beaconRange = discoveredEddystoneBeacon.getRange().get();
+                        }
+
+                        processRegionRSSI(device, receivedSignalStrength, beaconRange, discoveredEddystoneBeacon);
 
                         break;
 
@@ -258,14 +272,14 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 }
             }
 
-            private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, EddystoneBeacon discoveredEddystoneBeacon) {
+            private void processRegionRSSI(BluetoothDevice device, int receivedSignalStrength, int beaconRange, EddystoneBeacon discoveredEddystoneBeacon) {
 
                 int txPower = discoveredEddystoneBeacon.getTxPower();
                 int signalLossDB = Math.abs(txPower - receivedSignalStrength);
 
                 Log.d("EddystoneBeacon with Power Loss '" + signalLossDB + "', (" + discoveredEddystoneBeacon + ")'!");
 
-                if (signalLossDB < maxPowerLoss) {
+                if (signalLossDB < beaconRange) {
                     Log.d("EddystoneBeacon is NEARBY!");
                     processBeaconFound(discoveredEddystoneBeacon);
 

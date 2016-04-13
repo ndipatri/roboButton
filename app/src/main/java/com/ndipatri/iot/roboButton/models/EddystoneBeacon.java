@@ -19,6 +19,7 @@ public class EddystoneBeacon implements Comparable {
     private Integer rssi = 0;
     private Integer txPower = null;
     private String description;
+    private Integer range;
 
     public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
         this.hardwareAddress = hardwareAddress;
@@ -117,6 +118,14 @@ public class EddystoneBeacon implements Comparable {
         this.description = description;
     }
 
+    public Optional<Integer> getRange() {
+        return Optional.fromNullable(range);
+    }
+
+    public void setRange(Integer range) {
+        this.range = range;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -144,6 +153,7 @@ public class EddystoneBeacon implements Comparable {
                 ", rssi=" + rssi +
                 ", txPower=" + txPower +
                 ", description='" + description + '\'' +
+                ", range ='" + range + '\'' +
                 '}';
     }
 }

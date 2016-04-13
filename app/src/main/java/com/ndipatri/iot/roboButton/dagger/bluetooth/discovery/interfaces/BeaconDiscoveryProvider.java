@@ -79,10 +79,10 @@ public abstract class BeaconDiscoveryProvider {
 
             Log.d("Retrieving beacon attachment...");
 
-            retrieveBeaconNameFromCloud(beacon);
+            retrieveBeaconInfoFromCloud(beacon);
         }
 
-        // Since we've found a beacon, we immediately emit event.  If the above 'description' retrieval succeeds,
+        // Since we've found a beacon, we immediately emit event.  If the above 'information' retrieval succeeds,
         // it will emit another.
         bus.post(new BeaconFoundEvent(beacon));
     }
@@ -93,30 +93,35 @@ public abstract class BeaconDiscoveryProvider {
         bus.post(new BeaconLostEvent(beacon));
     }
 
-    protected void retrieveBeaconNameFromCloud(final EddystoneBeacon beacon) {
+    protected void retrieveBeaconInfoFromCloud(final EddystoneBeacon beacon) {
 
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
         proximityBeaconHelper.retrieveAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
             @Override
             public void onFailure() {
-                Log.d("Exception while retrieving description for found beacon.");
+                Log.d("Exception while retrieving information for found beacon.");
             }
 
             @Override
             public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
 
                 if (beaconAttachment.isPresent()) {
-                    Log.d("Description retrieved for found beacon: '" + beaconAttachment.get() + "'.");
+                    Log.d("Information retrieved for found beacon: '" + beaconAttachment.get() + "'.");
 
                     beacon.setDescription(beaconAttachment.get().getBeaconDescription());
+                    beacon.setRange(beaconAttachment.get().getBeaconRange());
                     beaconDao.update(beacon);
                 } else {
-                    Log.d("No description exists for found beacon!");
+                    Log.d("No information exists for found beacon!");
                 }
 
                 bus.post(new BeaconFoundEvent(beacon));
             }
         });
+    }
+
+    protected Optional<EddystoneBeacon> getExistingBeacon(String hardwareAddress) {
+        return beaconDao.getNearbyBeacon(hardwareAddress);
     }
 }

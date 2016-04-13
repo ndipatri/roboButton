@@ -11,7 +11,7 @@ Once the phone detects a beacon, it then scans for any nearby 'buttons' (which y
 
 While connected, the application presents the user with a simple UI button.  Toggling this button on the phone will toggle the state of the relay on the remote button using the BLE connection.  This relay can handle line-current; so you can power on and off an electric lamp, as an example.
 
-The application includes an 'auto' mode:  when a button is found, it is immediately turned on.  When a beacon is 'lost', it immediately turns off the button.  This auto-mode works because the range of the RoboButton is much greater than the configured range of the beacon.  The application considers itself 'out of range' of the beacon well before actual communications with the beacon is lost.
+The application includes an 'auto' mode:  when a button is found, it is immediately turned on.  When a beacon is 'lost', it immediately turns off the button.  This auto-mode works because the beaconRange of the RoboButton is much greater than the configured beaconRange of the beacon.  The application considers itself 'out of beaconRange' of the beacon well before actual communications with the beacon is lost.
 
 This application also uses notifications in conjunction with a background service to provide the user with the ability to control the button completely from the Android Notification Bar --> without explicitly launching the application.
 
@@ -33,7 +33,7 @@ The major hardware components include a [Light Blue Bean BLE/Microprocessor](htt
 ### Configure Estimote Beacon
 
 1. Purchase a pack of [Estimote](http://estimote.com/) Bluetooth LE Beacons.  They're not cheap - $99.  Download the [Esimote App](https://play.google.com/store/apps/details?id=com.estimote.apps.main&hl=en) from the Google Play Store.  Launch the app and select the 'Beacons' item from the [opening screen](https://drive.google.com/file/d/0BxujY_Gv8MOgb0kxMlFWdHN6RU0/view?usp=sharing).
-2. You should [see your beacon in range](https://drive.google.com/file/d/0BxujY_Gv8MOgVzc4a1dac3diZzg/view?usp=sharing).  It will be the little 'estimote' shaped icon (duh).  Click on the beacon to edit.
+2. You should [see your beacon in beaconRange](https://drive.google.com/file/d/0BxujY_Gv8MOgVzc4a1dac3diZzg/view?usp=sharing).  It will be the little 'estimote' shaped icon (duh).  Click on the beacon to edit.
 3. Once in the [beacon edit screen](https://drive.google.com/file/d/0BxujY_Gv8MOgOHotMTU0NVB4U0E/view?usp=sharing), wait for the text below the beacon near the top to say 'Connected'.  Then edit the 'UUID' value to '**b9407f30f5f8466e211225556b57fe6d**'.
 4. By assigning the UUID value to this beacon, you've created a specific 'eddystoneBeacon' (by default, all Estimote beacons have the same UUID).  Whenver the app detects this eddystoneBeacon, it will begin to look for a button.
 

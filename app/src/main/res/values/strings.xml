@@ -38,4 +38,7 @@
     <string name="bluetooth_disabled">Bluetooth Disabled</string>
     <string name="scanning_for_robobuttons">Scanning for RobButtons ...</string>
     <string name="scanning_for_beacons">Scanning for Eddystone Beacons ...</string>
+    <string name="beacon_sensivity">Beacon Sensivity</string>
+    <string name="near">near</string>
+    <string name="far">far</string>
 </resources>

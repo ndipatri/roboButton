@@ -5,12 +5,12 @@ import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,8 +32,11 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private static RoboLogger Log = new RoboLogger(BeaconDetailsDialogFragment.class);
 
-    // ButterKnife Injected Views
-    protected @InjectView(R.id.descriptionEditText) EditText descriptionEditText;
+    protected @InjectView(R.id.descriptionEditText)
+    EditText descriptionEditText;
+
+    protected @InjectView(R.id.sensitivitySeekbar)
+    SeekBar sensitivitySeekbar;
 
     @Inject
     BusProvider bus;
@@ -87,6 +90,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                         if (!newDescription.isEmpty() &&
                                 (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
 
+                            need to change this to 'updateBeaconInformation' and grab 'range' info from
+                                    seek bar as well!!
                             updateBeaconDescription(beacon, descriptionEditText.getText().toString());
                         }
                     }
@@ -125,6 +130,23 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         if (beacon.getDescription().isPresent()) {
             descriptionEditText.setHint(beacon.getDescription().get());
         }
+
+        sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+
+            }
+        });
     }
 
     private synchronized String getBeaconHardwareAddress() {

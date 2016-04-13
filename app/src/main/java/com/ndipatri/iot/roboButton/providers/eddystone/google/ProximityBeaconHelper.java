@@ -170,6 +170,82 @@ public class ProximityBeaconHelper {
     }
 
     /**
+     * This updates this beacon's range in the Google Cloud (using Proximity API)
+     *
+     * Requires user google account to be authorized.
+     *
+     * @param eddystoneBeacon
+     * @param description
+     * @param callback
+     */
+    // NJD TODO - Need to consolidate with 'updateBeaconDescription()' above.. Builder pattern?
+    public void updateBeaconRange(final EddystoneBeacon eddystoneBeacon,
+                                  final int range,
+                                  final ProximityBeaconCallback<Void> callback) {
+
+        final Beacon apiBeacon = new Beacon(eddystoneBeacon);
+
+        initializeProximityAPIForBeacon(apiBeacon, new Callback<Void>() {
+            @Override
+            public void onFailure(Throwable t) {
+                Log.e("ProximityAPI: Exception while updating beacon description.", t);
+                callback.onFailure();
+            }
+
+            @Override
+            public void onResponse(Response<Void> response) {
+                Log.d("ProximityAPI: Attaching Range '" + range + "' to Beacon...");
+
+                // Ok before we can update our beacon, we have to retrieve the attachment object (which may or may not be cached)
+                retrieveAttachment(eddystoneBeacon,
+                        new ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+                            @Override
+                            public void onFailure() {
+                                Log.e("ProximityAPI: Failed to retrieve attachment.");
+                                callback.onFailure();
+                            }
+
+                            @Override
+                            public void onSuccess(Optional<BeaconAttachment> attachment) {
+                                BeaconAttachment attachmentToUpdate;
+                                if (attachment.isPresent()) {
+                                    attachmentToUpdate = attachment.get();
+                                } else {
+                                    attachmentToUpdate = new BeaconAttachment();
+                                }
+                                attachmentToUpdate.setBeaconRange(range);
+
+                                createAttachment(apiBeacon,
+                                        namespace.get(),
+                                        "string",
+                                        attachmentToUpdate,
+                                        new ProximityBeaconCallback<Void>() {
+                                            @Override
+                                            public void onFailure() {
+                                                callback.onFailure();
+                                            }
+
+                                            @Override
+                                            public void onSuccess(@Nullable Void responseObject) {
+
+                                                // We're going to make the assumption that since we got a
+                                                // success back, we do NOT need to retrieve this data from
+                                                // the very same Proximity API.. We'll assume the data exists.
+                                                eddystoneBeacon.setRange(range);
+                                                beaconDao.update(eddystoneBeacon);
+
+                                                bus.post(new BeaconFoundEvent(eddystoneBeacon));
+
+                                                callback.onSuccess(null);
+                                            }
+                                        });
+                            }
+                        });
+            }
+        });
+    }
+
+    /**
      * This updates this button's description in the Google Cloud (using Proximity API)
      * <p>
      * This information is associated with the given beacon.
