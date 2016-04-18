@@ -31,6 +31,7 @@ import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
+import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -232,7 +233,7 @@ public abstract class ButtonCommunicator {
         @Subscribe
         public void onBeaconLost(final BeaconLostEvent event) {
             // See if all beacons have been lost...
-            Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
+            List<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
             if (beacons.isEmpty()) {
                 stop();
                 notificationHelper.clearAllNotifications();
@@ -332,12 +333,12 @@ public abstract class ButtonCommunicator {
 
     protected void retrieveButtonNameFromCloud(final Button button) {
         // NJD TODO - we shoud get teh one with highest RSSI?
-        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-        if (!nearbyBeacons.isEmpty()) {
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        if (closestBeaconOptional.isPresent()) {
 
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
-            proximityBeaconHelper.retrieveAttachment((EddystoneBeacon) nearbyBeacons.toArray()[0], new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+            proximityBeaconHelper.retrieveAttachment(closestBeaconOptional.get(), new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
 
                 @Override
                 public void onFailure() {

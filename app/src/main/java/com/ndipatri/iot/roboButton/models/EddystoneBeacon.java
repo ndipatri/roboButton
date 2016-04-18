@@ -16,10 +16,9 @@ public class EddystoneBeacon implements Comparable {
     private String instanceHex;
     private Short batteryVoltage = null;
     private Float temperature = null;
-    private Integer rssi = 0;
-    private Integer txPower = null;
+    private Integer currentDistance = null;
     private String description;
-    private Integer range;
+    private Integer distanceThreshold;
 
     public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
         this.hardwareAddress = hardwareAddress;
@@ -28,13 +27,20 @@ public class EddystoneBeacon implements Comparable {
     }
 
     @Override
-    public int compareTo(@NonNull Object another) {
+    public int compareTo(@NonNull Object that) {
 
-        EddystoneBeacon otherBeacon = (EddystoneBeacon)another;
+        final int CLOSER = -1;
+        final int EQUAL = 0;
+        final int FARTHER = 1;
 
-        if (this.rssi != null && otherBeacon.rssi != null)  {
-            // The higher the RSSI, the lower in the list it should appear
-            return (this.rssi > otherBeacon.rssi ? -1 : 1);
+        // We don't compare the same beacon
+        if (this.equals(that)) return EQUAL;
+
+        EddystoneBeacon thatBeacon = (EddystoneBeacon)that;
+
+        if (this.currentDistance != null && thatBeacon.currentDistance != null)  {
+            // The higher the currentDistance, the higher in the list it should appear
+            return (this.currentDistance < thatBeacon.currentDistance ? CLOSER : FARTHER);
         }
 
         return 0;
@@ -94,22 +100,6 @@ public class EddystoneBeacon implements Comparable {
         this.temperature = temperature;
     }
 
-    public Integer getRssi() {
-        return rssi;
-    }
-
-    public void setRssi(int rssi) {
-        this.rssi = rssi;
-    }
-
-    public Integer getTxPower() {
-        return txPower;
-    }
-
-    public void setTxPower(int txPower) {
-        this.txPower = txPower;
-    }
-
     public Optional<String> getDescription() {
         return Optional.fromNullable(description);
     }
@@ -118,12 +108,20 @@ public class EddystoneBeacon implements Comparable {
         this.description = description;
     }
 
-    public Optional<Integer> getRange() {
-        return Optional.fromNullable(range);
+    public Optional<Integer> getDistanceThreshold() {
+        return Optional.fromNullable(distanceThreshold);
     }
 
-    public void setRange(Integer range) {
-        this.range = range;
+    public void setDistanceThreshold(Integer distanceThreshold) {
+        this.distanceThreshold = distanceThreshold;
+    }
+
+    public Optional<Integer> getCurrentDistance() {
+        return Optional.fromNullable(currentDistance);
+    }
+
+    public void setCurrentDistance(Integer currentDistance) {
+        this.currentDistance = currentDistance;
     }
 
     @Override
@@ -131,15 +129,14 @@ public class EddystoneBeacon implements Comparable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
 
-        EddystoneBeacon eddystoneBeacon = (EddystoneBeacon) o;
+        EddystoneBeacon that = (EddystoneBeacon) o;
 
-        return !(hardwareAddress != null ? !hardwareAddress.equals(eddystoneBeacon.hardwareAddress) : eddystoneBeacon.hardwareAddress != null);
-
+        return hardwareAddress.equals(that.hardwareAddress);
     }
 
     @Override
     public int hashCode() {
-        return hardwareAddress != null ? hardwareAddress.hashCode() : 0;
+        return hardwareAddress.hashCode();
     }
 
     @Override
@@ -150,10 +147,9 @@ public class EddystoneBeacon implements Comparable {
                 ", instanceHex='" + instanceHex + '\'' +
                 ", batteryVoltage=" + batteryVoltage +
                 ", temperature=" + temperature +
-                ", rssi=" + rssi +
-                ", txPower=" + txPower +
                 ", description='" + description + '\'' +
-                ", range ='" + range + '\'' +
+                ", currentDistance=" + currentDistance +
+                ", distanceThreshold ='" + distanceThreshold + '\'' +
                 '}';
     }
 }

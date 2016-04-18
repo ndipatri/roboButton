@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Handler;
 import android.support.annotation.Nullable;
 import android.util.Base64;
-import android.util.Log;
 
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
@@ -30,6 +29,7 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import org.joda.time.DateTime;
 
 import java.io.IOException;
+import java.io.InvalidClassException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -156,7 +156,7 @@ public class ProximityBeaconHelper {
                                                 // success back, we do NOT need to retrieve this data from
                                                 // the very same Proximity API.. We'll assume the data exists.
                                                 eddystoneBeacon.setDescription(description);
-                                                beaconDao.update(eddystoneBeacon);
+                                                beaconDao.putNearbyBeacon(eddystoneBeacon);
 
                                                 bus.post(new BeaconFoundEvent(eddystoneBeacon));
 
@@ -188,7 +188,7 @@ public class ProximityBeaconHelper {
         initializeProximityAPIForBeacon(apiBeacon, new Callback<Void>() {
             @Override
             public void onFailure(Throwable t) {
-                Log.e("ProximityAPI: Exception while updating beacon description.", t);
+                Log.e("ProximityAPI: Exception while updating beacon range.", t);
                 callback.onFailure();
             }
 
@@ -231,8 +231,8 @@ public class ProximityBeaconHelper {
                                                 // We're going to make the assumption that since we got a
                                                 // success back, we do NOT need to retrieve this data from
                                                 // the very same Proximity API.. We'll assume the data exists.
-                                                eddystoneBeacon.setRange(range);
-                                                beaconDao.update(eddystoneBeacon);
+                                                eddystoneBeacon.setDistanceThreshold(range);
+                                                beaconDao.putNearbyBeacon(eddystoneBeacon);
 
                                                 bus.post(new BeaconFoundEvent(eddystoneBeacon));
 
@@ -335,6 +335,8 @@ public class ProximityBeaconHelper {
      * This does not require the user to authorize with their google account.  Any user can retrieve
      * attachment information.
      *
+     * A timed-cache is used here so multiple calls can be made in a short period of time.
+     *
      * @param eddystoneBeacon
      * @param callback
      */
@@ -376,17 +378,26 @@ public class ProximityBeaconHelper {
 
                                     byte[] attachmentBytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
 
+
+                                    boolean corruptAttachment = false;
                                     BeaconAttachment attachment = null;
                                     try {
                                         attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
+                                    } catch (InvalidClassException e) {
+                                        Log.e("Exception while fetching attachments (corruption)", e);
+                                        // This means the attachment is dead to us, so delete it...
+                                        corruptAttachment = true;
+                                    } catch (ClassNotFoundException e) {
+                                        Log.e("Exception while fetching attachments (corruption)", e);
+                                        // This means the attachment is dead to us, so delete it...
+                                        corruptAttachment = true;
                                     } catch (IOException e) {
                                         Log.e("Exception while fetching attachments", e);
                                         callback.onFailure();
                                         return;
-                                    } catch (ClassNotFoundException e) {
-                                        Log.e("Exception while fetching attachments", e);
+                                    }
 
-                                        // This means the attachment is dead to us, so delete it...
+                                    if (corruptAttachment) {
                                         proximityBeaconProvider.batchDeleteAttachments(
                                                 new Callback<BatchDeleteResponse>() {
 
@@ -406,12 +417,10 @@ public class ProximityBeaconHelper {
                                                         }
                                                     }
                                                 }, apiBeacon.getBeaconName(), googleAccountToken);
-                                        return;
+                                    } else {
+                                        attachmentCache.cacheAttachment(apiBeacon, attachment);
+                                        callback.onSuccess(Optional.of(attachment));
                                     }
-
-                                    attachmentCache.cacheAttachment(apiBeacon, attachment);
-
-                                    callback.onSuccess(Optional.of(attachment));
                                 } else {
                                     Log.e("ProximityAPI: Empty attachment.");
                                     callback.onSuccess(Optional.<BeaconAttachment>absent());

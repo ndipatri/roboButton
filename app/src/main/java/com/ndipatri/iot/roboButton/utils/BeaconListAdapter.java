@@ -55,23 +55,22 @@ public class BeaconListAdapter extends BaseAdapter {
     }
 
     @Subscribe
-    public void onRegionFound(BeaconFoundEvent beaconFoundEvent) {
+    public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
         Log.d("onRegionFound(): " + beaconFoundEvent);
         updateBeaconList();
         notifyDataSetChanged();
     }
 
     @Subscribe
-    public void onRegionLost(BeaconLostEvent beaconLostEvent) {
+    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
         Log.d("onRegionLost(): " + beaconLostEvent);
         updateBeaconList();
         notifyDataSetChanged();
     }
 
     private void updateBeaconList() {
-        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
-        Log.d("updateBeaconList(): " + nearbyBeacons);
-        eddystoneBeaconList = ImmutableList.copyOf(nearbyBeacons);
+        eddystoneBeaconList = beaconDao.getNearbyBeacons();
+        Log.d("updateBeaconList(): " + eddystoneBeaconList);
     }
 
     @Override
@@ -103,12 +102,14 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.beaconIconImageView.setEnabled(true);
 
-        if (localEddystoneBeacon.getRssi() != null) {
-            holder.rssiTextView.setText("RSSI: " + localEddystoneBeacon.getRssi());
+        if (localEddystoneBeacon.getCurrentDistance().isPresent()) {
+            holder.currentDistance.setText("distance: " + localEddystoneBeacon.getCurrentDistance().get() + "ft");
+        } else {
+            holder.currentDistance.setText("distance: unknown.");
         }
 
-        if (localEddystoneBeacon.getTxPower() != null) {
-            holder.txPowerTextView.setText("TxPower: " + localEddystoneBeacon.getTxPower());
+        if (localEddystoneBeacon.getDistanceThreshold().isPresent()) {
+            holder.distanceThreshold.setText("threshold: " + localEddystoneBeacon.getDistanceThreshold().get() + "ft");
         }
 
         if (localEddystoneBeacon.getTemperature() != null) {
@@ -141,9 +142,9 @@ public class BeaconListAdapter extends BaseAdapter {
 
     static class ViewHolder {
         final TextView nameTextView;
-        final TextView txPowerTextView;
+        final TextView distanceThreshold;
         final TextView temperatureTextView;
-        final TextView rssiTextView;
+        final TextView currentDistance;
         final TextView voltageTextView;
         final ViewGroup detailViewGroup;
         final View infoImageView;
@@ -151,9 +152,9 @@ public class BeaconListAdapter extends BaseAdapter {
 
         ViewHolder(View view) {
             nameTextView = (TextView) view.findViewWithTag("name");
-            txPowerTextView = (TextView) view.findViewWithTag("txPower");
+            distanceThreshold = (TextView) view.findViewWithTag("distanceThreshold");
             temperatureTextView = (TextView) view.findViewWithTag("temperature");
-            rssiTextView = (TextView) view.findViewWithTag("rssi");
+            currentDistance = (TextView) view.findViewWithTag("currentDistance");
             voltageTextView = (TextView) view.findViewWithTag("voltage");
             detailViewGroup = (ViewGroup) view.findViewWithTag("detailViewGroup");
             infoImageView = (View) view.findViewWithTag("infoImageView");

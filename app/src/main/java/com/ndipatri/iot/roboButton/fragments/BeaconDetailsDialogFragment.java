@@ -38,6 +38,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     protected @InjectView(R.id.sensitivitySeekbar)
     SeekBar sensitivitySeekbar;
 
+    protected @InjectView(R.id.rangeTextView)
+    TextView rangeTextView;
+
     @Inject
     BusProvider bus;
 
@@ -46,6 +49,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     @Inject
     protected BeaconDao beaconDao;
+
+    protected EddystoneBeacon beacon;
 
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
@@ -81,18 +86,21 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 .setView(dialogView)
                 .setNeutralButton("Done", new DialogInterface.OnClickListener() {
 
-                    private final EddystoneBeacon beacon = getBeacon().get();
-
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
 
                         String newDescription = descriptionEditText.getText().toString();
                         if (!newDescription.isEmpty() &&
-                                (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
+                            (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
 
-                            need to change this to 'updateBeaconInformation' and grab 'range' info from
-                                    seek bar as well!!
                             updateBeaconDescription(beacon, descriptionEditText.getText().toString());
+                        }
+
+                        String newRange = rangeTextView.getText().toString();
+                        if (!newRange.isEmpty() &&
+                                (beacon.getDistanceThreshold() == null || !beacon.getDistanceThreshold().equals(newRange))) {
+
+                            updateBeaconRange(beacon, Integer.parseInt(rangeTextView.getText().toString()));
                         }
                     }
                 });
@@ -126,15 +134,30 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     protected void setupViews() {
-        final EddystoneBeacon beacon = getBeacon().get();
+        final Optional<EddystoneBeacon> beaconOptional = getBeacon();
+
+        if (!beaconOptional.isPresent()) {
+            Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
+            dismiss();
+        }
+
+        beacon = beaconOptional.get();
+
         if (beacon.getDescription().isPresent()) {
             descriptionEditText.setHint(beacon.getDescription().get());
         }
 
+        if (beacon.getDistanceThreshold().isPresent()) {
+            rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold().get()));
+            sensitivitySeekbar.setProgress(beacon.getDistanceThreshold().get());
+        }
+
+        sensitivitySeekbar.setMax(100); // a range value between 0 and 100
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-
+                rangeTextView.setText(Integer.toString(progress));
             }
 
             @Override
@@ -144,7 +167,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-
             }
         });
     }
@@ -162,7 +184,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
             @Override
             public void onFailure() {
-                String msg = "Failed to name beacon.";
+                String msg = "Failed to update beacon description.";
                 Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
@@ -172,9 +194,25 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onSuccess(Void response) {
-
                 dismiss();
             }
+        });
+    }
+
+    private void updateBeaconRange(final EddystoneBeacon beacon, final int range) {
+
+        proximityBeaconHelper.updateBeaconRange(beacon, range, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
+            @Override
+            public void onFailure() {
+                String msg = "Failed to update beacon range.";
+                Log.e(msg);
+                if (isAdded()) {
+                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onSuccess(Void response) {}
         });
     }
 }

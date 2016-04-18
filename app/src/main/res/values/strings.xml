@@ -41,4 +41,5 @@
     <string name="beacon_sensivity">Beacon Sensivity</string>
     <string name="near">near</string>
     <string name="far">far</string>
+    <string name="is_nearby">" is nearby."</string>
 </resources>

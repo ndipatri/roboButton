@@ -1,32 +1,45 @@
 package com.ndipatri.iot.roboButton.dagger.daos;
 
 import com.google.common.base.Optional;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Ordering;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class BeaconDao {
 
-    private Map<String, EddystoneBeacon> nearbyBeacons = new HashMap<>();
+    private ConcurrentHashMap<String, EddystoneBeacon> nearbyBeacons = new ConcurrentHashMap<>();
 
-    public void addNearbyBeacon(final EddystoneBeacon foundBeacon) {
+    public void putNearbyBeacon(final EddystoneBeacon foundBeacon) {
         nearbyBeacons.put(foundBeacon.getHardwareAddress(), foundBeacon);
     }
 
-    public Set<EddystoneBeacon> getNearbyBeacons() {
-        return ImmutableSet.copyOf(nearbyBeacons.values());
+    public List<EddystoneBeacon> getNearbyBeacons() {
+        return Ordering.natural().immutableSortedCopy(nearbyBeacons.values());
+    }
+
+    public Optional<EddystoneBeacon> getClosestBeacon() {
+
+        EddystoneBeacon closestBeacon = null;
+
+        List<EddystoneBeacon> closestBeacons = Ordering.natural().leastOf(nearbyBeacons.values(), 1);
+
+        if (closestBeacons.size() > 0) {
+            closestBeacon = closestBeacons.get(0);
+        }
+
+        return Optional.fromNullable(closestBeacon);
     }
 
     public Optional<EddystoneBeacon> getNearbyBeacon(String hardwareAddress) {
         return Optional.fromNullable(nearbyBeacons.get(hardwareAddress));
-    }
-
-    public void update(final EddystoneBeacon eddystoneBeacon) {
-        addNearbyBeacon(eddystoneBeacon);
     }
 
     public void deleteAll() {

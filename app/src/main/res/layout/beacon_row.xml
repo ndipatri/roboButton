@@ -83,8 +83,26 @@
                         tools:text="voltage"/>
 
                 </LinearLayout>
-
             </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="150dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:tag="currentDistance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="20 ft"/>
+
+            <TextView
+                android:tag="distanceThreshold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="40 ft"/>
 
         </LinearLayout>
 

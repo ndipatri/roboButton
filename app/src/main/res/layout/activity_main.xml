@@ -58,9 +58,12 @@
         android:id="@+id/nearyBeaconStatusTextView"
 
         android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
 
         android:layout_below="@+id/topContentFrameLayout"
         android:layout_centerHorizontal="true"
+        android:gravity="center_vertical"
+        android:layout_marginLeft="5dp"
 
         android:text="TV Room is nearby."
 
@@ -72,5 +75,14 @@
         android:visibility="visible"
         robo:layout_heightPercent="10%" />
 
+    <ImageButton
+        android:id="@+id/beaconImageButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_toLeftOf="@id/nearyBeaconStatusTextView"
+        android:layout_below="@+id/topContentFrameLayout"
+        android:visibility="visible"
+        android:background="@color/transparent"
+        android:src="@drawable/waves"/>
 
 </android.support.percent.PercentRelativeLayout>

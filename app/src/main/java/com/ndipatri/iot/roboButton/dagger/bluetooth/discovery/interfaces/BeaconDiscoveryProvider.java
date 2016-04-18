@@ -1,7 +1,6 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
-import android.util.Log;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
@@ -70,17 +69,12 @@ public abstract class BeaconDiscoveryProvider {
         // Some beacon information is stored in the Google Cloud so it's available to
         // all consumers of these beacons and is mutable.
         //
-        // We could use Google's NearbyAPI, but since we're already using the ProximityAPI, we'll use that...
+        // We could use Google's NearbyAPI, but it has requirements on the foregrounded-ness of
+        // our app, so we use the ProximityAPI, particularly since we're already using it...
         //
-        // We only do this when we first detect the nearby beacon
-        if (!beaconDao.getNearbyBeacon(beacon.getHardwareAddress()).isPresent()) {
+        retrieveBeaconInfoFromCloud(beacon);
 
-            beaconDao.addNearbyBeacon(beacon);
-
-            Log.d("Retrieving beacon attachment...");
-
-            retrieveBeaconInfoFromCloud(beacon);
-        }
+        beaconDao.putNearbyBeacon(beacon);
 
         // Since we've found a beacon, we immediately emit event.  If the above 'information' retrieval succeeds,
         // it will emit another.
@@ -110,13 +104,13 @@ public abstract class BeaconDiscoveryProvider {
                     Log.d("Information retrieved for found beacon: '" + beaconAttachment.get() + "'.");
 
                     beacon.setDescription(beaconAttachment.get().getBeaconDescription());
-                    beacon.setRange(beaconAttachment.get().getBeaconRange());
-                    beaconDao.update(beacon);
+                    beacon.setDistanceThreshold(beaconAttachment.get().getBeaconRange());
+                    beaconDao.putNearbyBeacon(beacon);
+
+                    bus.post(new BeaconFoundEvent(beacon));
                 } else {
                     Log.d("No information exists for found beacon!");
                 }
-
-                bus.post(new BeaconFoundEvent(beacon));
             }
         });
     }

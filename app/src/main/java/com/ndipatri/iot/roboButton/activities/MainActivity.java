@@ -6,6 +6,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import com.google.common.base.Optional;
@@ -18,6 +19,7 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -70,6 +72,9 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.nearyBeaconStatusTextView)
     TextView nearyBeaconStatusTextView;
 
+    @InjectView(R.id.beaconImageButton)
+    ImageButton beaconImageButton;
+
     @InjectView(R.id.nearbyButtonScrollView)
     View nearbyButtonScrollView;
 
@@ -104,18 +109,29 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected void renderViews() {
-        Set<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
 
-        if (beacons.isEmpty()) {
+        if (!closestBeaconOptional.isPresent()) {
             nearyBeaconStatusTextView.setVisibility(View.INVISIBLE);
+            beaconImageButton.setVisibility(View.INVISIBLE);
             nearbyButtonScrollView.setVisibility(View.GONE);
 
             scanningTextView.setVisibility(View.VISIBLE);
             scanningTextView.setText(R.string.scanning_for_beacons);
             indeterminateProgressBar.setVisibility(View.VISIBLE);
         } else {
-            updateNearbyBeaconStatusText(beacons);
+            final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+
+            nearyBeaconStatusTextView.setText(closestBeacon.getName() + getString(R.string.is_nearby));
             nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
+            beaconImageButton.setVisibility(View.VISIBLE);
+            beaconImageButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
+                    dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
+                }
+            });
 
             List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
 
@@ -133,31 +149,6 @@ public class MainActivity extends RoboBaseActivity {
 
                 renderAnyConnectedButtons(onlineButtons);
             }
-        }
-    }
-
-    /**
-     * Renders text to indicate which, if any, beacons are nearby.
-     * @return The number of nearby beacons.
-     */
-    protected void updateNearbyBeaconStatusText(Set<EddystoneBeacon> beacons) {
-
-        StringBuilder sbuf = new StringBuilder();
-
-        int regionCount = 0;
-
-        for (EddystoneBeacon nearbyBeacon : beacons) {
-            if (nearbyBeacon.getDescription().isPresent()) {
-                regionCount++;
-                sbuf.append(nearbyBeacon.getDescription().get());
-                sbuf.append(",");
-            }
-        }
-        if (regionCount > 0) {
-            // remove trailing ','
-            sbuf.deleteCharAt(sbuf.length() - 1);
-
-            nearyBeaconStatusTextView.setText(sbuf.toString() + (regionCount < 2 ? " is " : " are ") + "nearby.");
         }
     }
 
@@ -275,19 +266,9 @@ public class MainActivity extends RoboBaseActivity {
 
     @Subscribe
     public void onButtonUpdatedEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
+        Log.d("onButtonUpdateEvent()");
 
         renderViews();
-
-        /**
-        Optional<Button> updatedButton = buttonDao.getButton(buttonUpdatedEvent.getButtonId());
-        if (updatedButton.isPresent()) {
-
-            Log.d("onButtonUpdatedEvent('" + updatedButton.get() + ").')");
-
-            // After a button fragment is rendered, it will handle button state changes on its own.
-            renderButtonFragmentIfNotAlready(buttonUpdatedEvent.buttonId);
-        }
-         **/
     }
 
     //endregion

@@ -90,15 +90,11 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         final Button button = getButton().get();
                         final String newButtonDescription = nameEditText.getText().toString();
 
-                        Set<EddystoneBeacon> nearbyBeacons = beaconDao.getNearbyBeacons();
+                        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
 
-                        if (null == button.getName() || !button.getName().equals(newButtonDescription)) {
-                            if (!nearbyBeacons.isEmpty()) {
-                                // NJD TODO - For now, choose first.. should sort beacons based on RSSI??
-                                final EddystoneBeacon beacon = (EddystoneBeacon) nearbyBeacons.toArray()[0];
-
-                                updateButtonDescription(button, newButtonDescription, beacon);
-                            }
+                        if (closestBeaconOptional.isPresent() &&
+                            (null == button.getName() || !button.getName().equals(newButtonDescription))) {
+                                updateButtonDescription(button, newButtonDescription, closestBeaconOptional.get());
                         }
                     }
 

@@ -41,21 +41,25 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
         discoveryHelper.stopResourceDiscovery();
     }
 
-
     @Override
     public void processResourceFound(EddystoneBeacon foundBeacon) {
-        processBeaconFound(foundBeacon);
+        processBeaconFound(simulateCurrentDistance(foundBeacon));
         processBeaconFound(getEddystoneTelemetryBeacon(foundBeacon.getHardwareAddress(), foundBeacon.getNamespaceHex(), foundBeacon.getInstanceHex()));
     }
 
     private EddystoneBeacon getEddystoneTelemetryBeacon(String hardwareAddress, String namespace, String instance) {
-        EddystoneBeacon eddystoneBeacon = new EddystoneBeacon(hardwareAddress, namespace, instance);
-        eddystoneBeacon.setRssi(10);
-        eddystoneBeacon.setTxPower(20);
-        eddystoneBeacon.setTemperature(75.2f);
-        eddystoneBeacon.setBatteryVoltage((short) 3);
+        EddystoneBeacon updatedEddystoneBeacon = new EddystoneBeacon(hardwareAddress, namespace, instance);
+        updatedEddystoneBeacon.setTemperature(75.2f);
+        updatedEddystoneBeacon.setBatteryVoltage((short) 3);
 
-        return eddystoneBeacon;
+        return simulateCurrentDistance(updatedEddystoneBeacon);
+    }
+
+    private EddystoneBeacon simulateCurrentDistance(EddystoneBeacon foundBeacon) {
+        // For now, just assume the beacon is nearby
+        foundBeacon.setCurrentDistance(20);
+
+        return foundBeacon;
     }
 
     @Override
