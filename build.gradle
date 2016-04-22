@@ -37,9 +37,9 @@ subprojects {
 
 project.ext.set("currentGradleVersion", "2.10")
 project.ext.set("currentBuildToolsVersion", "21.1.1")
-project.ext.set("currentCompileSdkVersion", 21)
-project.ext.set("currentMinSdkVersion", 21)
-project.ext.set("currentTargetSdkVersion", 21)
+project.ext.set("currentCompileSdkVersion", 23)
+project.ext.set("currentMinSdkVersion", 23)
+project.ext.set("currentTargetSdkVersion", 23)
 
 task wrapper(type: Wrapper) {
     gradleVersion = project.ext.get("currentGradleVersion")

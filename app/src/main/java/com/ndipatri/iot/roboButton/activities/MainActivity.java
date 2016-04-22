@@ -109,7 +109,7 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected void renderViews() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
 
         if (!closestBeaconOptional.isPresent()) {
             nearyBeaconStatusTextView.setVisibility(View.INVISIBLE);

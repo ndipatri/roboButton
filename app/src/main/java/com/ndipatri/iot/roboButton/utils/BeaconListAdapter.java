@@ -69,7 +69,7 @@ public class BeaconListAdapter extends BaseAdapter {
     }
 
     private void updateBeaconList() {
-        eddystoneBeaconList = beaconDao.getNearbyBeacons();
+        eddystoneBeaconList = beaconDao.getAllDetectedBeacons();
         Log.d("updateBeaconList(): " + eddystoneBeaconList);
     }
 
@@ -108,9 +108,7 @@ public class BeaconListAdapter extends BaseAdapter {
             holder.currentDistance.setText("distance: unknown.");
         }
 
-        if (localEddystoneBeacon.getDistanceThreshold().isPresent()) {
-            holder.distanceThreshold.setText("threshold: " + localEddystoneBeacon.getDistanceThreshold().get() + "ft");
-        }
+        holder.distanceThreshold.setText("threshold: " + localEddystoneBeacon.getDistanceThreshold() + "ft");
 
         if (localEddystoneBeacon.getTemperature() != null) {
             holder.temperatureTextView.setText("Temp: " + localEddystoneBeacon.getTemperature());

@@ -90,7 +90,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         final Button button = getButton().get();
                         final String newButtonDescription = nameEditText.getText().toString();
 
-                        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+                        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
 
                         if (closestBeaconOptional.isPresent() &&
                             (null == button.getName() || !button.getName().equals(newButtonDescription))) {

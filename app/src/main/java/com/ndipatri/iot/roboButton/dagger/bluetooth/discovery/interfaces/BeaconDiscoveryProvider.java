@@ -116,6 +116,6 @@ public abstract class BeaconDiscoveryProvider {
     }
 
     protected Optional<EddystoneBeacon> getExistingBeacon(String hardwareAddress) {
-        return beaconDao.getNearbyBeacon(hardwareAddress);
+        return beaconDao.getDetectedBeacon(hardwareAddress);
     }
 }

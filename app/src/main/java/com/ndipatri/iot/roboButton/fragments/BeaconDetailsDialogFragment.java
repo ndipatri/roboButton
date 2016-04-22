@@ -130,7 +130,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
-        return beaconDao.getNearbyBeacon(getBeaconHardwareAddress());
+        return beaconDao.getDetectedBeacon(getBeaconHardwareAddress());
     }
 
     protected void setupViews() {
@@ -147,10 +147,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             descriptionEditText.setHint(beacon.getDescription().get());
         }
 
-        if (beacon.getDistanceThreshold().isPresent()) {
-            rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold().get()));
-            sensitivitySeekbar.setProgress(beacon.getDistanceThreshold().get());
-        }
+        rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold()));
+        sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());
 
         sensitivitySeekbar.setMax(100); // a range value between 0 and 100
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

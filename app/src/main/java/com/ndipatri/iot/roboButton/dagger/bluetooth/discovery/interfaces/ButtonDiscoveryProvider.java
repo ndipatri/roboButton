@@ -64,7 +64,7 @@ public abstract class ButtonDiscoveryProvider {
         public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
 
             // Make sure at last one beacon is present ...
-            if (!beaconDao.getNearbyBeacons().isEmpty()) {
+            if (!beaconDao.getAllDetectedBeacons().isEmpty()) {
                 startButtonDiscovery();
             }
         }
@@ -73,7 +73,7 @@ public abstract class ButtonDiscoveryProvider {
         public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
 
             // See if all beacons have been lost...
-            if (beaconDao.getNearbyBeacons().isEmpty()) {
+            if (beaconDao.getAllDetectedBeacons().isEmpty()) {
                 Log.d("No nearby beacons.. Stopping button discovery.");
                 stopButtonDiscovery();
             }

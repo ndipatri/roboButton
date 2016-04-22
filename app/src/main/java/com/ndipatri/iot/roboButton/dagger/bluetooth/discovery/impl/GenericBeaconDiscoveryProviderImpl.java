@@ -26,9 +26,7 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
-import java.util.Map;
 
 /**
  * When 'startBeaconDiscovery()' is called, this class will perform a scan for a defined period of time looking for Regions.
@@ -55,38 +53,15 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private BluetoothAdapter mBluetoothAdapter;
 
-    // This is a 'constant of sensitivity' that is used to determine if the path loss is minimal
-    // to consider a beacon in range.
-    private int DEFAULT_DISTANCE_THRESHOLD = 40;
+    private ScanCallback beaconFoundScanRunnable = getBeaconFoundScanRunnable();
+    private ScanSettings beaconFoundScanSettings;
 
-    // If we've heard from a EddystoneBeacon and then stop hearing from the EddystoneBeacon (which isn't the same as INFERIOR RSSI),
-    // this is the number of scan periods we wait before declaring the EddystoneBeacon 'lost'.
-    private int beaconLostScanIntervals = 2;
-    
-    // This is how long we allow BLE to scan before resting.
-    private int beaconScanIntervalMillis = 5000;
-    private int beaconScanDutyCycePercent = 95;
-
-    // This is how many consecutive 'INFERIOR' RSSI measurements we need before declaring the eddystoneBeacon lost.
-    private int beaconInferiorRSSICountThreshold = 2;
-
-    private ScanCallback scanRunnable = getScanRunnable();
+    private ScanCallback beaconLostScanRunnable = getBeaconLostScanRunnable();
+    private ScanSettings beaconLostScanSettings;
 
     ArrayList<ScanFilter> scanFilters;
 
     private BluetoothLeScanner scanner;
-
-    private final ScanSettings scanSettings;
-
-    /**
-     * Key: Found EddystoneBeacon
-     * Object:  Number of scans for which this eddystoneBeacon was not found.
-     * 
-     * The idea is, when a EddystoneBeacon is first put in this map, it is 'Found'.  If a EddystoneBeacon's RSSI too low,
-     * it is removed from this map..  If, however, the EddystoneBeacon just disappears (e.g. doesn't come back in a scan),
-     * then we will eventually assume it's 'Lost', but only after it hasn't been found for a number of scan periods.
-     */
-    Map<EddystoneBeacon, MutableInteger> regionToLostMetricMap = new HashMap<>();
 
     public GenericBeaconDiscoveryProviderImpl(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         super(context, bus, beaconDao, proximityBeaconHelper);
@@ -94,9 +69,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         scanFilters = new ArrayList<>();
         scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());
 
-        // An aggressive scan for nearby devices that reports immediately... With this scan type, we only run to scan
-        // for a short period of time..
-        scanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build();
+        beaconFoundScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build();
+        beaconLostScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.CALLBACK_TYPE_MATCH_LOST).build();
     }
 
     @Override
@@ -110,10 +84,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         if (checkForBluetoothScanner()) {
 
             // This is an idempotent operation
-            scanner.startScan(scanFilters, scanSettings, scanRunnable);
-
-            // We should not let scan run indefinitely as it consumes POWER!
-            new Handler().postDelayed(scanTimeoutRunnable, beaconScanIntervalMillis);
+            scanner.startScan(scanFilters, beaconFoundScanSettings, beaconFoundScanRunnable);
+            scanner.startScan(scanFilters, beaconLostScanSettings, beaconLostScanRunnable);
         } else {
             stopBeaconDiscovery();
         }
@@ -136,7 +108,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         Log.d("Stopping EddystoneBeacon discovery ...");
 
         if (checkForBluetoothScanner()) {
-            scanner.stopScan(scanRunnable);
+            scanner.stopScan(beaconFoundScanRunnable);
+            scanner.stopScan(beaconLostScanRunnable);
         }
     }
 
@@ -150,46 +123,29 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         return btEnabled;
     }
 
-    private Runnable scanTimeoutRunnable = new Runnable() {
-        @Override
-        public void run() {
-
-            if (scanning) {
-
-                stopBeaconDiscovery();
-
-                // When a beacon is detected, its 'LostMetric' gets removed.  Otherwise, at the end of a scan
-                // period, all previously detected beacons get their metric increased by '1'.
-                // This is how we detect Regions that are just lost and do no necessarily degrade w.r.t RSSI over time.
-                Iterator<EddystoneBeacon> lostRegionIterator = regionToLostMetricMap.keySet().iterator();
-                while (lostRegionIterator.hasNext()) {
-                    EddystoneBeacon lostEddystoneBeacon = lostRegionIterator.next();
-                    MutableInteger lostMetric = regionToLostMetricMap.get(lostEddystoneBeacon);
-
-                    if (lostMetric.value >= beaconLostScanIntervals) {
-                        Log.d("Rejecting stale beacon '" + lostEddystoneBeacon + ".");
-                        processBeaconLost(lostEddystoneBeacon);
-                        lostRegionIterator.remove();
-                    } else {
-                        lostMetric.value += 1;
-                        Log.d("Incrementing 'LostMetric' to '" + lostMetric.value + "' for beacon '" + lostEddystoneBeacon + ".");
-                    }
+    // NJD TODO - if this callback works, we shoudl use it to call
+    // processBeaconLost(discoveredEddystoneBeacon);
+    private ScanCallback getBeaconLostScanRunnable() {
+        return new ScanCallback() {
+            @Override
+            public void onScanResult(int callbackType, ScanResult result) {
+                ScanRecord scanRecord = result.getScanRecord();
+                if (scanRecord == null) {
+                    return;
                 }
 
-                new Handler().postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        startBeaconDiscovery(inBackground);
-                    }
-                }, getBeaconScanRestPeriod());
+                Log.d("onScanResult(): For Lost Filter!");
             }
-        }
-    };
 
-    private ScanCallback getScanRunnable() {
+            @Override
+            public void onScanFailed(int errorCode) {
+                Log.d("onScanFailed(): For Lost Filter!");
+            }
+        };
+    }
+
+    private ScanCallback getBeaconFoundScanRunnable() {
         return new ScanCallback() {
-
-            Map<BluetoothDevice, MutableInteger> successiveInferiorRSSICountMap = new HashMap<BluetoothDevice, MutableInteger>();
 
             @Override
             public void onScanResult(int callbackType, ScanResult result) {
@@ -225,13 +181,13 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                             discoveredEddystoneBeacon = new EddystoneBeacon(device.getAddress(), namespaceHexString, instanceHexString);
                         }
 
-                        processCurrentDistance(device, txPower, rssi, discoveredEddystoneBeacon);
+                        processDiscoveredBeacon(device, txPower, rssi, discoveredEddystoneBeacon);
 
                         break;
 
                     case EddystoneConstants.TLM_FRAME_TYPE:
 
-                        Optional<EddystoneBeacon> eddystoneBeacon = beaconDao.getNearbyBeacon(device.getAddress());
+                        Optional<EddystoneBeacon> eddystoneBeacon = beaconDao.getDetectedBeacon(device.getAddress());
                         if (eddystoneBeacon.isPresent()) {
                             processTelemetryPacket(eddystoneBeacon.get(), serviceData);
                         }
@@ -264,44 +220,16 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 }
             }
 
-            private void processCurrentDistance(BluetoothDevice device, int txPower, int rssi, EddystoneBeacon discoveredEddystoneBeacon) {
-
-                int distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
-                if (discoveredEddystoneBeacon.getDistanceThreshold().isPresent()) {
-                    distanceThreshold = discoveredEddystoneBeacon.getDistanceThreshold().get();
-                }
+            private void processDiscoveredBeacon(BluetoothDevice device, int txPower, int rssi, EddystoneBeacon discoveredEddystoneBeacon) {
 
                 // NJD TODO - BS-oversimplistic-math-alert!
                 int currentDistance = Math.abs(txPower - rssi);
 
                 discoveredEddystoneBeacon.setCurrentDistance(currentDistance);
 
-                Log.d("EddystoneBeacon at distance '" + currentDistance + "', (" + discoveredEddystoneBeacon + ")'!");
+                Log.d("EddystoneBeacon detected at distance '" + currentDistance + "', (" + discoveredEddystoneBeacon + ")'!");
 
-                if (currentDistance < distanceThreshold) {
-                    Log.d("EddystoneBeacon is NEARBY!");
-                    processBeaconFound(discoveredEddystoneBeacon);
-
-                    successiveInferiorRSSICountMap.put(device, new MutableInteger(0)); // reset low pass filter for this device
-                    regionToLostMetricMap.put(discoveredEddystoneBeacon, new MutableInteger(0)); // reset the 'LostMetric' value back to 0.
-                } else {
-                    Log.d("EddystoneBeacon is LOST!");
-
-                    MutableInteger inferiorRSSIInteger = successiveInferiorRSSICountMap.get(device);
-                    if (inferiorRSSIInteger == null) {
-                        inferiorRSSIInteger = new MutableInteger(0);
-                        successiveInferiorRSSICountMap.put(device, inferiorRSSIInteger);
-                    }
-                    inferiorRSSIInteger.value += 1;
-
-                    // This is an attempt to 'low pass filter' the RSSI measurements as at times they can be
-                    // spurious.
-                    if (inferiorRSSIInteger.value >= beaconInferiorRSSICountThreshold) {
-                        successiveInferiorRSSICountMap.remove(device);
-                        processBeaconLost(discoveredEddystoneBeacon);
-                        regionToLostMetricMap.remove(discoveredEddystoneBeacon);
-                    }
-                }
+                processBeaconFound(discoveredEddystoneBeacon);
             }
 
             private void processTelemetryPacket(EddystoneBeacon eddystoneBeacon, final byte[] serviceData)  {
@@ -332,19 +260,6 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 processBeaconFound(eddystoneBeacon);
             }
         };
-    }
-
-    private class MutableInteger {
-        Integer value;
-        
-        public MutableInteger(Integer value) {
-            this.value = value;
-        }
-        
-    }
-
-    protected int getBeaconScanRestPeriod() {
-        return inBackground ? beaconScanIntervalMillis*(1-beaconScanDutyCycePercent/100)  : 0;
     }
 
     private static class EddystoneConstants {

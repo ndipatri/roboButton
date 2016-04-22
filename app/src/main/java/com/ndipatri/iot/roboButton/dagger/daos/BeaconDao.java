@@ -1,52 +1,57 @@
 package com.ndipatri.iot.roboButton.dagger.daos;
 
 import com.google.common.base.Optional;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Ordering;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 
 public class BeaconDao {
 
-    private ConcurrentHashMap<String, EddystoneBeacon> nearbyBeacons = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<String, EddystoneBeacon> detectedBeacons = new ConcurrentHashMap<>();
 
     public void putNearbyBeacon(final EddystoneBeacon foundBeacon) {
-        nearbyBeacons.put(foundBeacon.getHardwareAddress(), foundBeacon);
+        detectedBeacons.put(foundBeacon.getHardwareAddress(), foundBeacon);
     }
 
-    public List<EddystoneBeacon> getNearbyBeacons() {
-        return Ordering.natural().immutableSortedCopy(nearbyBeacons.values());
+    public List<EddystoneBeacon> getAllDetectedBeacons() {
+        return Ordering.natural().immutableSortedCopy(detectedBeacons.values());
     }
 
-    public Optional<EddystoneBeacon> getClosestBeacon() {
+    /**
+     * Not only in this beacon 'nearby', it's also within its own defined
+     * distance threshold.
+     * @return
+     */
+    public Optional<EddystoneBeacon> getClosestBeaconWithinItsOwnThreshold() {
 
         EddystoneBeacon closestBeacon = null;
 
-        List<EddystoneBeacon> closestBeacons = Ordering.natural().leastOf(nearbyBeacons.values(), 1);
+        List<EddystoneBeacon> closestBeacons = Ordering.natural().leastOf(detectedBeacons.values(), 1);
 
         if (closestBeacons.size() > 0) {
             closestBeacon = closestBeacons.get(0);
         }
 
+        if (closestBeacon.getCurrentDistance().get() > closestBeacon.getDistanceThreshold()) {
+            // Filter out nearby beacons that aren't within the given radius.'
+            closestBeacon = null;
+        }
+
         return Optional.fromNullable(closestBeacon);
     }
 
-    public Optional<EddystoneBeacon> getNearbyBeacon(String hardwareAddress) {
-        return Optional.fromNullable(nearbyBeacons.get(hardwareAddress));
+    public Optional<EddystoneBeacon> getDetectedBeacon(String hardwareAddress) {
+        return Optional.fromNullable(detectedBeacons.get(hardwareAddress));
     }
 
     public void deleteAll() {
-        nearbyBeacons.clear();
+        detectedBeacons.clear();
     }
 
     public void delete(EddystoneBeacon beacon) {
-        nearbyBeacons.remove(beacon.getHardwareAddress());
+        detectedBeacons.remove(beacon.getHardwareAddress());
     }
 }

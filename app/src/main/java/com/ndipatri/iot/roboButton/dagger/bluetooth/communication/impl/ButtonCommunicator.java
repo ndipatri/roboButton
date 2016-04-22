@@ -232,9 +232,9 @@ public abstract class ButtonCommunicator {
 
         @Subscribe
         public void onBeaconLost(final BeaconLostEvent event) {
-            // See if all beacons have been lost...
-            List<EddystoneBeacon> beacons = beaconDao.getNearbyBeacons();
-            if (beacons.isEmpty()) {
+            // See if we're still within a beacon distance threshold
+            Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+            if (!closestBeaconOptional.isPresent()) {
                 stop();
                 notificationHelper.clearAllNotifications();
             }
@@ -332,8 +332,7 @@ public abstract class ButtonCommunicator {
     }
 
     protected void retrieveButtonNameFromCloud(final Button button) {
-        // NJD TODO - we shoud get teh one with highest RSSI?
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         if (closestBeaconOptional.isPresent()) {
 
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account

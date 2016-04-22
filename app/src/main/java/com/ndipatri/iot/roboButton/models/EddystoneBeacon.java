@@ -11,6 +11,8 @@ import org.apache.commons.codec.binary.*;
 
 public class EddystoneBeacon implements Comparable {
 
+    public static final int DEFAULT_DISTANCE_THRESHOLD = 40;
+
     private String hardwareAddress;
     private String namespaceHex;
     private String instanceHex;
@@ -18,7 +20,7 @@ public class EddystoneBeacon implements Comparable {
     private Float temperature = null;
     private Integer currentDistance = null;
     private String description;
-    private Integer distanceThreshold;
+    private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
 
     public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
         this.hardwareAddress = hardwareAddress;
@@ -108,8 +110,8 @@ public class EddystoneBeacon implements Comparable {
         this.description = description;
     }
 
-    public Optional<Integer> getDistanceThreshold() {
-        return Optional.fromNullable(distanceThreshold);
+    public Integer getDistanceThreshold() {
+        return distanceThreshold;
     }
 
     public void setDistanceThreshold(Integer distanceThreshold) {
