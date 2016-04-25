@@ -130,7 +130,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
-        return beaconDao.getDetectedBeacon(getBeaconHardwareAddress());
+        return beaconDao.getBeacon(getBeaconHardwareAddress());
     }
 
     protected void setupViews() {

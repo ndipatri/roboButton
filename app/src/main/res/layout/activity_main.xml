@@ -83,6 +83,6 @@
         android:layout_below="@+id/topContentFrameLayout"
         android:visibility="visible"
         android:background="@color/transparent"
-        android:src="@drawable/waves"/>
+        android:src="@drawable/beacon"/>
 
 </android.support.percent.PercentRelativeLayout>

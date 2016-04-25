@@ -41,8 +41,7 @@ public abstract class BeaconDiscoveryProvider {
         this.bus = bus;
         this.beaconDao = beaconDao;
         this.proximityBeaconHelper = proximityBeaconHelper;
-
-        beaconDao.deleteAll();
+        beaconDao.declareAllLost();
     }
 
     public void startBeaconDiscovery(final boolean inBackground) {
@@ -83,7 +82,7 @@ public abstract class BeaconDiscoveryProvider {
 
     protected void processBeaconLost(EddystoneBeacon beacon) {
         Log.d("Lost beacon! (" + beacon + "')");
-        beaconDao.delete(beacon);
+        beaconDao.declareLost(beacon);
         bus.post(new BeaconLostEvent(beacon));
     }
 
@@ -116,6 +115,6 @@ public abstract class BeaconDiscoveryProvider {
     }
 
     protected Optional<EddystoneBeacon> getExistingBeacon(String hardwareAddress) {
-        return beaconDao.getDetectedBeacon(hardwareAddress);
+        return beaconDao.getBeacon(hardwareAddress);
     }
 }

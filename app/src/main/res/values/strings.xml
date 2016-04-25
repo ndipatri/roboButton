@@ -42,4 +42,6 @@
     <string name="near">near</string>
     <string name="far">far</string>
     <string name="is_nearby">" is nearby."</string>
+    <string name="user_permission_requested">User Permission Required</string>
+    <string name="grant_fine_location_access">Grant Fine Location</string>
 </resources>

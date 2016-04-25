@@ -1,7 +1,12 @@
 package com.ndipatri.iot.roboButton.activities;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
@@ -10,6 +15,7 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
+import com.ndipatri.iot.roboButton.fragments.GrantFineLocationAccessDialogFragment;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -28,6 +34,7 @@ public class RoboBaseActivity extends Activity {
     protected BluetoothProvider bluetoothProvider;
 
     protected EnableBluetoothDialogFragment enableBluetoothDialogFragment;
+    protected GrantFineLocationAccessDialogFragment grantFineLocationAccessDialogFragment;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +48,7 @@ public class RoboBaseActivity extends Activity {
         super.onResume();
 
         promptUserForBluetoothActivationIfNecessary();
+        promptUserForLocationPermissionIfNecessary();
 
         bus.register(ottoBusListener);
     }
@@ -100,6 +108,34 @@ public class RoboBaseActivity extends Activity {
         }
     }
 
+    private void promptUserForLocationPermissionIfNecessary() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                grantFineLocationAccessDialogFragment = new GrantFineLocationAccessDialogFragment();
+                grantFineLocationAccessDialogFragment.show(getFragmentManager().beginTransaction(), "grant location access dialog");
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           String permissions[],
+                                           int[] grantResults) {
+        switch (requestCode) {
+            case GrantFineLocationAccessDialogFragment.PERMISSION_REQUEST_COARSE_LOCATION: {
+                if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    Log.d("coarse location permission granted");
+                    postBluetoothConfirmationSetup();
+                } else {
+                    Toast.makeText(this, "This application cannot run without Fine Location Access!", Toast.LENGTH_SHORT).show();
+                    stopBluetoothMonitoringService();
+                    finish();
+                }
+                return;
+            }
+        }
+    }
+
     protected void postBluetoothConfirmationSetup() {
         final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
         startService(buttonDiscoveryServiceIntent);
@@ -109,4 +145,6 @@ public class RoboBaseActivity extends Activity {
         final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
         stopService(buttonDiscoveryServiceIntent);
     }
+
+
 }

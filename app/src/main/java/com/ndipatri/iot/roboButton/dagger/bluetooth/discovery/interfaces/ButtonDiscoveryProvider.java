@@ -1,19 +1,14 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
-import android.util.Log;
 
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
-
-import java.util.List;
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -64,7 +59,7 @@ public abstract class ButtonDiscoveryProvider {
         public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
 
             // Make sure at last one beacon is present ...
-            if (!beaconDao.getAllDetectedBeacons().isEmpty()) {
+            if (!beaconDao.getAllNearbyBeaconsOrderedByDistance().isEmpty()) {
                 startButtonDiscovery();
             }
         }
@@ -73,7 +68,7 @@ public abstract class ButtonDiscoveryProvider {
         public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
 
             // See if all beacons have been lost...
-            if (beaconDao.getAllDetectedBeacons().isEmpty()) {
+            if (beaconDao.getAllNearbyBeaconsOrderedByDistance().isEmpty()) {
                 Log.d("No nearby beacons.. Stopping button discovery.");
                 stopButtonDiscovery();
             }

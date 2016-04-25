@@ -12,6 +12,7 @@ import org.apache.commons.codec.binary.*;
 public class EddystoneBeacon implements Comparable {
 
     public static final int DEFAULT_DISTANCE_THRESHOLD = 40;
+    public static final int OUT_OF_RANGE = -999;
 
     private String hardwareAddress;
     private String namespaceHex;
@@ -118,12 +119,16 @@ public class EddystoneBeacon implements Comparable {
         this.distanceThreshold = distanceThreshold;
     }
 
-    public Optional<Integer> getCurrentDistance() {
-        return Optional.fromNullable(currentDistance);
+    public Integer getCurrentDistance() {
+        return currentDistance;
     }
 
     public void setCurrentDistance(Integer currentDistance) {
         this.currentDistance = currentDistance;
+    }
+
+    public boolean isInRange() {
+        return getCurrentDistance() != OUT_OF_RANGE;
     }
 
     @Override

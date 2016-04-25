@@ -10,7 +10,6 @@ import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
-import android.os.Handler;
 import android.os.ParcelUuid;
 
 import com.google.common.base.Optional;
@@ -26,7 +25,6 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 
 /**
  * When 'startBeaconDiscovery()' is called, this class will perform a scan for a defined period of time looking for Regions.
@@ -70,7 +68,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());
 
         beaconFoundScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build();
-        beaconLostScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.CALLBACK_TYPE_MATCH_LOST).build();
+        beaconLostScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).build();
     }
 
     @Override
@@ -82,10 +80,14 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
         //Check to see if the device supports Bluetooth and that it's turned on
         if (checkForBluetoothScanner()) {
-
-            // This is an idempotent operation
-            scanner.startScan(scanFilters, beaconFoundScanSettings, beaconFoundScanRunnable);
-            scanner.startScan(scanFilters, beaconLostScanSettings, beaconLostScanRunnable);
+            try {
+                // This is an idempotent operation
+                scanner.startScan(scanFilters, beaconFoundScanSettings, beaconFoundScanRunnable);
+                scanner.startScan(scanFilters, beaconLostScanSettings, beaconLostScanRunnable);
+            } catch (SecurityException ex) {
+                scanning = false;
+                return;
+            }
         } else {
             stopBeaconDiscovery();
         }
@@ -124,17 +126,24 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     }
 
     // NJD TODO - if this callback works, we shoudl use it to call
-    // processBeaconLost(discoveredEddystoneBeacon);
     private ScanCallback getBeaconLostScanRunnable() {
         return new ScanCallback() {
             @Override
             public void onScanResult(int callbackType, ScanResult result) {
+
+                Log.d("onScanResult(): Lost beacon!");
                 ScanRecord scanRecord = result.getScanRecord();
                 if (scanRecord == null) {
                     return;
                 }
 
-                Log.d("onScanResult(): For Lost Filter!");
+                final BluetoothDevice device = result.getDevice();
+
+                Optional<EddystoneBeacon> eddystoneBeaconOptional = getExistingBeacon(device.getAddress());
+                if (eddystoneBeaconOptional.isPresent()) {
+                    Log.d("onScanResult(): for previously-found beacon '" + eddystoneBeaconOptional.get() + "'.");
+                    processBeaconLost(eddystoneBeaconOptional.get());
+                }
             }
 
             @Override
@@ -187,7 +196,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                     case EddystoneConstants.TLM_FRAME_TYPE:
 
-                        Optional<EddystoneBeacon> eddystoneBeacon = beaconDao.getDetectedBeacon(device.getAddress());
+                        Optional<EddystoneBeacon> eddystoneBeacon = beaconDao.getBeacon(device.getAddress());
                         if (eddystoneBeacon.isPresent()) {
                             processTelemetryPacket(eddystoneBeacon.get(), serviceData);
                         }
