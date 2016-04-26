@@ -44,4 +44,12 @@
     <string name="is_nearby">" is nearby."</string>
     <string name="user_permission_requested">User Permission Required</string>
     <string name="grant_fine_location_access">Grant Fine Location</string>
+    <string name="in_vehicle">in vehicle</string>
+    <string name="on_bicycle">on bicycle</string>
+    <string name="on_foot">on foot</string>
+    <string name="running">running</string>
+    <string name="still">still</string>
+    <string name="tilting">tilting</string>
+    <string name="walking">walking</string>
+    <string name="unidentifiable_activity">unidentifiable activity %1$d</string>
 </resources>

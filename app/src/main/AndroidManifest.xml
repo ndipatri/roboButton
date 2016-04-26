@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.USE_CREDENTIALS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
 
     <!-- Declaration that this app is usable on phones with Bluetooth Low Energy. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
@@ -64,6 +65,13 @@
             android:screenOrientation="portrait"/>
 
         <service android:name=".services.MonitoringService" android:exported="false"/>
+
+        <!-- Service that provides activity recognition data. Setting the android:exported attribute
+             to "false" stops other apps from starting this service, even when using an explicit
+             intent. -->
+        <service
+            android:name=".services.DetectedUserActivitiesIntentService"
+            android:exported="false" />
 
         <receiver android:name=".receivers.BootReceiver" >
             <intent-filter>
