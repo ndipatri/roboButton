@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
+import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -19,7 +20,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Log.d("onReceive()");
         final Intent buttonDiscoveryServiceIntent = new Intent(context, MonitoringService.class);
-        buttonDiscoveryServiceIntent.putExtra(MonitoringService.RUN_IN_BACKGROUND, true);
+        buttonDiscoveryServiceIntent.putExtra(RBApplication.USER_IS_STILL, true);
         context.startService(buttonDiscoveryServiceIntent);
     }
 }

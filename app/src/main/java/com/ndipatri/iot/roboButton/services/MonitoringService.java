@@ -1,10 +1,16 @@
 package com.ndipatri.iot.roboButton.services;
 
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.IBinder;
-import android.util.Log;
 
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.common.api.ResultCallback;
+import com.google.android.gms.common.api.Status;
+import com.google.android.gms.location.ActivityRecognition;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
@@ -12,6 +18,8 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconD
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.roboButton.utils.UserActivityConstants;
 
 import javax.inject.Inject;
 
@@ -23,9 +31,7 @@ import javax.inject.Inject;
 
 public class MonitoringService extends Service {
 
-    public static final String TAG = MonitoringService.class.getCanonicalName();
-
-    public static final String RUN_IN_BACKGROUND = "run_in_background";
+    private static RoboLogger Log = new RoboLogger(MonitoringService.class);
 
     @Inject
     BusProvider bus;
@@ -46,7 +52,7 @@ public class MonitoringService extends Service {
     public void onCreate() {
         super.onCreate();
 
-        Log.d(TAG, "onCreate()");
+        Log.d("onCreate()");
 
         ((RBApplication) getApplication()).getGraph().inject(this);
 
@@ -57,16 +63,20 @@ public class MonitoringService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        Log.d(TAG, "Starting.");
-        boolean runInBackground = false;
+        Log.d("Starting.");
+        boolean userIsStill =  false;
 
         if (intent != null) {
-            runInBackground = intent.getBooleanExtra(RUN_IN_BACKGROUND, false);
+            userIsStill = intent.getBooleanExtra(RBApplication.USER_IS_STILL, false);
         }
 
-        Log.d(TAG, "onStartCommand() (runInBackground='" + runInBackground + "').");
+        Log.d("onStartCommand() (userIsStill='" + userIsStill + "').");
 
-        beaconDiscoveryProvider.startBeaconDiscovery(runInBackground);
+        if (userIsStill) {
+            beaconDiscoveryProvider.stopBeaconDiscovery();
+        } else {
+            beaconDiscoveryProvider.startBeaconDiscovery();
+        }
 
         return START_STICKY;
     }
@@ -75,7 +85,7 @@ public class MonitoringService extends Service {
     public void onDestroy() {
         super.onDestroy();
 
-        Log.d(TAG, "onDestroy()");
+        Log.d("onDestroy()");
 
         beaconDiscoveryProvider.stopBeaconDiscovery();
         lightBlueButtonDiscoveryProvider.stopButtonDiscovery();

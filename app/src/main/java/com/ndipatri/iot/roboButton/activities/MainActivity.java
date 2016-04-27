@@ -110,6 +110,7 @@ public class MainActivity extends RoboBaseActivity {
 
     protected void renderViews() {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        boolean isUserStill = RBApplication.getInstance().isUserStill();
 
         if (!closestBeaconOptional.isPresent()) {
             nearyBeaconStatusTextView.setVisibility(View.INVISIBLE);
@@ -117,7 +118,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyButtonScrollView.setVisibility(View.GONE);
 
             scanningTextView.setVisibility(View.VISIBLE);
-            scanningTextView.setText(R.string.scanning_for_beacons);
+            scanningTextView.setText(isUserStill ? R.string.waiting_for_movement : R.string.scanning_for_beacons);
             indeterminateProgressBar.setVisibility(View.VISIBLE);
         } else {
             final EddystoneBeacon closestBeacon = closestBeaconOptional.get();

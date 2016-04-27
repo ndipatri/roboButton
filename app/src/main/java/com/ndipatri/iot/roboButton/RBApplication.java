@@ -1,22 +1,38 @@
 package com.ndipatri.iot.roboButton;
 
 import android.app.Application;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
 import com.facebook.stetho.Stetho;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.common.api.ResultCallback;
+import com.google.android.gms.common.api.Status;
+import com.google.android.gms.location.ActivityRecognition;
+import com.google.android.gms.location.DetectedActivity;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
+import com.ndipatri.iot.roboButton.events.UserMotionEvent;
+import com.ndipatri.iot.roboButton.services.DetectedUserActivitiesIntentService;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.roboButton.utils.UserActivityConstants;
+
+import java.util.ArrayList;
 
 import javax.inject.Inject;
 
@@ -39,14 +55,32 @@ import javax.inject.Inject;
  * 6. Maintain the root Dagger object graph and provide access for other objects to inject themselves into
  *    this graph.
  */
-public class RBApplication extends Application {
+public class RBApplication extends Application
+                                implements GoogleApiClient.ConnectionCallbacks,
+                                           GoogleApiClient.OnConnectionFailedListener,
+                                           ResultCallback<Status> {
 
     private static RoboLogger Log = new RoboLogger(RBApplication.class);
 
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
+    /**
+     * A receiver for DetectedActivity objects broadcast by the
+     * {@code ActivityDetectionIntentService}.
+     */
+    protected ActivityDetectionBroadcastReceiver activityDetectionBroadcastReceiver;
+
     // eddystoneBeacon localVars
     private boolean inBackground = true;
+
+    public static final String USER_IS_STILL = "user_is_still";
+
+    protected boolean isUserStill = false;
+
+    /**
+     * Provides the entry point to Google Play services.
+     */
+    protected GoogleApiClient googleApiClient;
 
     private ObjectGraph graph;
 
@@ -102,6 +136,29 @@ public class RBApplication extends Application {
             }
         });
         registerActivityLifecycleCallbacks(activityWatcher);
+
+        buildGoogleApiClient();
+        googleApiClient.connect();
+
+        this.activityDetectionBroadcastReceiver = new ActivityDetectionBroadcastReceiver();
+
+        // Register the broadcast receiver that informs this activity of the DetectedActivity
+        // object broadcast sent by the intent service.
+        LocalBroadcastManager.getInstance(this).registerReceiver(activityDetectionBroadcastReceiver,
+                new IntentFilter(UserActivityConstants.BROADCAST_ACTION));
+    }
+
+    /**
+     * Builds a GoogleApiClient. Uses the {@code #addApi} method to request the
+     * ActivityRecognition API.
+     */
+    protected synchronized void buildGoogleApiClient() {
+        Log.d("Starting Google API client...");
+        googleApiClient = new GoogleApiClient.Builder(this)
+                .addConnectionCallbacks(this)
+                .addOnConnectionFailedListener(this)
+                .addApi(ActivityRecognition.API)
+                .build();
     }
 
     private void enableStetho() {
@@ -138,6 +195,10 @@ public class RBApplication extends Application {
 
     public boolean isBackgrounded() {
         return inBackground;
+    }
+
+    public boolean isUserStill() {
+        return isUserStill;
     }
 
     protected void onForeground() {
@@ -206,14 +267,14 @@ public class RBApplication extends Application {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
 
-    protected void startMonitoringService(final boolean shouldBackground) {
+    protected void startMonitoringService(final boolean userIsStill) {
 
         // Don't even bother starting service if BT isn't running.. The main activity will try to convince user to
         // do otherwise, and if so, will start the service manually at that time.
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(MonitoringService.RUN_IN_BACKGROUND, shouldBackground);
+            buttonDiscoveryServiceIntent.putExtra(USER_IS_STILL, userIsStill);
             startService(buttonDiscoveryServiceIntent);
         }
     }
@@ -237,5 +298,112 @@ public class RBApplication extends Application {
 
     public static boolean isFlavorTypeWithSSLProxy() {
         return BuildConfig.FLAVOR.contains(FLAVOR_PREFIX_WITH_SSL_PROXY);
+    }
+
+    /**
+     * Receiver for intents sent by DetectedActivitiesIntentService via a sendBroadcast().
+     * Receives a list of one or more DetectedActivity objects associated with the current state of
+     * the device.
+     */
+    public class ActivityDetectionBroadcastReceiver extends BroadcastReceiver {
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            ArrayList<DetectedActivity> updatedActivities =
+                    intent.getParcelableArrayListExtra(UserActivityConstants.ACTIVITY_EXTRA);
+
+            Log.d("Updated activities: " + updatedActivities);
+
+            boolean previousIsUserStill = isUserStill;
+
+            // The activities are ordered by confidence.  The first is the highest confidence.
+            if (updatedActivities.size() > 0 &&
+                DetectedActivity.STILL == updatedActivities.get(0).getType() &&
+                updatedActivities.get(0).getConfidence() >= 90) {
+
+                Log.d("User is still. Stopping beacon scanning...");
+                if (!isUserStill) {
+                    isUserStill = true;
+                }
+            } else {
+                Log.d("User is moving. Starting beacon scanning...");
+                if (isUserStill) {
+                    isUserStill = false;
+                }
+            }
+
+            if (previousIsUserStill != isUserStill) {
+                bus.post(new UserMotionEvent());
+                startMonitoringService(isUserStill);
+            }
+        }
+    }
+
+
+    /**
+     * Runs when a GoogleApiClient object successfully connects.
+     */
+    @Override
+    public void onConnected(Bundle connectionHint) {
+        Log.d("Connected to GoogleApiClient");
+        requestActivityUpdates();
+    }
+
+    @Override
+    public void onConnectionFailed(ConnectionResult result) {
+        // Refer to the javadoc for ConnectionResult to see what error codes might be returned in
+        // onConnectionFailed.
+        Log.d("Connection failed: ConnectionResult.getErrorCode() = " + result.getErrorCode());
+    }
+
+    @Override
+    public void onConnectionSuspended(int cause) {
+        // The connection to Google Play services was lost for some reason. We call connect() to
+        // attempt to re-establish the connection.
+        Log.d("Connection suspended");
+        googleApiClient.connect();
+    }
+
+    /**
+     * Registers for activity recognition updates using
+     * {@link com.google.android.gms.location.ActivityRecognitionApi#requestActivityUpdates} which
+     * returns a {@link com.google.android.gms.common.api.PendingResult}. Since this activity
+     * implements the PendingResult interface, the activity itself receives the callback, and the
+     * code within {@code onResult} executes. Note: once {@code requestActivityUpdates()} completes
+     * successfully, the {@code DetectedActivitiesIntentService} starts receiving callbacks when
+     * activities are detected.
+     */
+    public void requestActivityUpdates() {
+        ActivityRecognition.ActivityRecognitionApi.requestActivityUpdates(
+                googleApiClient,
+                UserActivityConstants.DETECTION_INTERVAL_IN_MILLISECONDS,
+                getActivityDetectionPendingIntent()
+        ).setResultCallback(this);
+    }
+
+    /*
+     * Gets a PendingIntent to be sent for each activity detection.
+     */
+    private PendingIntent getActivityDetectionPendingIntent() {
+        Intent intent = new Intent(this, DetectedUserActivitiesIntentService.class);
+
+        // We use FLAG_UPDATE_CURRENT so that we get the same pending intent back when calling
+        // requestActivityUpdates() and removeActivityUpdates().
+        return PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /**
+     * Runs when the result of calling requestActivityUpdates() and removeActivityUpdates() becomes
+     * available. Either method can complete successfully or with an error.
+     *
+     * @param status The Status returned through a PendingIntent when requestActivityUpdates()
+     *               or removeActivityUpdates() are called.
+     */
+    public void onResult(Status status) {
+        if (status.isSuccess()) {
+            Log.d("Registered for user activity");
+        } else {
+            Log.d("Failed to register for user activity");
+        }
     }
 }
