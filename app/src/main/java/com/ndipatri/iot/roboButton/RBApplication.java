@@ -9,7 +9,6 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.support.v4.content.LocalBroadcastManager;
-import android.util.Log;
 
 import com.facebook.stetho.Stetho;
 import com.google.android.gms.common.ConnectionResult;
@@ -20,10 +19,9 @@ import com.google.android.gms.location.ActivityRecognition;
 import com.google.android.gms.location.DetectedActivity;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
-import com.ndipatri.iot.roboButton.events.UserMotionEvent;
+import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.services.DetectedUserActivitiesIntentService;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
@@ -70,12 +68,16 @@ public class RBApplication extends Application
      */
     protected ActivityDetectionBroadcastReceiver activityDetectionBroadcastReceiver;
 
-    // eddystoneBeacon localVars
+    // This is useful for knowing when to send/clear-out notifications
     private boolean inBackground = true;
 
-    public static final String USER_IS_STILL = "user_is_still";
+    // This is useful to know when we should scan for nearby beacons
+    public static final String USER_IS_IDLE = "user_is_idle";
 
+    // This is purely a function of user activity (e.g. biking, running, still, etc.)
     protected boolean isUserStill = false;
+
+    protected boolean isScreenOn = false;
 
     /**
      * Provides the entry point to Google Play services.
@@ -96,9 +98,6 @@ public class RBApplication extends Application
 
     @Inject
     ButtonDao buttonDao;
-
-    @Inject
-    BeaconDao beaconDao;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -146,6 +145,8 @@ public class RBApplication extends Application
         // object broadcast sent by the intent service.
         LocalBroadcastManager.getInstance(this).registerReceiver(activityDetectionBroadcastReceiver,
                 new IntentFilter(UserActivityConstants.BROADCAST_ACTION));
+
+        registerForScreenWakeBroadcast();
     }
 
     /**
@@ -197,8 +198,12 @@ public class RBApplication extends Application
         return inBackground;
     }
 
-    public boolean isUserStill() {
-        return isUserStill;
+    /**
+     * This indicates a user is still and not interacting with their phone....
+     * @return
+     */
+    public boolean isUserIdle() {
+        return isUserStill && !isScreenOn;
     }
 
     protected void onForeground() {
@@ -210,9 +215,11 @@ public class RBApplication extends Application
     }
 
     protected void foregroundBluetoothMonitoringService() {
-        startMonitoringService(false);
+        updateMonitoringService();
     }
 
+    // NJD TODO - Currently this event is not being subscribed .. but it's useful info
+    // for future feature, so i'm leaving it in for now...
     protected void postApplicationForegroundedEvent() {
         bus.post(new ApplicationFocusChangeEvent(false));
     }
@@ -225,7 +232,7 @@ public class RBApplication extends Application
     }
 
     protected void backgroundBluetoothMonitoringService() {
-        startMonitoringService(true);
+        updateMonitoringService();
     }
 
     protected void postApplicationBackgroundedEvent() {
@@ -267,14 +274,14 @@ public class RBApplication extends Application
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
 
-    protected void startMonitoringService(final boolean userIsStill) {
+    protected void updateMonitoringService() {
 
         // Don't even bother starting service if BT isn't running.. The main activity will try to convince user to
         // do otherwise, and if so, will start the service manually at that time.
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(USER_IS_STILL, userIsStill);
+            buttonDiscoveryServiceIntent.putExtra(USER_IS_IDLE, isUserIdle());
             startService(buttonDiscoveryServiceIntent);
         }
     }
@@ -314,31 +321,23 @@ public class RBApplication extends Application
 
             Log.d("Updated activities: " + updatedActivities);
 
-            boolean previousIsUserStill = isUserStill;
-
             // The activities are ordered by confidence.  The first is the highest confidence.
+
             if (updatedActivities.size() > 0 &&
                 DetectedActivity.STILL == updatedActivities.get(0).getType() &&
                 updatedActivities.get(0).getConfidence() >= 90) {
 
                 Log.d("User is still. Stopping beacon scanning...");
-                if (!isUserStill) {
-                    isUserStill = true;
-                }
+                isUserStill = true;
             } else {
                 Log.d("User is moving. Starting beacon scanning...");
-                if (isUserStill) {
-                    isUserStill = false;
-                }
+                isUserStill = false;
             }
 
-            if (previousIsUserStill != isUserStill) {
-                bus.post(new UserMotionEvent());
-                startMonitoringService(isUserStill);
-            }
+            bus.post(new UserActivityEvent());
+            updateMonitoringService();
         }
     }
-
 
     /**
      * Runs when a GoogleApiClient object successfully connects.
@@ -406,4 +405,22 @@ public class RBApplication extends Application
             Log.d("Failed to register for user activity");
         }
     }
+
+    private void registerForScreenWakeBroadcast() {
+        IntentFilter screenStateFilter = new IntentFilter();
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        this.registerReceiver(screenWakeReceiver, screenStateFilter);
+    }
+
+    private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Log.d("onReceive()");
+
+            isScreenOn = (Intent.ACTION_SCREEN_ON.equals(intent.getAction();
+
+            bus.post(new UserActivityEvent());
+        }
+    };
 }

@@ -43,6 +43,7 @@ public abstract class BeaconDiscoveryProvider {
         this.bus = bus;
         this.beaconDao = beaconDao;
         this.proximityBeaconHelper = proximityBeaconHelper;
+
         beaconDao.declareAllLost();
     }
 
@@ -59,6 +60,8 @@ public abstract class BeaconDiscoveryProvider {
 
     public void stopBeaconDiscovery() {
         scanning = false;
+
+        beaconDao.declareAllLost();
 
         onStopBeaconDiscovery();
     }

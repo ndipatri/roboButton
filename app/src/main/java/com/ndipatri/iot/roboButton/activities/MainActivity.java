@@ -19,6 +19,7 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -109,18 +110,43 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected void renderViews() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-        boolean isUserStill = RBApplication.getInstance().isUserStill();
 
-        if (!closestBeaconOptional.isPresent()) {
-            nearyBeaconStatusTextView.setVisibility(View.INVISIBLE);
-            beaconImageButton.setVisibility(View.INVISIBLE);
+        // Collect current state...
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        boolean isBeaconNearby = !closestBeaconOptional.isPresent();
+
+        boolean isUserActive = !RBApplication.getInstance().isUserIdle();
+
+        // If there are any actively communicating buttons, show these...
+        List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
+        boolean onlineButtonsExist = !onlineButtons.isEmpty();
+
+        // Upper part of screen
+        if (onlineButtonsExist) {
+            indeterminateProgressBar.setVisibility(View.GONE);
+            scanningTextView.setVisibility(View.GONE);
+
+            nearbyButtonScrollView.setVisibility(View.VISIBLE);
+            renderAnyConnectedButtons(onlineButtons);
+        } else {
             nearbyButtonScrollView.setVisibility(View.GONE);
 
-            scanningTextView.setVisibility(View.VISIBLE);
-            scanningTextView.setText(isUserStill ? R.string.waiting_for_movement : R.string.scanning_for_beacons);
             indeterminateProgressBar.setVisibility(View.VISIBLE);
-        } else {
+            scanningTextView.setVisibility(View.VISIBLE);
+
+            int scanningTextResId = R.string.waiting_for_movement;
+            if (isUserActive) {
+                scanningTextResId = R.string.scanning_for_beacons;
+
+                if (isBeaconNearby) {
+                    scanningTextResId = R.string.scanning_for_robobuttons;
+                }
+            }
+            scanningTextView.setText(scanningTextResId);
+        }
+
+        // Lower part of screen
+        if (isBeaconNearby) {
             final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
             nearyBeaconStatusTextView.setText(closestBeacon.getName() + getString(R.string.is_nearby));
@@ -133,23 +159,10 @@ public class MainActivity extends RoboBaseActivity {
                     dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
                 }
             });
-
-            List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
-
-            if (onlineButtons.isEmpty()) {
-                nearbyButtonScrollView.setVisibility(View.GONE);
-
-                scanningTextView.setText(R.string.scanning_for_robobuttons);
-                scanningTextView.setVisibility(View.VISIBLE);
-                indeterminateProgressBar.setVisibility(View.VISIBLE);
-
-            } else {
-                nearbyButtonScrollView.setVisibility(View.VISIBLE);
-                scanningTextView.setVisibility(View.GONE);
-                indeterminateProgressBar.setVisibility(View.GONE);
-
-                renderAnyConnectedButtons(onlineButtons);
-            }
+        } else {
+            nearyBeaconStatusTextView.setVisibility(View.GONE);
+            beaconImageButton.setVisibility(View.GONE);
+            nearbyButtonScrollView.setVisibility(View.GONE);
         }
     }
 
@@ -247,6 +260,11 @@ public class MainActivity extends RoboBaseActivity {
 
     @Subscribe
     public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
+        renderViews();
+    }
+
+    @Subscribe
+    public void onUserMotion(UserActivityEvent userActivityEvent) {
         renderViews();
     }
 

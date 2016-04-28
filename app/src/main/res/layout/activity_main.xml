@@ -64,8 +64,12 @@
         android:layout_centerHorizontal="true"
         android:gravity="center_vertical"
         android:layout_marginLeft="5dp"
+        android:layout_marginBottom="6dp"
 
-        android:text="TV Room is nearby."
+        android:text="TV Room is nearby and great."
+        android:maxLength="15"
+        android:ellipsize="end"
+        android:maxLines="1"
 
         android:textColor="@color/off_white"
 

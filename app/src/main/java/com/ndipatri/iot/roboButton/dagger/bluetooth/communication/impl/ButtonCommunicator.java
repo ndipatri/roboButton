@@ -1,10 +1,7 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl;
 
 import android.bluetooth.BluetoothDevice;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.Handler;
 
 import com.google.common.base.Optional;
@@ -22,6 +19,7 @@ import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
+import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -30,9 +28,6 @@ import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
-
-import java.util.List;
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -138,7 +133,6 @@ public abstract class ButtonCommunicator {
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             setButtonPersistedState(ButtonState.CONNECTING);
 
-            registerForScreenWakeBroadcast();
             startCommunicating();
         } else {
             bus.post(new BluetoothDisabledEvent());
@@ -162,8 +156,6 @@ public abstract class ButtonCommunicator {
             setButtonPersistedState(ButtonState.WAITING_FOR_AUTO_OFF);
             return;
         }
-
-        unRegisterForScreenWakeBroadcast();
 
         bus.post(new ButtonLostEvent(buttonId));
 
@@ -272,6 +264,12 @@ public abstract class ButtonCommunicator {
         }
 
         @Subscribe
+        public void onUserMotionEvent(final UserActivityEvent event) {
+            Log.d("onUserMotionEvent()");
+            updateButtonStateNotificationIfChanged();
+        }
+
+        @Subscribe
         public void onApplicationFocusChanged(final ApplicationFocusChangeEvent event) {
             if (event.inBackground) {
                 updateButtonStateNotificationIfChanged(true);
@@ -292,24 +290,6 @@ public abstract class ButtonCommunicator {
 
         requestRemoteStateChange(requestedButtonState);
     }
-
-    private void registerForScreenWakeBroadcast() {
-        IntentFilter screenStateFilter = new IntentFilter();
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
-        context.registerReceiver(screenWakeReceiver, screenStateFilter);
-    }
-
-    private void unRegisterForScreenWakeBroadcast() {
-        context.unregisterReceiver(screenWakeReceiver);
-    }
-
-    private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Log.d("onReceive()");
-            updateButtonStateNotificationIfChanged();
-        }
-    };
 
     protected void updateButtonStateNotificationIfChanged() {
         updateButtonStateNotificationIfChanged(false);

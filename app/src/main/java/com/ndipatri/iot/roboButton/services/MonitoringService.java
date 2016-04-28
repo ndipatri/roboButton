@@ -1,16 +1,9 @@
 package com.ndipatri.iot.roboButton.services;
 
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.os.Bundle;
 import android.os.IBinder;
 
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.common.api.ResultCallback;
-import com.google.android.gms.common.api.Status;
-import com.google.android.gms.location.ActivityRecognition;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
@@ -19,7 +12,6 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonD
 import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.UserActivityConstants;
 
 import javax.inject.Inject;
 
@@ -64,15 +56,15 @@ public class MonitoringService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
 
         Log.d("Starting.");
-        boolean userIsStill =  false;
+        boolean userIsIdle =  false;
 
         if (intent != null) {
-            userIsStill = intent.getBooleanExtra(RBApplication.USER_IS_STILL, false);
+            userIsIdle = intent.getBooleanExtra(RBApplication.USER_IS_IDLE, false);
         }
 
-        Log.d("onStartCommand() (userIsStill='" + userIsStill + "').");
+        Log.d("onStartCommand() (userIsIdle='" + userIsIdle + "').");
 
-        if (userIsStill) {
+        if (userIsIdle) {
             beaconDiscoveryProvider.stopBeaconDiscovery();
         } else {
             beaconDiscoveryProvider.startBeaconDiscovery();
