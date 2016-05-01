@@ -143,9 +143,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         beacon = beaconOptional.get();
 
-        if (beacon.getDescription().isPresent()) {
-            descriptionEditText.setHint(beacon.getDescription().get());
-        }
+        descriptionEditText.setHint(beacon.getDescription());
 
         rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold()));
         sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());

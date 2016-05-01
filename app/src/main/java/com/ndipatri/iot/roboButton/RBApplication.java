@@ -7,7 +7,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.support.v4.content.LocalBroadcastManager;
 
 import com.facebook.stetho.Stetho;
@@ -76,8 +78,6 @@ public class RBApplication extends Application
 
     // This is purely a function of user activity (e.g. biking, running, still, etc.)
     protected boolean isUserStill = false;
-
-    protected boolean isScreenOn = false;
 
     /**
      * Provides the entry point to Google Play services.
@@ -200,10 +200,17 @@ public class RBApplication extends Application
 
     /**
      * This indicates a user is still and not interacting with their phone....
+     *
      * @return
      */
     public boolean isUserIdle() {
-        return isUserStill && !isScreenOn;
+        return isUserStill && !isScreenOn();
+    }
+
+    protected boolean isScreenOn() {
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        //noinspection deprecation
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
     }
 
     protected void onForeground() {
@@ -327,10 +334,10 @@ public class RBApplication extends Application
                 DetectedActivity.STILL == updatedActivities.get(0).getType() &&
                 updatedActivities.get(0).getConfidence() >= 90) {
 
-                Log.d("User is still. Stopping beacon scanning...");
+                Log.d("User is still ...");
                 isUserStill = true;
             } else {
-                Log.d("User is moving. Starting beacon scanning...");
+                Log.d("User is moving ...");
                 isUserStill = false;
             }
 
@@ -418,9 +425,8 @@ public class RBApplication extends Application
         public void onReceive(Context context, Intent intent) {
             Log.d("onReceive()");
 
-            isScreenOn = (Intent.ACTION_SCREEN_ON.equals(intent.getAction();
-
             bus.post(new UserActivityEvent());
+            updateMonitoringService();
         }
     };
 }

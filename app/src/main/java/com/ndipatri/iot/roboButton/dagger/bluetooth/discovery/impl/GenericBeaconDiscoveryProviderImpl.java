@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import com.google.android.gms.common.api.Status;
 import com.google.common.base.Optional;
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
@@ -190,7 +191,11 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                         if (eddystoneBeaconOptional.isPresent()) {
                             discoveredEddystoneBeacon = eddystoneBeaconOptional.get();
                         } else {
-                            discoveredEddystoneBeacon = new EddystoneBeacon(device.getAddress(), namespaceHexString, instanceHexString);
+                            discoveredEddystoneBeacon =
+                                    new EddystoneBeacon(device.getAddress(),
+                                                        namespaceHexString,
+                                                        instanceHexString,
+                                                        context);
                         }
 
                         processDiscoveredBeacon(device, txPower, rssi, discoveredEddystoneBeacon);

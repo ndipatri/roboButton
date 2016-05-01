@@ -53,4 +53,5 @@
     <string name="walking">walking</string>
     <string name="unidentifiable_activity">unidentifiable activity %1$d</string>
     <string name="waiting_for_movement">Waiting for movement</string>
+    <string name="a_new_beacon">A new beacon</string>
 </resources>

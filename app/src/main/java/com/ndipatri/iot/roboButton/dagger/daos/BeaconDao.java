@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class BeaconDao {
 
+    // NJD TODO - potential memory leak at some point.. not now. :-)
     // All beacons that have ever been detected by this application at any time.
     private ConcurrentHashMap<String, EddystoneBeacon> allKnownBeacons = new ConcurrentHashMap<>();
 
@@ -26,18 +27,22 @@ public class BeaconDao {
     }
 
     // Beacons currently being detected by this application, sorted by distance - closest first.
+    // NJD TODO - This is realy useless . this should also use each beacon's own range to
+    // determine if it nearby...
     public List<EddystoneBeacon> getAllNearbyBeaconsOrderedByDistance() {
         return Ordering.natural().immutableSortedCopy(getNearbyBeacons());
     }
 
-    private final Predicate<EddystoneBeacon> NEARBY_BEACONS = new Predicate<EddystoneBeacon>() {
+    // NJD TODO - Need to use each beacon's own range to determine if it's nearby.. get rid of
+    // OUT_OF_RANGE
+    private final Predicate<EddystoneBeacon> NEARBY_BEACONS_PREDICATE = new Predicate<EddystoneBeacon>() {
         @Override
         public boolean apply(EddystoneBeacon eddystoneBeacon) {
             return eddystoneBeacon.getCurrentDistance() > EddystoneBeacon.OUT_OF_RANGE;
         }
     };
     private Collection<EddystoneBeacon> getNearbyBeacons() {
-        return Collections2.filter(allKnownBeacons.values(), NEARBY_BEACONS);
+        return Collections2.filter(allKnownBeacons.values(), NEARBY_BEACONS_PREDICATE);
     }
 
     /**

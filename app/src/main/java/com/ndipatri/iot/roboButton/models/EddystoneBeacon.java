@@ -1,10 +1,12 @@
 package com.ndipatri.iot.roboButton.models;
 
 
+import android.content.Context;
 import android.support.annotation.NonNull;
 
 import com.google.common.base.Optional;
 import com.google.common.primitives.Bytes;
+import com.ndipatri.iot.roboButton.R;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.*;
@@ -23,10 +25,14 @@ public class EddystoneBeacon implements Comparable {
     private String description;
     private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
 
-    public EddystoneBeacon(final String hardwareAddress, final String namespaceHex, final String instanceHex) {
+    public EddystoneBeacon(final String hardwareAddress,
+                           final String namespaceHex,
+                           final String instanceHex,
+                           final Context context) {
         this.hardwareAddress = hardwareAddress;
         this.namespaceHex = namespaceHex;
         this.instanceHex = instanceHex;
+        this.description = context.getString(R.string.a_new_beacon);
     }
 
     @Override
@@ -79,14 +85,6 @@ public class EddystoneBeacon implements Comparable {
         return instanceHex;
     }
 
-    public String getName() {
-        if (getDescription().isPresent()) {
-            return getDescription().get();
-        } else {
-            return "EddystoneBeacon('" + namespaceHex + ":" + instanceHex + "')";
-        }
-    }
-
     public Short getBatteryVoltage() {
         return batteryVoltage;
     }
@@ -103,8 +101,8 @@ public class EddystoneBeacon implements Comparable {
         this.temperature = temperature;
     }
 
-    public Optional<String> getDescription() {
-        return Optional.fromNullable(description);
+    public String getDescription() {
+        return description;
     }
 
     public void setDescription(String description) {

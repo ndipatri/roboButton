@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.stubs;
 
 import android.content.Context;
 
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -47,7 +48,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     }
 
     private EddystoneBeacon getEddystoneTelemetryBeacon(String hardwareAddress, String namespace, String instance) {
-        EddystoneBeacon updatedEddystoneBeacon = new EddystoneBeacon(hardwareAddress, namespace, instance);
+        EddystoneBeacon updatedEddystoneBeacon = new EddystoneBeacon(hardwareAddress, namespace, instance, context);
         updatedEddystoneBeacon.setTemperature(75.2f);
         updatedEddystoneBeacon.setBatteryVoltage((short) 3);
 
@@ -64,7 +65,7 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     @Override
     public EddystoneBeacon createResource(String resourceIdSuffix) {
         String instanceString = "e7c091f6e5" + resourceIdSuffix;
-        return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString);
+        return new EddystoneBeacon(StubUtils.getRandomMacAddress(), "edd1ebeac04e5defa017", instanceString, context);
     }
 
     @Override

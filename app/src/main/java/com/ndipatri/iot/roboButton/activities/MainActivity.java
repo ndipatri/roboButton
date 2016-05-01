@@ -24,7 +24,6 @@ import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
@@ -65,16 +64,13 @@ public class MainActivity extends RoboBaseActivity {
 
     // eddystoneBeacon localVariables
 
-    private static RoboLogger Log = new RoboLogger(BeaconListAdapter.class);
+    private static RoboLogger Log = new RoboLogger(MainActivity.class);
 
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
 
     @InjectView(R.id.nearyBeaconStatusTextView)
     TextView nearyBeaconStatusTextView;
-
-    @InjectView(R.id.beaconImageButton)
-    ImageButton beaconImageButton;
 
     @InjectView(R.id.nearbyButtonScrollView)
     View nearbyButtonScrollView;
@@ -113,7 +109,7 @@ public class MainActivity extends RoboBaseActivity {
 
         // Collect current state...
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-        boolean isBeaconNearby = !closestBeaconOptional.isPresent();
+        boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
         boolean isUserActive = !RBApplication.getInstance().isUserIdle();
 
@@ -123,12 +119,15 @@ public class MainActivity extends RoboBaseActivity {
 
         // Upper part of screen
         if (onlineButtonsExist) {
+            Log.d("At least one button nearby, rendering ...");
+
             indeterminateProgressBar.setVisibility(View.GONE);
             scanningTextView.setVisibility(View.GONE);
 
             nearbyButtonScrollView.setVisibility(View.VISIBLE);
             renderAnyConnectedButtons(onlineButtons);
         } else {
+            Log.d("No buttons nearby ...");
             nearbyButtonScrollView.setVisibility(View.GONE);
 
             indeterminateProgressBar.setVisibility(View.VISIBLE);
@@ -149,10 +148,10 @@ public class MainActivity extends RoboBaseActivity {
         if (isBeaconNearby) {
             final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
-            nearyBeaconStatusTextView.setText(closestBeacon.getName() + getString(R.string.is_nearby));
+            nearyBeaconStatusTextView.setText(closestBeacon.getDescription());
             nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
-            beaconImageButton.setVisibility(View.VISIBLE);
-            beaconImageButton.setOnClickListener(new View.OnClickListener() {
+            nearyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
+            nearyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
@@ -161,8 +160,6 @@ public class MainActivity extends RoboBaseActivity {
             });
         } else {
             nearyBeaconStatusTextView.setVisibility(View.GONE);
-            beaconImageButton.setVisibility(View.GONE);
-            nearbyButtonScrollView.setVisibility(View.GONE);
         }
     }
 
@@ -296,7 +293,6 @@ public class MainActivity extends RoboBaseActivity {
         if (!buttonsWithFragments.contains(buttonId)) {
             Optional<Button> button = buttonDao.getButton(buttonId);
             if (button.isPresent()) {
-
                 // We don't want to animate a button in a transient state...
                 if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF) {
                     buttonsWithFragments.add(buttonId);

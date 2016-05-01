@@ -95,7 +95,7 @@ public class BeaconListAdapter extends BaseAdapter {
     private void bind(final EddystoneBeacon localEddystoneBeacon, View view) {
         final ViewHolder holder = (ViewHolder) view.getTag();
 
-        holder.nameTextView.setText(localEddystoneBeacon.getName());
+        holder.nameTextView.setText(localEddystoneBeacon.getDescription());
 
         holder.beaconIconImageView.setEnabled(true);
 

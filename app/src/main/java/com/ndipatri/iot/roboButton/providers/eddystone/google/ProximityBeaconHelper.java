@@ -131,7 +131,7 @@ public class ProximityBeaconHelper {
 
                             @Override
                             public void onSuccess(Optional<BeaconAttachment> attachment) {
-                                BeaconAttachment attachmentToUpdate;
+                                final BeaconAttachment attachmentToUpdate;
                                 if (attachment.isPresent()) {
                                     attachmentToUpdate = attachment.get();
                                 } else {
@@ -157,6 +157,7 @@ public class ProximityBeaconHelper {
                                                 // the very same Proximity API.. We'll assume the data exists.
                                                 eddystoneBeacon.setDescription(description);
                                                 beaconDao.putNearbyBeacon(eddystoneBeacon);
+                                                attachmentCache.cacheAttachment(apiBeacon, attachmentToUpdate);
 
                                                 bus.post(new BeaconFoundEvent(eddystoneBeacon));
 
@@ -175,7 +176,7 @@ public class ProximityBeaconHelper {
      * Requires user google account to be authorized.
      *
      * @param eddystoneBeacon
-     * @param description
+     * @param range
      * @param callback
      */
     // NJD TODO - Need to consolidate with 'updateBeaconDescription()' above.. Builder pattern?
@@ -207,7 +208,7 @@ public class ProximityBeaconHelper {
 
                             @Override
                             public void onSuccess(Optional<BeaconAttachment> attachment) {
-                                BeaconAttachment attachmentToUpdate;
+                                final BeaconAttachment attachmentToUpdate;
                                 if (attachment.isPresent()) {
                                     attachmentToUpdate = attachment.get();
                                 } else {
@@ -233,6 +234,7 @@ public class ProximityBeaconHelper {
                                                 // the very same Proximity API.. We'll assume the data exists.
                                                 eddystoneBeacon.setDistanceThreshold(range);
                                                 beaconDao.putNearbyBeacon(eddystoneBeacon);
+                                                attachmentCache.cacheAttachment(apiBeacon, attachmentToUpdate);
 
                                                 bus.post(new BeaconFoundEvent(eddystoneBeacon));
 
@@ -377,7 +379,6 @@ public class ProximityBeaconHelper {
                                     String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
                                     byte[] attachmentBytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
-
 
                                     boolean corruptAttachment = false;
                                     BeaconAttachment attachment = null;
