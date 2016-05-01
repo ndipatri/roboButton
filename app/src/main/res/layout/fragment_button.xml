@@ -46,7 +46,7 @@
 
         android:layout_margin="5dp"
 
-        progressView:animationDurationMillis="1000"
+        progressView:animationDurationMillis="500"
         progressView:strokeWidth="7dp"/>
 
 </RelativeLayout>

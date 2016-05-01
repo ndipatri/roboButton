@@ -29,8 +29,6 @@ public abstract class BeaconDiscoveryProvider {
 
     private static RoboLogger Log = new RoboLogger(BeaconDiscoveryProvider.class);
 
-    protected boolean scanning = false;
-
     protected final Context context;
     protected final BusProvider bus;
     protected final BeaconDao beaconDao;
@@ -38,6 +36,7 @@ public abstract class BeaconDiscoveryProvider {
 
     protected abstract void onStartBeaconDiscovery();
     protected abstract void onStopBeaconDiscovery();
+    protected abstract boolean isScanning();
 
     public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         this.context = context;
@@ -50,20 +49,16 @@ public abstract class BeaconDiscoveryProvider {
 
     public void startBeaconDiscovery() {
 
-        if (scanning) {
+        if (isScanning()) {
             // make this request idempotent
             return;
         }
-        scanning = true;
 
         onStartBeaconDiscovery();
     }
 
     public void stopBeaconDiscovery() {
-        scanning = false;
-
         beaconDao.declareAllLost();
-
         onStopBeaconDiscovery();
     }
 

@@ -11,6 +11,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
+import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
@@ -62,6 +63,9 @@ public abstract class ButtonCommunicator {
     protected abstract void stopCommunicating();
 
     protected ButtonState lastNotifiedState;
+
+    // This is for detecting the edge-case when you first move in and out of range..
+    boolean isButtonInRange = false;
 
     @Inject
     BusProvider bus;
@@ -143,20 +147,6 @@ public abstract class ButtonCommunicator {
     protected void stop() {
         Log.d("stop()");
 
-        Button button = getButton().get();
-
-        if (isAutoModeEnabled() &&
-            button.isAutoModeEnabled() &&
-            (ButtonState.ON.equals(button.getState()) || ButtonState.ON_PENDING.equals(button.getState()))) {
-
-            Log.d("Auto Shutdown!");
-            requestRemoteStateChange(ButtonState.OFF);
-
-            // defer stopping until we turn button off
-            setButtonPersistedState(ButtonState.WAITING_FOR_AUTO_OFF);
-            return;
-        }
-
         bus.post(new ButtonLostEvent(buttonId));
 
         notificationHelper.clearNotification(getButton().get());
@@ -171,33 +161,6 @@ public abstract class ButtonCommunicator {
     protected void setLocalButtonState(final ButtonState remoteState) {
 
         Log.d("setLocalButtonState(): " + remoteState);
-
-        Button button = getButton().get();
-
-        if (ButtonState.WAITING_FOR_AUTO_OFF.equals(button.getState()) &&
-            ButtonState.OFF.equals(remoteState)) {
-
-            // We've been waiting for button to turn off, now we can
-            // stop this communicator.
-            stop();
-            return;
-        }
-
-        // If this is our first response back from a Button, we see if
-        // we need to change it's state to 'ON' for the 'AutoOn' feature.
-        if (button.getState().equals(ButtonState.CONNECTED_BUT_NO_DATA_YET) &&
-            isAutoModeEnabled() &&
-            button.isAutoModeEnabled() &&
-            ButtonState.OFF.equals(remoteState)) {
-
-            Log.d("Initiating Auto-On feature...");
-            new Handler().postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    requestRemoteStateChange(ButtonState.ON);
-                }
-            }, 2000);
-        }
 
         setButtonPersistedState(remoteState);
 
@@ -229,6 +192,52 @@ public abstract class ButtonCommunicator {
             if (!closestBeaconOptional.isPresent()) {
                 stop();
                 notificationHelper.clearAllNotifications();
+            }
+        }
+
+        @Subscribe
+        public void onBeaconFound(final BeaconFoundEvent event) {
+            Button button = getButton().get();
+
+            if (button.getState().equals(ButtonState.CONNECTED_BUT_NO_DATA_YET)) {
+                return;
+            }
+
+            // See if we're still within a beacon distance threshold
+            Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+            if (closestBeaconOptional.isPresent()) {
+                if (isButtonInRange) {
+                    Log.d("Button is still in range.");
+
+                } else {
+                    Log.d("Button is now in range!");
+
+                    if (isAutoModeEnabled() &&
+                        button.isAutoModeEnabled() &&
+                        ButtonState.OFF.equals(button.getState())) {
+
+                        Log.d("Initiating Auto-On feature...");
+                        requestRemoteStateChange(ButtonState.ON);
+                    }
+                }
+
+                isButtonInRange = true;
+            } else {
+                if (!isButtonInRange) {
+                    Log.d("Button is still out of range.");
+                } else {
+                    Log.d("Button is now out of range!");
+
+                    if (isAutoModeEnabled() &&
+                        button.isAutoModeEnabled() &&
+                        ButtonState.ON.equals(button.getState())) {
+
+                        Log.d("Initiating Auto-Off feature...");
+                        requestRemoteStateChange(ButtonState.OFF);
+                    }
+                }
+
+                isButtonInRange = false;
             }
         }
 

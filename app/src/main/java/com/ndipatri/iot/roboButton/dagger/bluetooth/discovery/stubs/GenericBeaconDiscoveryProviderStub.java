@@ -17,6 +17,8 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     private static final long NEW_RESOURCE_DISCOVER_INTERVAL = 3000; // how long the resource is lost
     private static final long STARTUP_DURATION = 1000; // how long the resource is found first
 
+    private boolean isScanning = false;
+
     GenericResourceDiscoveryHelper<EddystoneBeacon> discoveryHelper;
 
     public GenericBeaconDiscoveryProviderStub(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
@@ -32,12 +34,19 @@ public class GenericBeaconDiscoveryProviderStub extends BeaconDiscoveryProvider 
     }
 
     @Override
+    public boolean isScanning() {
+        return isScanning;
+    }
+
+    @Override
     protected void onStartBeaconDiscovery() {
+        isScanning = true;
         discoveryHelper.startResourceDiscovery();
     }
 
     @Override
     protected void onStopBeaconDiscovery() {
+        isScanning = false;
         discoveryHelper.stopResourceDiscovery();
     }
 

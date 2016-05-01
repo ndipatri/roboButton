@@ -1,5 +1,6 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
+import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
@@ -10,6 +11,7 @@ import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.ParcelUuid;
 import android.util.Log;
 import android.widget.Toast;
@@ -49,6 +51,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private static RoboLogger Log = new RoboLogger(GenericBeaconDiscoveryProviderImpl.class);
 
+    private boolean isScanning = false;
+
     // The Eddystone Service UUID, 0xFEAA.
     private static final ParcelUuid EDDYSTONE_SERVICE_UUID =
             ParcelUuid.fromString("0000FEAA-0000-1000-8000-00805F9B34FB");
@@ -73,31 +77,54 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
         beaconFoundScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build();
         beaconLostScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).build();
+
+        scanner = getBluetoothScanner();
+    }
+
+    @Override
+    public boolean isScanning() {
+        return isScanning;
     }
 
     @Override
     protected void onStartBeaconDiscovery() {
 
+        if (!checkForBluetoothScanner()) {
+            Log.d("Bluetooth not enabled.  Cannot start beacon discovery.");
+            stopBeaconDiscovery();
+            bus.post(new BluetoothDisabledEvent());
+            return;
+        }
+
+        if (!checkForFineLocationPermission()) {
+            Log.d("FineLocation Permission not granted.  Cannot start beacon discovery.");
+            return;
+        }
+
         Log.d("Starting EddystoneBeacon discovery process...");
 
-        getBluetoothScanner();
+        try {
+            // This is an idempotent operation
+            scanner.startScan(scanFilters, beaconFoundScanSettings, beaconFoundScanRunnable);
+            scanner.startScan(scanFilters, beaconLostScanSettings, beaconLostScanRunnable);
 
-        //Check to see if the device supports Bluetooth and that it's turned on
-        if (checkForBluetoothScanner()) {
-            try {
-                // This is an idempotent operation
-                scanner.startScan(scanFilters, beaconFoundScanSettings, beaconFoundScanRunnable);
-                scanner.startScan(scanFilters, beaconLostScanSettings, beaconLostScanRunnable);
-            } catch (SecurityException ex) {
-                scanning = false;
-                return;
-            }
-        } else {
+            isScanning = true;
+        } catch (SecurityException ex) {
+
+            isScanning = false;
+
+            // NJD TODO - It seems the startScan is NOT throwing this exception in these methods
+            // themselves, but in some background call.. so we never get this!
+
+            Log.d("Permission issues with Beacon Scanning... Waiting to acquire proper permission from user.");
+            // Presumably, user-facing activities will eventually resolve this with appropriate
+            // user prompt and permission requests...
             stopBeaconDiscovery();
+            return;
         }
     }
 
-    protected void getBluetoothScanner() {
+    protected BluetoothLeScanner getBluetoothScanner() {
         BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         if (mBluetoothManager != null) {
             mBluetoothAdapter = mBluetoothManager.getAdapter();
@@ -105,7 +132,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
             bus.post(new BluetoothDisabledEvent());
         }
 
-        scanner = mBluetoothAdapter.getBluetoothLeScanner();
+        return mBluetoothAdapter.getBluetoothLeScanner();
     }
 
     @Override
@@ -113,20 +140,22 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
         Log.d("Stopping EddystoneBeacon discovery ...");
 
-        if (checkForBluetoothScanner()) {
+        if (!checkForBluetoothScanner()) {
+            bus.post(new BluetoothDisabledEvent());
+        } else {
             scanner.stopScan(beaconFoundScanRunnable);
             scanner.stopScan(beaconLostScanRunnable);
         }
+
+        isScanning = false;
+    }
+
+    protected boolean checkForFineLocationPermission() {
+        return context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     protected boolean checkForBluetoothScanner() {
-        boolean btEnabled = scanner != null && mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
-
-        if (!btEnabled) {
-            bus.post(new BluetoothDisabledEvent());
-        }
-
-        return btEnabled;
+        return scanner != null && mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
     }
 
     // NJD TODO - if this callback works, we shoudl use it to call
@@ -136,6 +165,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
             public void onScanResult(int callbackType, ScanResult result) {
 
                 Log.d("onScanResult(): Lost beacon!");
+
                 ScanRecord scanRecord = result.getScanRecord();
                 if (scanRecord == null) {
                     return;
@@ -152,7 +182,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
             @Override
             public void onScanFailed(int errorCode) {
-                Log.d("onScanFailed(): For Lost Filter!");
+                isScanning = false;
+                Log.d("onScanFailed(): ErrorCode: '" + errorCode + "'.");
             }
         };
     }
@@ -166,6 +197,9 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 if (scanRecord == null) {
                     return;
                 }
+
+                Log.d("onScanResult(): Beacon Update!");
+                isScanning = true;
 
                 final BluetoothDevice device = result.getDevice();
                 final int rssi = result.getRssi();

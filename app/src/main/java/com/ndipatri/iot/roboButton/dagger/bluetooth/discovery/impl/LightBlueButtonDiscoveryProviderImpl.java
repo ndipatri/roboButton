@@ -41,7 +41,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
         getBeanManager().startDiscovery(new BeanDiscoveryListener() {
             @Override
             public void onBeanDiscovered(Bean discoveredBean, int receivedRSSI) {
-                Log.d("onBeanDiscovered():");
+                Log.d("onButtonDiscovered():");
                 Optional<Button> persistedButtonOptional = buttonDao.getButton(discoveredBean.getDevice().getAddress());
                 if (persistedButtonOptional.isPresent()) {
 

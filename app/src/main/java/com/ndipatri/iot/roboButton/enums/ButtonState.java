@@ -9,8 +9,7 @@ public enum ButtonState {
     ON(R.string.on, true, true, true, R.drawable.green_button, R.drawable.green_button_small),
     OFF(R.string.off, false, true, true, R.drawable.red_button, R.drawable.red_button_small),
     ON_PENDING(R.string.is_pending_change, true, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    OFF_PENDING(R.string.is_pending_change, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    WAITING_FOR_AUTO_OFF(R.string.is_connecting, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
+    OFF_PENDING(R.string.is_pending_change, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small)
     ;
 
     public int descriptionResId;

@@ -137,8 +137,6 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
     protected void requestRemoteStateChange(ButtonState buttonState) {
 
-        Button button = getButton().get();
-
         byte[] encodedButtonState = null;
 
         if (getButton().get().getState() != buttonState) {

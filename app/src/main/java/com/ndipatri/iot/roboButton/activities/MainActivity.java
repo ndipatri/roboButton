@@ -6,7 +6,6 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import com.google.common.base.Optional;
@@ -69,8 +68,8 @@ public class MainActivity extends RoboBaseActivity {
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
 
-    @InjectView(R.id.nearyBeaconStatusTextView)
-    TextView nearyBeaconStatusTextView;
+    @InjectView(R.id.nearbyBeaconStatusTextView)
+    TextView nearbyBeaconStatusTextView;
 
     @InjectView(R.id.nearbyButtonScrollView)
     View nearbyButtonScrollView;
@@ -148,10 +147,10 @@ public class MainActivity extends RoboBaseActivity {
         if (isBeaconNearby) {
             final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
-            nearyBeaconStatusTextView.setText(closestBeacon.getDescription());
-            nearyBeaconStatusTextView.setVisibility(View.VISIBLE);
-            nearyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-            nearyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
+            nearbyBeaconStatusTextView.setText(closestBeacon.getDescription());
+            nearbyBeaconStatusTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
+            nearbyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
@@ -159,7 +158,7 @@ public class MainActivity extends RoboBaseActivity {
                 }
             });
         } else {
-            nearyBeaconStatusTextView.setVisibility(View.GONE);
+            nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
         }
     }
 
