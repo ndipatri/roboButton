@@ -71,13 +71,13 @@
 
         <TextView
             android:id="@+id/rangeTextView"
-            android:layout_below="@+id/sensitivitySeekbar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerHorizontal="true"
+            android:layout_alignParentRight="true"
+            android:layout_alignParentTop="true"
             android:text="10"
-            android:paddingTop="10dp"
-            android:paddingBottom="5dp"
+            android:paddingTop="5dp"
+            android:paddingRight="5dp"
             android:textColor="#ffffff"
             android:textSize="12sp" />
 

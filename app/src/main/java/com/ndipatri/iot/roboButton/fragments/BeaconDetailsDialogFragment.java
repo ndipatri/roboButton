@@ -21,6 +21,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import javax.inject.Inject;
@@ -146,8 +147,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         descriptionEditText.setHint(beacon.getDescription());
 
         rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold()));
-        sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());
+        rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
 
+        sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());
         sensitivitySeekbar.setMax(100); // a range value between 0 and 100
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
 
@@ -158,11 +160,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
-
+                rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 20));
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
             }
         });
     }
