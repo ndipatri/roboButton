@@ -273,15 +273,25 @@ public class RBApplication extends Application
         return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getInt(key, defaultValue);
     }
 
-    public boolean getAutoModeEnabledFlag() {
+    public boolean getAutoModeEnabled() {
         return getBooleanPreference("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
     }
 
-    public void setAutoModeEnabledFlag(final boolean autoModeEnabledFlag) {
+    public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
 
-    protected void updateMonitoringService() {
+    public boolean getProximalContextEnabled() {
+        return getBooleanPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", getResources().getBoolean(R.bool.proximal_context_enabled_default));
+    }
+
+    public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
+        setPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", proximalContextEnabledFlag);
+
+        RBApplication.getInstance().updateMonitoringService();
+    }
+
+    public void updateMonitoringService() {
 
         // Don't even bother starting service if BT isn't running.. The main activity will try to convince user to
         // do otherwise, and if so, will start the service manually at that time.

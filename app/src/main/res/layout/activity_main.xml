@@ -28,9 +28,9 @@
 
         <ProgressBar
             android:id="@+id/indeterminateProgressBar"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:paddingRight="3dp"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:paddingRight="10dp"
             android:layout_centerVertical="true"
             android:layout_toLeftOf="@+id/scanningTextView"/>
 

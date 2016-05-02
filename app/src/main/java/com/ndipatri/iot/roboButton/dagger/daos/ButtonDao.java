@@ -86,7 +86,7 @@ public class ButtonDao {
                     where.and();
                 }
 
-                where.or(where.ne(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
+                where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON));

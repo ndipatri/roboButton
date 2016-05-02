@@ -2,7 +2,6 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl;
 
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
-import android.os.Handler;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -176,7 +175,7 @@ public abstract class ButtonCommunicator {
     }
 
     protected boolean isAutoModeEnabled() {
-        return RBApplication.getInstance().getAutoModeEnabledFlag();
+        return RBApplication.getInstance().getAutoModeEnabled();
     }
 
     protected Optional<Button> getButton() {

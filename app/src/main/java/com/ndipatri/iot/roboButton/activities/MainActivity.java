@@ -112,6 +112,8 @@ public class MainActivity extends RoboBaseActivity {
 
         boolean isUserActive = !RBApplication.getInstance().isUserIdle();
 
+        boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
+
         // If there are any actively communicating buttons, show these...
         List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
         boolean onlineButtonsExist = !onlineButtons.isEmpty();
@@ -133,13 +135,18 @@ public class MainActivity extends RoboBaseActivity {
             scanningTextView.setVisibility(View.VISIBLE);
 
             int scanningTextResId = R.string.waiting_for_movement;
-            if (isUserActive) {
-                scanningTextResId = R.string.scanning_for_beacons;
+            if (isProximalContextEnabled) {
+                if (isUserActive) {
+                    scanningTextResId = R.string.scanning_for_beacons;
 
-                if (isBeaconNearby) {
-                    scanningTextResId = R.string.scanning_for_robobuttons;
+                    if (isBeaconNearby) {
+                        scanningTextResId = R.string.scanning_for_robobuttons;
+                    }
                 }
+            } else {
+                scanningTextResId = R.string.scanning_for_robobuttons;
             }
+
             scanningTextView.setText(scanningTextResId);
         }
 
@@ -196,11 +203,12 @@ public class MainActivity extends RoboBaseActivity {
     public boolean onPrepareOptionsMenu(Menu menu) {
 
         MenuItem toggleAutoControlMenuItem = menu.findItem(R.id.toggle_auto_control);
-
-        int autoControlStringResource = isAutoModeEnabled() ? R.string.disable_auto_control :
-                R.string.enable_auto_control;
-
+        int autoControlStringResource = isAutoModeEnabled() ? R.string.disable_auto_control : R.string.enable_auto_control;
         toggleAutoControlMenuItem.setTitle(autoControlStringResource);
+
+        MenuItem toggleProximalContextMenuItem = menu.findItem(R.id.toggle_proximal_context);
+        int proximalContexStringResource = isProximalContextEnabled() ? R.string.disable_proximal_context : R.string.enable_proximal_context;
+        toggleProximalContextMenuItem.setTitle(proximalContexStringResource);
 
         return true;
     }
@@ -218,6 +226,13 @@ public class MainActivity extends RoboBaseActivity {
             case R.id.toggle_auto_control:
 
                 setAutoModeEnabled(!isAutoModeEnabled());
+
+                return true;
+
+            case R.id.toggle_proximal_context:
+
+                setProximalContextEnabled(!isProximalContextEnabled());
+                renderViews();
 
                 return true;
 
@@ -304,11 +319,19 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected boolean isAutoModeEnabled() {
-        return RBApplication.getInstance().getAutoModeEnabledFlag();
+        return RBApplication.getInstance().getAutoModeEnabled();
+    }
+
+    protected boolean isProximalContextEnabled() {
+        return RBApplication.getInstance().getProximalContextEnabled();
     }
 
     protected void setAutoModeEnabled(boolean enabled) {
-        RBApplication.getInstance().setAutoModeEnabledFlag(enabled);
+        RBApplication.getInstance().setAutoModeEnabled(enabled);
+    }
+
+    protected void setProximalContextEnabled(boolean enabled) {
+        RBApplication.getInstance().setProximalContextEnabled(enabled);
     }
 }
 

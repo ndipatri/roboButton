@@ -28,6 +28,8 @@
     <string name="view_nearby_beacons">View Nearby Beacons</string>
     <string name="enable_auto_control">Enable Auto Control</string>
     <string name="disable_auto_control">Disable Auto Control</string>
+    <string name="enable_proximal_context">Enable Proximal Context</string>
+    <string name="disable_proximal_context">Disable Proximal Context</string>
     <string name="new_beacon">New Beacon</string>
     <string name="beacon_detected">Beacon Detected</string>
     <string name="beacon_found">Beacon Found!</string>
@@ -36,8 +38,8 @@
     <string name="click_to_enable_bluetooth">Click to enabe Bluetooth</string>
     <string name="enter_button_name">Enter Button Name</string>
     <string name="bluetooth_disabled">Bluetooth Disabled</string>
-    <string name="scanning_for_robobuttons">Scanning for RobButtons ...</string>
-    <string name="scanning_for_beacons">Scanning for Eddystone Beacons ...</string>
+    <string name="scanning_for_robobuttons">Scanning for RobButtons</string>
+    <string name="scanning_for_beacons">Scanning for Eddystone Beacons</string>
     <string name="beacon_sensivity">Beacon Sensivity</string>
     <string name="near">near</string>
     <string name="far">far</string>

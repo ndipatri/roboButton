@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
 import android.content.Context;
+import android.os.Handler;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
@@ -58,13 +59,23 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
 
             @Override
             public void onDiscoveryComplete() {
-                Log.d("onBeanDiscoveryComplete():");
+                Log.d("onButtonDiscoveryComplete():");
 
-                // We don't bother restarting discovery here.. The
-                // 'ButtonDiscoveryProvider' base class will restart
-                // discovery automatically if we're still in range
-                // of beacons...
                 stopButtonDiscovery();
+
+                boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
+                if (!isProximalContextEnabled) {
+                    new Handler().postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+
+                            // If beacon scanning isn't being done, we should restart button
+                            // scanning after a small rest...
+
+                            startButtonDiscovery();
+                        }
+                    }, 5000);
+                }
             }
         });
     }
