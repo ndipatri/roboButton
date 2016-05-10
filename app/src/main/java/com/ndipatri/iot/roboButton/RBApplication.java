@@ -207,6 +207,10 @@ public class RBApplication extends Application
         return isUserStill && !isScreenOn();
     }
 
+    public boolean isUserStill() {
+        return isUserStill;
+    }
+
     protected boolean isScreenOn() {
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         //noinspection deprecation

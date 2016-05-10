@@ -71,6 +71,12 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.nearbyBeaconStatusTextView)
     TextView nearbyBeaconStatusTextView;
 
+    @InjectView(R.id.nearbyBeaconRangeTextView)
+    TextView nearbyBeaconRangeTextView;
+
+    @InjectView(R.id.nearbyBeaconUserStatusTextView)
+    TextView nearbyBeaconUserStatusTextView;
+
     @InjectView(R.id.nearbyButtonScrollView)
     View nearbyButtonScrollView;
 
@@ -164,8 +170,24 @@ public class MainActivity extends RoboBaseActivity {
                     dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
                 }
             });
+
+            nearbyBeaconRangeTextView.setVisibility(View.VISIBLE);
+
+            StringBuilder sbuf = new StringBuilder()
+                    .append(closestBeacon.getCurrentDistance())
+                    .append(" (")
+                    .append(closestBeacon.getDistanceThreshold())
+                    .append(")");
+
+            nearbyBeaconRangeTextView.setText(sbuf.toString());
+
+            nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconUserStatusTextView.setText(RBApplication.getInstance().isUserStill() ? getString(R.string.user_is_still) : getString(R.string.user_is_moving));
+
         } else {
             nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
+            nearbyBeaconRangeTextView.setVisibility(View.INVISIBLE);
+            nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
         }
     }
 
