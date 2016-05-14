@@ -71,8 +71,11 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.nearbyBeaconStatusTextView)
     TextView nearbyBeaconStatusTextView;
 
-    @InjectView(R.id.nearbyBeaconRangeTextView)
-    TextView nearbyBeaconRangeTextView;
+    @InjectView(R.id.nearbyBeaconDistanceTextView)
+    TextView nearbyBeaconDistanceTextView;
+
+    @InjectView(R.id.nearbyBeaconThresholdTextView)
+    TextView nearbyBeaconThresholdTextView;
 
     @InjectView(R.id.nearbyBeaconUserStatusTextView)
     TextView nearbyBeaconUserStatusTextView;
@@ -117,6 +120,7 @@ public class MainActivity extends RoboBaseActivity {
         boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
         boolean isUserActive = !RBApplication.getInstance().isUserIdle();
+        boolean isUserStill = RBApplication.getInstance().isUserStill();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
@@ -171,24 +175,41 @@ public class MainActivity extends RoboBaseActivity {
                 }
             });
 
-            nearbyBeaconRangeTextView.setVisibility(View.VISIBLE);
+            int beaconDistance = closestBeacon.getCurrentDistance();
+            int beaconThreshold = closestBeacon.getDistanceThreshold();
 
-            StringBuilder sbuf = new StringBuilder()
-                    .append(closestBeacon.getCurrentDistance())
-                    .append(" (")
-                    .append(closestBeacon.getDistanceThreshold())
-                    .append(")");
+            nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
+            nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
 
-            nearbyBeaconRangeTextView.setText(sbuf.toString());
+            nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
 
             nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText(RBApplication.getInstance().isUserStill() ? getString(R.string.user_is_still) : getString(R.string.user_is_moving));
+            nearbyBeaconUserStatusTextView.setText(isUserStill ? getString(R.string.user_is_still) : getString(R.string.user_is_moving));
 
         } else {
             nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
-            nearbyBeaconRangeTextView.setVisibility(View.INVISIBLE);
+            nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
+            nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
             nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
         }
+    }
+
+    private int getDistanceColor(int beaconDistance, int beaconThreshold) {
+
+        float ratio = beaconDistance / (float)beaconThreshold;
+        Log.d(String.format("ration %f", ratio));
+
+        int distanceColor = getColor(R.color.green);
+        if (ratio > .40) {
+            distanceColor = getColor(R.color.yellow);
+        }
+        if (ratio > .65) {
+            distanceColor = getColor(R.color.red);
+        }
+
+        return distanceColor;
     }
 
     @Override
