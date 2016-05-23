@@ -511,7 +511,7 @@ public class ProximityBeaconHelper {
                 } else {
                     Log.d("Response: " + response.message());
                     // The API used to report this 'Not Found' status inside a Beacon
-                    // object, but not it seems it's reported in an error message
+                    // object, but now it seems it's reported in an error message
                     // The Proximity API is obviously still in flux.
                     // And the text is sometimes 'NOT_FOUND' and sometimes 'Not Found', so look
                     // for HTTP response code.

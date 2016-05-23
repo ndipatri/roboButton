@@ -137,7 +137,11 @@ public class RBApplication extends Application
         registerActivityLifecycleCallbacks(activityWatcher);
 
         buildGoogleApiClient();
-        googleApiClient.connect();
+        if (!googleApiClient.isConnected()) {
+            if (!googleApiClient.isConnecting()) {
+                googleApiClient.connect();
+            }
+        }
 
         this.activityDetectionBroadcastReceiver = new ActivityDetectionBroadcastReceiver();
 

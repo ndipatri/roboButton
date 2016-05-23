@@ -192,7 +192,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         return new ScanCallback() {
 
             @Override
-            public void onScanResult(int callbackType, ScanResult result) {
+              public void onScanResult(int callbackType, ScanResult result) {
                 ScanRecord scanRecord = result.getScanRecord();
                 if (scanRecord == null) {
                     return;

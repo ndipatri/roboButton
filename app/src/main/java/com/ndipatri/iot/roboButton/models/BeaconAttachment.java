@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public class BeaconAttachment implements Serializable {
 
-    // This indicates teh 'version' of this class.
+    // This indicates the 'version' of this class.
     private static final long serialVersionUID = 2L;
 
     private int beaconRange;

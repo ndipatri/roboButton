@@ -8,9 +8,6 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-/**
- * Created by ndipatri on 2/6/15.
- */
 public class BootReceiver extends BroadcastReceiver {
 
     private static RoboLogger Log = new RoboLogger(BootReceiver.class);
