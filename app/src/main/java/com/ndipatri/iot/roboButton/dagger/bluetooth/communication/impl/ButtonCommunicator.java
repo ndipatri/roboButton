@@ -222,6 +222,8 @@ public abstract class ButtonCommunicator {
 
                 isButtonInRange = true;
             } else {
+                notificationHelper.clearAllNotifications();
+
                 if (!isButtonInRange) {
                     Log.d("Button is still out of range.");
                 } else {
