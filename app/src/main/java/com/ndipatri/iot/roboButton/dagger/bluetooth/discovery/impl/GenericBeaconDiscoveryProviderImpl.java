@@ -69,14 +69,24 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     private BluetoothLeScanner scanner;
 
-    public GenericBeaconDiscoveryProviderImpl(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
+    public GenericBeaconDiscoveryProviderImpl(final Context context,
+                                              final BusProvider bus,
+                                              final BeaconDao beaconDao,
+                                              final ProximityBeaconHelper proximityBeaconHelper) {
         super(context, bus, beaconDao, proximityBeaconHelper);
 
         scanFilters = new ArrayList<>();
         scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());
 
-        beaconFoundScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build();
-        beaconLostScanSettings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).build();
+        beaconFoundScanSettings =
+                new ScanSettings.Builder().
+                            setScanMode(ScanSettings.SCAN_MODE_BALANCED).
+                                 build();
+        beaconLostScanSettings =
+                new ScanSettings.Builder().
+                            setScanMode(ScanSettings.SCAN_MODE_BALANCED).
+                            setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).
+                                 build();
 
         scanner = getBluetoothScanner();
     }

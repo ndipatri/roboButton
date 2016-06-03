@@ -355,7 +355,6 @@ public class ProximityBeaconHelper {
         } else {
 
             final GetForObservedRequest getForObservedRequest = new GetForObservedRequest();
-            // NJD TODO - make constructor for these...
             getForObservedRequest.namespacedTypes = ImmutableList.of("*");
             getForObservedRequest.observations = ImmutableList.of(new GetForObservedRequest.Observation(apiBeacon.advertisedId));
 

@@ -285,6 +285,14 @@ public class RBApplication extends Application
         return getBooleanPreference("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
     }
 
+    public void setGoogleAccountForOAuth(final String googleAccount) {
+        setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
+    }
+
+    public String getGoogleAccountForOAuth() {
+        return getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
+    }
+
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
