@@ -28,15 +28,13 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:2.1.0'
-            classpath 'com.github.dcendents:android-maven-plugin:1.0'
-            classpath 'com.github.JakeWharton:sdk-manager-plugin:1d29782dd6ffa18880c8cbada748fb3dea45e7be'
+            classpath 'com.android.tools.build:gradle:2.1.2+'
         }
     }
 }
 
-project.ext.set("currentGradleVersion", "2.10")
-project.ext.set("currentBuildToolsVersion", "21.1.1")
+project.ext.set("currentGradleVersion", "2.13")
+project.ext.set("currentBuildToolsVersion", "23.0.3")
 project.ext.set("currentCompileSdkVersion", 23)
 project.ext.set("currentMinSdkVersion", 23)
 project.ext.set("currentTargetSdkVersion", 23)

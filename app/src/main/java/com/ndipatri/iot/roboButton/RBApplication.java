@@ -19,6 +19,7 @@ import com.google.android.gms.common.api.ResultCallback;
 import com.google.android.gms.common.api.Status;
 import com.google.android.gms.location.ActivityRecognition;
 import com.google.android.gms.location.DetectedActivity;
+import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
@@ -291,6 +292,10 @@ public class RBApplication extends Application
 
     public String getGoogleAccountForOAuth() {
         return getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
+    }
+
+    public boolean hasGoogleAccountForOAuth() {
+        return !Strings.isNullOrEmpty(getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null));
     }
 
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {

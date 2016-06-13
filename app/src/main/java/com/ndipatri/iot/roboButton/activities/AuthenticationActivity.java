@@ -7,7 +7,6 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -42,7 +41,11 @@ public class AuthenticationActivity extends Activity {
     @InjectView(R.id.chooseGoogleAccountButton)
     android.widget.Button chooseGoogleAccountButton;
 
-    private String selectedGoogleAccount;
+    @InjectView(R.id.chooseGoogleAccountTextView)
+    android.widget.Button chooseGoogleAccountTextView;
+
+    @InjectView(R.id.indeterminateProgressBar)
+    View indeterminateProgressBar;
 
     @Inject
     protected ProximityBeaconHelper proximityBeaconHelper;
@@ -50,22 +53,36 @@ public class AuthenticationActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         setContentView(R.layout.activity_authentiation);
 
         Views.inject(this);
 
         ((RBApplication) getApplicationContext()).getGraph().inject(this);
 
-        chooseGoogleAccountButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pickUserAccount();
-            }
-        });
+        boolean accountAlreadySelected = RBApplication.getInstance().hasGoogleAccountForOAuth();
+
+        indeterminateProgressBar.setVisibility(accountAlreadySelected ? View.GONE : View.VISIBLE);
+        chooseGoogleAccountButton.setVisibility(accountAlreadySelected ? View.VISIBLE : View.GONE);
+        chooseGoogleAccountTextView.setVisibility(accountAlreadySelected ? View.VISIBLE : View.GONE);
+
+        if (accountAlreadySelected) {
+            // Just spin a progress modal until new token is retrieved with existing
+            // credentials
+            requestTokenInBackground();
+        } else {
+            // User must select an account
+
+            chooseGoogleAccountButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    pickUserAccount();
+                }
+            });
+        }
     }
 
     private void pickUserAccount() {
-        selectedGoogleAccount = null;
         String[] accountTypes = new String[]{"com.google"};
         Intent intent = AccountPicker.newChooseAccountIntent(null, null,
                 accountTypes, true, null, null, null, null);
@@ -79,7 +96,9 @@ public class AuthenticationActivity extends Activity {
         if (requestCode == REQUEST_PICK_ACCOUNT) {
             // Receiving a result from the AccountPicker
             if (resultCode == RESULT_OK) {
-                selectedGoogleAccount = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                String selectedGoogleAccount = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                RBApplication.getInstance().setGoogleAccountForOAuth(selectedGoogleAccount);
+
                 // With the account name acquired, go get the auth token
                 GetTokenTask task = new GetTokenTask();
                 task.execute();
@@ -93,17 +112,21 @@ public class AuthenticationActivity extends Activity {
         if (requestCode == REQUEST_ERROR_RECOVER && resultCode == RESULT_OK) {
 
             // Now the selected Google account has been authorized by user...
-            GetTokenTask task = new GetTokenTask();
-            task.execute();
+            requestTokenInBackground();
         }
     }
 
-    private class GetTokenTask extends AsyncTask<Void, Void, String> {
+    private void requestTokenInBackground() {
+        new GetTokenTask().execute(RBApplication.getInstance().getGoogleAccountForOAuth());
+    }
+
+    private class GetTokenTask extends AsyncTask<String, Void, String> {
 
         @Override
-        protected String doInBackground(Void... params) {
+        protected String doInBackground(String... params) {
+            String googleAccountName = params[0];
             try {
-                return fetchToken(selectedGoogleAccount);
+                return fetchToken(googleAccountName);
             } catch (IOException e) {
                 return null;
             }
@@ -125,32 +148,32 @@ public class AuthenticationActivity extends Activity {
             return GoogleAuthUtil.getToken(this, email, SCOPE_PROXIMITY);
 
             /** If we want to use private key from ServiceAccount ...
-                // NJD TODO .. we can protect the private key with the password and query the user
-                // for this password once.. (stored in shared prefs after)..
+             // NJD TODO .. we can protect the private key with the password and query the user
+             // for this password once.. (stored in shared prefs after)..
 
-                HttpTransport httpTransport = com.google.api.client.extensions.android.http.AndroidHttp.newCompatibleTransport();
+             HttpTransport httpTransport = com.google.api.client.extensions.android.http.AndroidHttp.newCompatibleTransport();
 
-                PrivateKey serviceAccountPrivateKey =
-                        SecurityUtils.loadPrivateKeyFromKeyStore(
-                                SecurityUtils.getPkcs12KeyStore(),
-                                // NJD - we would download the below P12 private key by clicking on 'GetKey'
-                                // in the menu for ServiceAccount on the Credentials screen within the Google Developers Console.
-                                ctx.getResources().openRawResource(R.raw.proximity_experimentation_cd1fd895665b),
-                                "notasecret",
-                                "privatekey",
-                                "notasecret");
+             PrivateKey serviceAccountPrivateKey =
+             SecurityUtils.loadPrivateKeyFromKeyStore(
+             SecurityUtils.getPkcs12KeyStore(),
+             // NJD - we would download the below P12 private key by clicking on 'GetKey'
+             // in the menu for ServiceAccount on the Credentials screen within the Google Developers Console.
+             ctx.getResources().openRawResource(R.raw.proximity_experimentation_cd1fd895665b),
+             "notasecret",
+             "privatekey",
+             "notasecret");
 
-                // service account credential (uncomment setServiceAccountUser for domain-wide delegation)
-                GoogleCredential credential = new GoogleCredential.Builder().setTransport(httpTransport)
-                        .setJsonFactory(JacksonFactory.getDefaultInstance())
-                        .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
-                        .setServiceAccountScopes(Collections.singleton("https://www.googleapis.com/auth/userlocation.beacon.registry"))
-                        .setServiceAccountPrivateKey(serviceAccountPrivateKey)
-                        .build();
+             // service account credential (uncomment setServiceAccountUser for domain-wide delegation)
+             GoogleCredential credential = new GoogleCredential.Builder().setTransport(httpTransport)
+             .setJsonFactory(JacksonFactory.getDefaultInstance())
+             .setServiceAccountId("300271318624-7qhml4hrsl1j1lpjuvulnprv6gi9flpq@developer.gserviceaccount.com")
+             .setServiceAccountScopes(Collections.singleton("https://www.googleapis.com/auth/userlocation.beacon.registry"))
+             .setServiceAccountPrivateKey(serviceAccountPrivateKey)
+             .build();
 
-                credential.refreshToken();
+             credential.refreshToken();
 
-                token = credential.getAccessToken();
+             token = credential.getAccessToken();
              **/
 
         } catch (UserRecoverableAuthException e) {
