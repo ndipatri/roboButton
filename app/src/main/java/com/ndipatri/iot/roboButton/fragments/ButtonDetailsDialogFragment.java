@@ -17,6 +17,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.gms.auth.GoogleAuthException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -101,11 +102,15 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                     private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
                         proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
                             @Override
-                            public void onFailure() {
+                            public void onFailure(Throwable t) {
                                 Log.d("No attachment available for nearby beacon.");
                                 if (isAdded()) {
                                     nameEditText.setHint(R.string.enter_button_name);
                                     Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+
+                                    if (t instanceof GoogleAuthException) {
+                                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
+                                    }
                                 }
                             }
 

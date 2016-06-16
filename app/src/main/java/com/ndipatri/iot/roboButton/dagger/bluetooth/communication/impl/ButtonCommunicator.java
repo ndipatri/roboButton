@@ -330,7 +330,7 @@ public abstract class ButtonCommunicator {
             proximityBeaconHelper.retrieveAttachment(closestBeaconOptional.get(), new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
 
                 @Override
-                public void onFailure() {
+                public void onFailure(Throwable t) {
                     Log.d("No description available for nearby beacon.");
                 }
 

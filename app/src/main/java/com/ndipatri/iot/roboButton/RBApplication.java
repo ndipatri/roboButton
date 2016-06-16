@@ -290,6 +290,10 @@ public class RBApplication extends Application
         setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
     }
 
+    public void clearGoogleAccountForOAuth() {
+        setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
+    }
+
     public String getGoogleAccountForOAuth() {
         return getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
     }

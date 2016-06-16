@@ -14,6 +14,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.gms.auth.GoogleAuthException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -182,11 +183,15 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
             @Override
-            public void onFailure() {
+            public void onFailure(Throwable t) {
                 String msg = "Failed to update beacon description.";
                 Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+
+                    if (t instanceof GoogleAuthException) {
+                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
+                    }
                 }
                 dismiss();
             }
@@ -202,11 +207,15 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         proximityBeaconHelper.updateBeaconRange(beacon, range, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
             @Override
-            public void onFailure() {
+            public void onFailure(Throwable t) {
                 String msg = "Failed to update beacon range.";
                 Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+
+                    if (t instanceof GoogleAuthException) {
+                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
+                    }
                 }
             }
 

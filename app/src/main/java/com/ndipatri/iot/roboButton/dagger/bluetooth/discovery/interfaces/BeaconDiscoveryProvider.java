@@ -86,7 +86,7 @@ public abstract class BeaconDiscoveryProvider {
         // doesn't have to be declared.
         proximityBeaconHelper.retrieveAttachment(beacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
             @Override
-            public void onFailure() {
+            public void onFailure(Throwable t) {
                 Log.d("Exception while retrieving information for found beacon.");
 
                 updateBeaconAndPostEvent(beacon,
