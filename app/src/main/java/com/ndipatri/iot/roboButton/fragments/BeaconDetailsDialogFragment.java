@@ -128,7 +128,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         super.onResume();
         bus.register(this);
 
-        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
@@ -188,12 +188,13 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-
-                    if (t instanceof GoogleAuthException) {
-                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
-                    }
                 }
                 dismiss();
+            }
+
+            @Override
+            public void onAuthFailure() {
+                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
             }
 
             @Override
@@ -212,11 +213,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 Log.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-
-                    if (t instanceof GoogleAuthException) {
-                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
-                    }
                 }
+            }
+
+            @Override
+            public void onAuthFailure() {
+                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
             }
 
             @Override

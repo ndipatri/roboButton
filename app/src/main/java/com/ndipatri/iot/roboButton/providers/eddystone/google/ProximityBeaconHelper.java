@@ -54,6 +54,7 @@ public class ProximityBeaconHelper {
     private BeaconDao beaconDao;
 
     public interface ProximityBeaconCallback<T> {
+        void onAuthFailure();
         void onFailure(Throwable t);
         void onSuccess(@Nullable T responseObject);
     }
@@ -81,7 +82,7 @@ public class ProximityBeaconHelper {
      * Activities that will be calling methods on this helper that require user account
      * authorization should first call this method.
      */
-    public void requiresProximityAPIAuthentication(Activity activity) {
+    public void redirectToAuthenticationActivityIfNecessary(Activity activity) {
 
         // A token has yet to be created for a given Google Account.  This requires
         // user interaction so do that now...
@@ -110,7 +111,7 @@ public class ProximityBeaconHelper {
             @Override
             public void onAuthFailure(Exception ex) {
                 RBApplication.getInstance().clearGoogleAccountForOAuth();
-                callback.onFailure(new GoogleAuthException());
+                callback.onAuthFailure();
             }
 
             @Override
@@ -137,6 +138,11 @@ public class ProximityBeaconHelper {
                                     }
 
                                     @Override
+                                    public void onAuthFailure() {
+                                        callback.onAuthFailure();
+                                    }
+
+                                    @Override
                                     public void onSuccess(Optional<BeaconAttachment> attachment) {
                                         final BeaconAttachment attachmentToUpdate;
                                         if (attachment.isPresent()) {
@@ -155,6 +161,11 @@ public class ProximityBeaconHelper {
                                                     @Override
                                                     public void onFailure(Throwable t) {
                                                         callback.onFailure(t);
+                                                    }
+
+                                                    @Override
+                                                    public void onAuthFailure() {
+                                                        callback.onAuthFailure();
                                                     }
 
                                                     @Override
@@ -200,7 +211,7 @@ public class ProximityBeaconHelper {
             @Override
             public void onAuthFailure(Exception ex) {
                 RBApplication.getInstance().clearGoogleAccountForOAuth();
-                callback.onFailure(new GoogleAuthException());
+                callback.onAuthFailure();
             }
 
             @Override
@@ -227,6 +238,11 @@ public class ProximityBeaconHelper {
                                     }
 
                                     @Override
+                                    public void onAuthFailure() {
+                                        callback.onAuthFailure();
+                                    }
+
+                                    @Override
                                     public void onSuccess(Optional<BeaconAttachment> attachment) {
                                         final BeaconAttachment attachmentToUpdate;
                                         if (attachment.isPresent()) {
@@ -245,6 +261,11 @@ public class ProximityBeaconHelper {
                                                     @Override
                                                     public void onFailure(Throwable t) {
                                                         callback.onFailure(t);
+                                                    }
+
+                                                    @Override
+                                                    public void onAuthFailure() {
+                                                        callback.onAuthFailure();
                                                     }
 
                                                     @Override
@@ -292,7 +313,7 @@ public class ProximityBeaconHelper {
             @Override
             public void onAuthFailure(Exception ex) {
                 RBApplication.getInstance().clearGoogleAccountForOAuth();
-                callback.onFailure(new GoogleAuthException());
+                callback.onAuthFailure();
             }
 
             @Override
@@ -317,6 +338,11 @@ public class ProximityBeaconHelper {
                                     }
 
                                     @Override
+                                    public void onAuthFailure() {
+                                        callback.onAuthFailure();
+                                    }
+
+                                    @Override
                                     public void onSuccess(Optional<BeaconAttachment> attachment) {
 
                                         BeaconAttachment attachmentToUpdate;
@@ -338,6 +364,11 @@ public class ProximityBeaconHelper {
                                                     @Override
                                                     public void onFailure(Throwable t) {
                                                         callback.onFailure(t);
+                                                    }
+
+                                                    @Override
+                                                    public void onAuthFailure() {
+                                                        callback.onAuthFailure();
                                                     }
 
                                                     @Override

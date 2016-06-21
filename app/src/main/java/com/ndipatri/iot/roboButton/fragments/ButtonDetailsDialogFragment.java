@@ -6,7 +6,6 @@ import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -17,7 +16,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.android.gms.auth.GoogleAuthException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -27,8 +25,6 @@ import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -107,11 +103,12 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                                 if (isAdded()) {
                                     nameEditText.setHint(R.string.enter_button_name);
                                     Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
-
-                                    if (t instanceof GoogleAuthException) {
-                                        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
-                                    }
                                 }
+                            }
+
+                            @Override
+                            public void onAuthFailure() {
+                                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
                             }
 
                             @Override
@@ -141,7 +138,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        proximityBeaconHelper.requiresProximityAPIAuthentication(getActivity());
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
     }
 
     protected Optional<Button> getButton() {

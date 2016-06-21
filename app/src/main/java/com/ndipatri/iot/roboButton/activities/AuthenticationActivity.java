@@ -100,8 +100,9 @@ public class AuthenticationActivity extends Activity {
             public void onSuccess(String token) {
                 // We only do this once we've successfully retrieved an oauth token for this
                 // account
-                // We don't actually care for the token, we just want to 'prime' the
-                // GoogleAuthUtil so it can produce future tokens without user interaction.
+                // We don't actually use the token now, we just want to 'prime' the
+                // GoogleAuthUtil so it can produce future tokens with very little
+                // likelihood of user interaction.
                 RBApplication.getInstance().setGoogleAccountForOAuth(selectedGoogleAccount);
                 finish();
             }
