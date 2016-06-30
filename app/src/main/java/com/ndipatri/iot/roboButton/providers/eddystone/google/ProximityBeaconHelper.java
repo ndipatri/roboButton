@@ -288,7 +288,7 @@ public class ProximityBeaconHelper {
                     }
                 });
             }
-        });
+        }).execute();
     }
 
     /**

@@ -8,11 +8,13 @@ import android.content.Intent;
 import android.util.Log;
 import android.widget.RemoteViews;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 
 public class NotificationHelper {
@@ -37,12 +39,15 @@ public class NotificationHelper {
         notificationManager.cancel(button.getId().hashCode());
     }
 
-    public void sendNotification(Button button) {
+    public void sendNotification(EddystoneBeacon eddystoneBeacon, Button button) {
 
         Log.d("Sending notification for state '" + button.getState() + "'.");
 
-        StringBuilder sbuf = new StringBuilder("Tap here to toggle '");
-        sbuf.append(button.getName()).append("'.");
+        StringBuilder sbuf = new StringBuilder("Turn");
+        sbuf.append(ButtonState.OFF == button.getState() ? " on " : " off ");
+
+        sbuf.append(button.getName()).append(" near ");
+        sbuf.append(eddystoneBeacon.getDescription()).append(".");
 
         int notifId = button.getId().hashCode();
 
