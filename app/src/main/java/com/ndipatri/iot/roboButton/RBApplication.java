@@ -70,6 +70,7 @@ public class RBApplication extends Application {
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
     public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
+    public static final String NOT_WALKING_FENCE_KEY = "notWalkingFence";
 
     /**
      * A receiver for DetectedActivity objects broadcast by the
@@ -143,12 +144,12 @@ public class RBApplication extends Application {
         });
         registerActivityLifecycleCallbacks(activityWatcher);
 
-        setupAwarenessAPI();
+        createAwarenessAPIConnection();
 
         registerForScreenWakeBroadcast();
     }
 
-    protected void setupAwarenessAPI() {
+    protected void createAwarenessAPIConnection() {
 
         Log.d("Starting Google API client...");
         googleApiClient = new GoogleApiClient.Builder(this)
@@ -156,6 +157,7 @@ public class RBApplication extends Application {
                     @Override
                     public void onConnected(@Nullable Bundle bundle) {
                         Log.d("GoogleClient connection successful.");
+                        registerNotWalkingFence();
                     }
 
                     @Override
@@ -180,12 +182,14 @@ public class RBApplication extends Application {
                 googleApiClient.connect();
             }
         }
+    }
+
+    protected void registerNotWalkingFence() {
 
         this.awarnessBroadcastReceiver = new AwarnessBroadcastReceiver();
 
         // The AwarenessAPI communicates Fence activity via Broadcast...
-        LocalBroadcastManager.getInstance(this).registerReceiver(awarnessBroadcastReceiver,
-                                                                 new IntentFilter(AWARENESS_FENCE_ACTION));
+        registerReceiver(awarnessBroadcastReceiver, new IntentFilter(AWARENESS_FENCE_ACTION));
 
         // Create a fence.
         AwarenessFence notWalkingFence = DetectedActivityFence.during(DetectedActivityFence.STILL,
@@ -200,7 +204,7 @@ public class RBApplication extends Application {
                                            PendingIntent.FLAG_UPDATE_CURRENT);
 
         FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence("notWalkingFence",
+                .addFence(NOT_WALKING_FENCE_KEY,
                           notWalkingFence,
                           pendingIntent)
                 .build();
@@ -227,7 +231,7 @@ public class RBApplication extends Application {
             Log.d("Received fence update...");
             FenceState fenceState = FenceState.extract(intent);
 
-            if (TextUtils.equals(fenceState.getFenceKey(), "notWalkingFence")) {
+            if (TextUtils.equals(fenceState.getFenceKey(), NOT_WALKING_FENCE_KEY)) {
                 switch(fenceState.getCurrentState()) {
                     case FenceState.TRUE:
                         Log.d("User is still ...");
@@ -439,7 +443,7 @@ public class RBApplication extends Application {
     private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            Log.d("Screen awake");
+            Log.d("Screen state change");
 
             bus.post(new UserActivityEvent());
             updateMonitoringService();
