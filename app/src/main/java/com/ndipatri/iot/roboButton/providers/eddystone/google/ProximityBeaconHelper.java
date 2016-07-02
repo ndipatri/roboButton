@@ -188,7 +188,7 @@ public class ProximityBeaconHelper {
                     }
                 });
             }
-        });
+        }).execute();
     }
 
     /**
@@ -388,7 +388,7 @@ public class ProximityBeaconHelper {
                     }
                 });
             }
-        });
+        }).execute();
     }
 
     protected void postButtonUpdatedEvent(final String buttonId) {
@@ -498,7 +498,7 @@ public class ProximityBeaconHelper {
                                                         }, apiBeacon.getBeaconName(), googleAccountToken);
 
                                             }
-                                        });
+                                        }).execute();
                                     } else {
                                         attachmentCache.cacheAttachment(apiBeacon, attachment);
                                         callback.onSuccess(Optional.of(attachment));
