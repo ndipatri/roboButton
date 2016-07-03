@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.providers.eddystone.google;
 
 import android.os.AsyncTask;
+import android.os.Bundle;
 
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -10,7 +11,6 @@ public class GetTokenTask extends AsyncTask<Void, Void, String> {
 
     private static RoboLogger Log = new RoboLogger(com.ndipatri.iot.roboButton.providers.eddystone.google.GetTokenTask.class);
 
-    // NJD TODO - obviously, this is too cumbersome for an AsyncTask...
     private static final String SCOPE_PROXIMITY =
             "oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry";
 
@@ -29,8 +29,8 @@ public class GetTokenTask extends AsyncTask<Void, Void, String> {
         try {
             Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
             return GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
-                    selectedGoogleAccount,
-                    SCOPE_PROXIMITY);
+                                           selectedGoogleAccount,
+                                           SCOPE_PROXIMITY);
         } catch (Exception ex) {
             this.ex = ex;
 

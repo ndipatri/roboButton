@@ -154,7 +154,11 @@ public class ProximityBeaconProvider {
         call.enqueue(callback);
     }
 
-    public void createAttachment(retrofit2.Callback<AttachmentInfo> callback, AttachmentInfo attachment, String beaconName, String googleAccountToken) {
+    public void createAttachment(retrofit2.Callback<AttachmentInfo> callback,
+                                 AttachmentInfo attachment,
+                                 String beaconName,
+                                 String googleAccountToken) {
+
         Call<AttachmentInfo> call = service.createAttachment(attachment, beaconName, "Bearer " + googleAccountToken);
         call.enqueue(callback);
     }
@@ -180,6 +184,8 @@ public class ProximityBeaconProvider {
         Call<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
 
         @POST("beacons/{beaconName}/attachments")
-        Call<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment, @Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+        Call<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
+                                              @Path("beaconName") String beaconName,
+                                              @Header("Authorization") String authorization);
     }
 }

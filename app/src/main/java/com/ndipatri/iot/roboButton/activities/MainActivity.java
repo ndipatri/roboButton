@@ -119,8 +119,8 @@ public class MainActivity extends RoboBaseActivity {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
-        boolean isUserActive = !RBApplication.getInstance().isUserIdle();
-        boolean isUserStill = RBApplication.getInstance().isUserStill();
+        boolean shouldScanForBeacons = !RBApplication.getInstance().shouldScanForBeacons();
+        boolean isUserOnFoot = RBApplication.getInstance().isUserOnFoot();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
@@ -146,7 +146,7 @@ public class MainActivity extends RoboBaseActivity {
 
             int scanningTextResId = R.string.waiting_for_movement;
             if (isProximalContextEnabled) {
-                if (isUserActive) {
+                if (shouldScanForBeacons) {
                     scanningTextResId = R.string.scanning_for_beacons;
 
                     if (isBeaconNearby) {
@@ -186,7 +186,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
 
             nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText(isUserStill ? getString(R.string.user_is_still) : getString(R.string.user_is_moving));
+            nearbyBeaconUserStatusTextView.setText((isUserOnFoot ? "is " : "is not ") + getString(R.string.on_foot));
 
         } else {
             nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);

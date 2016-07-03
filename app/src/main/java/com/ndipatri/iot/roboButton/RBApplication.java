@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
-import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 
 import com.facebook.stetho.Stetho;
@@ -21,26 +20,22 @@ import com.google.android.gms.awareness.fence.AwarenessFence;
 import com.google.android.gms.awareness.fence.DetectedActivityFence;
 import com.google.android.gms.awareness.fence.FenceState;
 import com.google.android.gms.awareness.fence.FenceUpdateRequest;
-import com.google.android.gms.awareness.fence.HeadphoneFence;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.api.GoogleApiClient;
 import com.google.android.gms.common.api.PendingResult;
 import com.google.android.gms.common.api.ResultCallback;
 import com.google.android.gms.common.api.Status;
-import com.google.android.gms.location.ActivityRecognition;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
-import com.ndipatri.iot.roboButton.services.DetectedUserActivitiesIntentService;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.UserActivityConstants;
 
 import javax.inject.Inject;
 
@@ -70,13 +65,13 @@ public class RBApplication extends Application {
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
     public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
-    public static final String NOT_WALKING_FENCE_KEY = "notWalkingFence";
+    public static final String ON_FOOT_FENCE_KEY = "onFootFence";
 
     /**
      * A receiver for DetectedActivity objects broadcast by the
      * {@code ActivityDetectionIntentService}.
      */
-    protected AwarnessBroadcastReceiver awarnessBroadcastReceiver;
+    protected BroadcastReceiver awarenessBroadcastReceiver;
 
     // This is useful for knowing when to send/clear-out notifications
     private boolean inBackground = true;
@@ -84,8 +79,7 @@ public class RBApplication extends Application {
     // This is useful to know when we should scan for nearby beacons
     public static final String USER_IS_IDLE = "user_is_idle";
 
-    // This is purely a function of user activity (e.g. biking, running, still, etc.)
-    protected boolean isUserStill = false;
+    protected boolean isUserOnFoot = false;
 
     /**
      * Provides the entry point to Google Play services.
@@ -157,7 +151,7 @@ public class RBApplication extends Application {
                     @Override
                     public void onConnected(@Nullable Bundle bundle) {
                         Log.d("GoogleClient connection successful.");
-                        registerNotWalkingFence();
+                        initializeAwarenessAPI();
                     }
 
                     @Override
@@ -184,28 +178,49 @@ public class RBApplication extends Application {
         }
     }
 
-    protected void registerNotWalkingFence() {
+    protected void initializeAwarenessAPI() {
 
-        this.awarnessBroadcastReceiver = new AwarnessBroadcastReceiver();
+        this.awarenessBroadcastReceiver = new BroadcastReceiver() {
+
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                Log.d("Received fence update...");
+                FenceState fenceState = FenceState.extract(intent);
+
+                if (TextUtils.equals(fenceState.getFenceKey(), ON_FOOT_FENCE_KEY)) {
+                    switch(fenceState.getCurrentState()) {
+                        case FenceState.TRUE:
+                            Log.d("User is on foot ...");
+                            isUserOnFoot = true;
+                            break;
+                        case FenceState.FALSE:
+                            Log.d("User is not on foot ...");
+                            isUserOnFoot = false;
+                        case FenceState.UNKNOWN:
+                            Log.d("Motion stat is unknown...");
+                            break;
+                    }
+                }
+
+                bus.post(new UserActivityEvent());
+                updateMonitoringService();
+            }
+        };
 
         // The AwarenessAPI communicates Fence activity via Broadcast...
-        registerReceiver(awarnessBroadcastReceiver, new IntentFilter(AWARENESS_FENCE_ACTION));
+        registerReceiver(awarenessBroadcastReceiver, new IntentFilter(AWARENESS_FENCE_ACTION));
 
-        // Create a fence.
-        AwarenessFence notWalkingFence = DetectedActivityFence.during(DetectedActivityFence.STILL,
-                                                                      DetectedActivityFence.UNKNOWN,
-                                                                      DetectedActivityFence.IN_VEHICLE,
-                                                                      DetectedActivityFence.ON_BICYCLE);
         // Create PendingIntent for our Awareness Fence action...
-        PendingIntent pendingIntent =
-                PendingIntent.getBroadcast(this,
-                                           0,
-                                           new Intent(AWARENESS_FENCE_ACTION),
-                                           PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pendingIntent= PendingIntent.getBroadcast(this,
+                                                                0,
+                                                                new Intent(AWARENESS_FENCE_ACTION),
+                                                                PendingIntent.FLAG_UPDATE_CURRENT);
+
+        AwarenessFence onFootFence = DetectedActivityFence.during(DetectedActivityFence.ON_FOOT);
 
         FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(NOT_WALKING_FENCE_KEY,
-                          notWalkingFence,
+                .addFence(ON_FOOT_FENCE_KEY,
+                        onFootFence,
                           pendingIntent)
                 .build();
 
@@ -222,33 +237,6 @@ public class RBApplication extends Application {
                         }
                     }
                 });
-    }
-
-    public class AwarnessBroadcastReceiver extends BroadcastReceiver {
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Log.d("Received fence update...");
-            FenceState fenceState = FenceState.extract(intent);
-
-            if (TextUtils.equals(fenceState.getFenceKey(), NOT_WALKING_FENCE_KEY)) {
-                switch(fenceState.getCurrentState()) {
-                    case FenceState.TRUE:
-                        Log.d("User is still ...");
-                        isUserStill = true;
-                        break;
-                    case FenceState.FALSE:
-                        Log.d("User is moving ...");
-                        isUserStill = false;
-                    case FenceState.UNKNOWN:
-                        Log.d("Motion stat is unknown...");
-                        break;
-                }
-            }
-
-            bus.post(new UserActivityEvent());
-            updateMonitoringService();
-        }
     }
 
     private void enableStetho() {
@@ -292,12 +280,12 @@ public class RBApplication extends Application {
      *
      * @return
      */
-    public boolean isUserIdle() {
-        return isUserStill && !isScreenOn();
+    public boolean shouldScanForBeacons() {
+        return !isUserOnFoot && !isScreenOn();
     }
 
-    public boolean isUserStill() {
-        return isUserStill;
+    public boolean isUserOnFoot() {
+        return isUserOnFoot;
     }
 
     protected boolean isScreenOn() {
@@ -407,7 +395,7 @@ public class RBApplication extends Application {
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(USER_IS_IDLE, isUserIdle());
+            buttonDiscoveryServiceIntent.putExtra(USER_IS_IDLE, shouldScanForBeacons());
             startService(buttonDiscoveryServiceIntent);
         }
     }
