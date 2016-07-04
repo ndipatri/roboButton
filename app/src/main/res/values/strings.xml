@@ -56,6 +56,4 @@
     <string name="unidentifiable_activity">unidentifiable activity %1$d</string>
     <string name="waiting_for_movement">Waiting for movement</string>
     <string name="a_new_beacon">A new beacon</string>
-    <string name="user_is_still">user is still</string>
-    <string name="user_is_moving">user is moving</string>
 </resources>
