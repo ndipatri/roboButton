@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:versionCode="4"
+    android:versionCode="5"
     android:versionName="1.0.0-SNAPSHOT"
     package="com.ndipatri.iot.roboButton">
 
@@ -47,10 +47,10 @@
 
         <meta-data
             android:name="com.google.android.awareness.API_KEY"
-            android:value="AIzaSyAxKz7glx0iZEjbPlQsviTFaCQvdriZ86Q"/>
+            android:value="@string/google_api_key"/>
         <meta-data
             android:name="com.google.android.nearby.messages.API_KEY"
-            android:value="AIzaSyAxKz7glx0iZEjbPlQsviTFaCQvdriZ86Q" />
+            android:value="@string/google_api_key" />
 
         <activity
                 android:name=".activities.MainActivity"

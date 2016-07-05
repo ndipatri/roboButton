@@ -72,11 +72,13 @@ android {
     }
     buildTypes {
         release {
+            resValue "string", "google_api_key", "AIzaSyDRJvBKcEO74dv_wuZ9QjMAIXTB52L84ME"
             minifyEnabled true
             debuggable false
             signingConfig signingConfigs.release
         }
         debug {
+            resValue "string", "google_api_key", "AIzaSyAxKz7glx0iZEjbPlQsviTFaCQvdriZ86Q"
             minifyEnabled true
             debuggable true
             signingConfig signingConfigs.dev
