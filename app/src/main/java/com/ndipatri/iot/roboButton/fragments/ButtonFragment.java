@@ -170,7 +170,13 @@ public class ButtonFragment extends Fragment {
         // we're just waiting
         if (button.isPresent()) {
             updateButtonState(button.get().getState(), shouldAnimate);
-            buttonLabelTextView.setText(button.get().getName());
+
+            if (RBApplication.getInstance().getProximalContextEnabled()) {
+                buttonLabelTextView.setVisibility(View.VISIBLE);
+                buttonLabelTextView.setText(button.get().getName());
+            } else {
+                buttonLabelTextView.setVisibility(View.INVISIBLE);
+            }
         }
     }
 
