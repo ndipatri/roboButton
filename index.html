@@ -1,110 +1,75 @@
 <!DOCTYPE html>
 <html>
+
   <head>
     <meta charset='utf-8'>
     <meta http-equiv="X-UA-Compatible" content="chrome=1">
+    <meta name="description" content="Robo Button : A &#39;case study&#39; implementation of Bluetooth Classic/Smart geo-fencing.">
 
-    <link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/github-dark.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print">
+    <link rel="stylesheet" type="text/css" media="screen" href="stylesheets/stylesheet.css">
 
-    <title>Robo Button by ndipatri</title>
+    <title>Robo Button</title>
   </head>
 
   <body>
 
-    <header>
-      <div class="container">
-        <h1>Robo Button</h1>
-        <h2>A &#39;case study&#39; implementation of Bluetooth Classic/Smart geo-fencing.</h2>
+    <!-- HEADER -->
+    <div id="header_wrap" class="outer">
+        <header class="inner">
+          <a id="forkme_banner" href="https://github.com/ndipatri/roboButton">View on GitHub</a>
 
-        <section id="downloads">
-          <a href="https://github.com/ndipatri/roboButton/zipball/master" class="btn">Download as .zip</a>
-          <a href="https://github.com/ndipatri/roboButton/tarball/master" class="btn">Download as .tar.gz</a>
-          <a href="https://github.com/ndipatri/roboButton" class="btn btn-github"><span class="icon"></span>View on GitHub</a>
-        </section>
-      </div>
-    </header>
+          <h1 id="project_title">Robo Button</h1>
+          <h2 id="project_tagline">A &#39;case study&#39; implementation of Bluetooth Classic/Smart geo-fencing.</h2>
 
-    <div class="container">
-      <section id="main_content">
+            <section id="downloads">
+              <a class="zip_download_link" href="https://github.com/ndipatri/roboButton/zipball/master">Download this project as a .zip file</a>
+              <a class="tar_download_link" href="https://github.com/ndipatri/roboButton/tarball/master">Download this project as a tar.gz file</a>
+            </section>
+        </header>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div id="main_content_wrap" class="outer">
+      <section id="main_content" class="inner">
         <p>This project is a ‘case study’ implementation of Bluetooth geo-fencing.  It’s open-source and freely available.  The project consists of Android and <a href="http://en.wikipedia.org/wiki/Arduino">Arduino</a> code and some hardware readily available online.</p>
 
 <p>(this document is under construction, but you can get the general idea)</p>
 
 <p>Here's a <a href="https://www.youtube.com/watch?v=K9NtrOZGosg">quick video</a> that demonstrates this project </p>
 
-<p>See my <a href="https://drive.google.com/file/d/0BxujY_Gv8MOgTkFzZHJQTnQwcGM/view?usp=sharing">2015 AnDevCon Presentation</a> on this project.</p>
-
 <p>It's a work-in-progress - meant to be used purely for inspiration and experimentation.  At present, it's a simple demonstration:  An Android phone running the RoboButton application in the background will consume very little power as it monitors for nearby beacons (provided by Estimote and configured as described below).
 Once the phone detects a beacon, it then scans for any nearby 'buttons' (which you have to build with the parts described below).  If a button is found, the application then initiates a low-power BLE connection.</p>
 
 <p>While connected, the application presents the user with a simple UI button.  Toggling this button on the phone will toggle the state of the relay on the remote button using the BLE connection.  This relay can handle line-current; so you can power on and off an electric lamp, as an example.</p>
 
-<p>The application includes an 'auto' mode:  when a button is found, it is immediately turned on.  When a beacon is 'lost', it immediately turns off the button.  This auto-mode works because the range of the RoboButton is much greater than the configured range of the beacon.  The application considers itself 'out of range' of the beacon well before actual communications with the beacon is lost.</p>
+<p>The application includes an 'auto' mode:  when a button is found, it is immediately turned on.  When a beacon is 'lost', it immediately turns off the button.  This auto-mode works because the beaconRange of the RoboButton is much greater than the configured beaconRange of the beacon.  The application considers itself 'out of beaconRange' of the beacon well before actual communications with the beacon is lost.</p>
 
 <p>This application also uses notifications in conjunction with a background service to provide the user with the ability to control the button completely from the Android Notification Bar --&gt; without explicitly launching the application.</p>
 
-<p>The latest addition to this experiment as been the use of the Google Proximity API.  I use this to provide 'labels' to both the neraby beacon and the connected button.</p>
+<p>This app can support multiple, simultaneous beacons and buttons.</p>
 
-<p>This app can support multiple, siimultaneous beacons and buttons.</p>
+<p>Keep in mind, however, that since RoboButtons uses BLE, they only support a single concurrent connection: you can't have two people simultaneously talking to the same RoboButton.</p>
 
-<h2>
-<a id="hardware" class="anchor" href="#hardware" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Hardware</h2>
+<p>I've included schematic diagrams and OpenScad 3D drawings so you can build your own RoboButtons!</p>
 
-<p>You'll need to buy an <a href="http://estimote.com/">Estimote</a> Bluetooth LE beacons Devlopers Kit.</p>
-
-<p>The major hardware components include a <a href="http://punchthrough.myshopify.com/products/bean">Light Blue Bean BLE/Microprocessor</a>, an <a href="https://www.sparkfun.com/products/9457">H-Bridge Motor Controller</a>, a keyfob-controlled <a href="http://www.amazon.com/gp/product/B000FBU2KW/ref=oh_aui_detailpage_o01_s00?ie=UTF8&amp;psc=1">remote controlled dead bolt</a> (don't worry, we're going to rip out any existing RF circuitry) and an Android phone (4.3 API Level 18 or above) capable of operating as a Bluetooth LE client or ‘central device’.  With this RoboButton, you can open and close a dead bolt automatically as you enter and leave a room - all the while having your phone asleep in your pocket.  This button was derived from one of the many great example projects from <a href="https://punchthrough.com/bean/examples/">PunchThrough Bean Examples</a></p>
-
-<h2>
-<a id="setup" class="anchor" href="#setup" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Setup</h2>
-
-<p><em>Note: You'll need a little skill with a soldering iron for this project (but even that you can make up as you go along)</em></p>
-
-<h3>
-<a id="configure-estimote-beacon" class="anchor" href="#configure-estimote-beacon" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Configure Estimote Beacon</h3>
+<p>Latest additions:</p>
 
 <ol>
-<li>Purchase a pack of <a href="http://estimote.com/">Estimote</a> Bluetooth LE Beacons.  They're not cheap - $99.  Download the <a href="https://play.google.com/store/apps/details?id=com.estimote.apps.main&amp;hl=en">Esimote App</a> from the Google Play Store.  Launch the app and select the 'Beacons' item from the <a href="https://drive.google.com/file/d/0BxujY_Gv8MOgb0kxMlFWdHN6RU0/view?usp=sharing">opening screen</a>.</li>
-<li>You should <a href="https://drive.google.com/file/d/0BxujY_Gv8MOgVzc4a1dac3diZzg/view?usp=sharing">see your beacon in range</a>.  It will be the little 'estimote' shaped icon (duh).  Click on the beacon to edit.</li>
-<li>Once in the <a href="https://drive.google.com/file/d/0BxujY_Gv8MOgOHotMTU0NVB4U0E/view?usp=sharing">beacon edit screen</a>, wait for the text below the beacon near the top to say 'Connected'.  Then edit the 'UUID' value to '<strong>b9407f30f5f8466e211225556b57fe6d</strong>'.</li>
-<li>By assigning the UUID value to this beacon, you've created a specific 'eddystoneBeacon' (by default, all Estimote beacons have the same UUID).  Whenver the app detects this eddystoneBeacon, it will begin to look for a button.</li>
+<li>Google Proximity API.  I use this to provide 'labels' to both the nearby beacon and any connected buttons.  These labels will be seen by anyone using RoboButton to control these devices.</li>
+<li>Awareness API.  I use this currently only to detect when the user in 'on foot'.  I only scan for beacons during this time in order to save power.</li>
 </ol>
-
-<h3>
-<a id="build-the-classic-robo-button" class="anchor" href="#build-the-classic-robo-button" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Build the Classic Robo Button</h3>
-
-<p>I call this the 'Purple' button throughout the code because I printed its chassis with Purple PLA plastic.  Download <a href="http://www.openscad.org/">OpenScad</a> and open the <a href="media/purpleButtonChassis.scad">3D Printer design</a> for this button.</p>
-
-<p>Here is the <a href="media/purpleButtonSchematic.pdf">schematic diagram</a> for the purple button.</p>
-
-<h3>
-<a id="build-the-ble-robo-button" class="anchor" href="#build-the-ble-robo-button" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Build the BLE Robo Button</h3>
-
-<p>I call this the 'Blue' button throughout the code because I printed its chassis with Blue PLA plastic.  Download <a href="http://www.openscad.org/">OpenScad</a> and open the <a href="media/blueButtonChassis.scad">3D Printer design</a> for this button.</p>
-
-<p>Here is the <a href="media/blueButtonSchematic.png">schematic diagram</a> for the blue button.</p>
-
-<h2>
-<a id="world-domination" class="anchor" href="#world-domination" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>World Domination</h2>
-
-<p>Now turn everyting on!  You don't need to pair these bluetooth devices with your device; the application will take care of this for you.</p>
-
-<p>This application uses very few features of the Arduino processor.  You can provide all sorts of additional functionality! Woot!</p>
-
-<h2>
-<a id="software-design" class="anchor" href="#software-design" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Software Design</h2>
-
-<p>The MonitoringService runs in the background and consumes very little power as it listen for BT LE devices.  When it detects a beacon with the appropriately defined 'Region', it then begins to search for instances of the Robo Button.  Communications with the button is established and maintained by the ButtonCommunicator.  Although the MonitoringService and the ButtonCommunicator(s) are tightly coupled, they communicate relevant state changes (e.g. 'Button Found', 'Button State Change Detected', etc.) to the rest of the application's components using the Otto Message Button (an example of an Observer pattern).</p>
-
-<p>The MainControllerActivity is a very light weight activity which observes incoming Otto Events (e.g. 'Button Found', 'Button Lost') and adds or removes instances of RoboButtonFragment when appropriate.</p>
-
-<ul>
-<li>Notes:  Although most of the application has been designed to handle the possibility of controlling multiple buttons at once, I don't support this behavior at this time as it makes the code more cumbersome and this is meant to be a case study (and it would really be silly to control more than one button at a time, really).</li>
-</ul>
       </section>
     </div>
 
+    <!-- FOOTER  -->
+    <div id="footer_wrap" class="outer">
+      <footer class="inner">
+        <p class="copyright">Robo Button maintained by <a href="https://github.com/ndipatri">ndipatri</a></p>
+        <p>Published with <a href="https://pages.github.com">GitHub Pages</a></p>
+      </footer>
+    </div>
+
     
+
   </body>
 </html>
