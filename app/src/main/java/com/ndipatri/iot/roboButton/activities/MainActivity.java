@@ -123,7 +123,7 @@ public class MainActivity extends RoboBaseActivity {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
-        boolean isUserMoving = RBApplication.getInstance().isUserMoving();
+        boolean isUserStill = RBApplication.getInstance().isUserStill();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
@@ -189,7 +189,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
 
             nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText((isUserMoving ? "is " : "is not ") + getString(R.string.moving));
+            nearbyBeaconUserStatusTextView.setText((isUserStill ? "is not " : "is ") + getString(R.string.moving));
 
         } else {
             nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);

@@ -1,30 +1,13 @@
 package com.ndipatri.iot.roboButton;
 
 import android.app.Application;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.PowerManager;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
-import android.text.TextUtils;
 
 import com.facebook.stetho.Stetho;
-import com.google.android.gms.awareness.Awareness;
-import com.google.android.gms.awareness.fence.AwarenessFence;
-import com.google.android.gms.awareness.fence.DetectedActivityFence;
-import com.google.android.gms.awareness.fence.FenceState;
-import com.google.android.gms.awareness.fence.FenceUpdateRequest;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.common.api.PendingResult;
-import com.google.android.gms.common.api.ResultCallback;
-import com.google.android.gms.common.api.Status;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
@@ -64,30 +47,15 @@ public class RBApplication extends Application {
 
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
-    public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
-    public static final String MOVEMENT_FENCE_KEY = "movementFence";
-    public static final String STILL_FENCE_KEY = "stillFence";
-
-    /**
-     * A receiver for DetectedActivity objects broadcast by the
-     * {@code ActivityDetectionIntentService}.
-     */
-    protected BroadcastReceiver awarenessBroadcastReceiver;
-
     // This is useful for knowing when to send/clear-out notifications
     private boolean inBackground = true;
-
-    private boolean isUserMoving = true;
 
     public static final String SHOULD_SCAN_FOR_BEACON_PARM = "shouldScanForBeacons";
     public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
 
-    /**
-     * Provides the entry point to Google Play services.
-     */
-    protected GoogleApiClient googleApiClient;
-
     private ObjectGraph graph;
+
+    private boolean isUserStill;
 
     private static RBApplication instance = null;
     // endregion
@@ -139,127 +107,7 @@ public class RBApplication extends Application {
         });
         registerActivityLifecycleCallbacks(activityWatcher);
 
-        createAwarenessAPIConnection();
-
         registerForScreenWakeBroadcast();
-    }
-
-    protected void createAwarenessAPIConnection() {
-
-        Log.d("Starting Google API client...");
-        googleApiClient = new GoogleApiClient.Builder(this)
-                .addConnectionCallbacks(new GoogleApiClient.ConnectionCallbacks() {
-                    @Override
-                    public void onConnected(@Nullable Bundle bundle) {
-                        Log.d("GoogleClient connection successful.");
-                        initializeAwarenessAPI();
-                    }
-
-                    @Override
-                    public void onConnectionSuspended(int i) {
-                        // The connection to Google Play services was lost for some reason. We call connect() to
-                        // attempt to re-establish the connection.
-                        Log.d("GoogleClient connection suspended");
-                        googleApiClient.connect();
-                    }
-                })
-                .addOnConnectionFailedListener(new GoogleApiClient.OnConnectionFailedListener() {
-                    @Override
-                    public void onConnectionFailed(@NonNull ConnectionResult connectionResult) {
-                        Log.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.getErrorCode());
-                    }
-                })
-                .addApi(Awareness.API)
-                .build();
-
-        if (!googleApiClient.isConnected()) {
-            if (!googleApiClient.isConnecting()) {
-                googleApiClient.connect();
-            }
-        }
-    }
-
-    protected void initializeAwarenessAPI() {
-
-        this.awarenessBroadcastReceiver = new BroadcastReceiver() {
-
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                Log.d("Received fence update...");
-                FenceState fenceState = FenceState.extract(intent);
-
-                if (TextUtils.equals(fenceState.getFenceKey(), MOVEMENT_FENCE_KEY)) {
-                    switch(fenceState.getCurrentState()) {
-                        case FenceState.TRUE:
-                            Log.d("User is moving ...");
-                            isUserMoving = true;
-                            break;
-                        case FenceState.FALSE:
-                            Log.d("User is not moving ...");
-                            isUserMoving = false;
-                        case FenceState.UNKNOWN:
-                            Log.d("Motion stat is unknown...");
-                            break;
-                    }
-                } else
-                if (TextUtils.equals(fenceState.getFenceKey(), STILL_FENCE_KEY)) {
-                    switch(fenceState.getCurrentState()) {
-                        case FenceState.TRUE:
-                            Log.d("User is still ...");
-                            isUserMoving = false;
-                            break;
-                        case FenceState.FALSE:
-                            Log.d("User is moving ...");
-                            isUserMoving = true;
-                        case FenceState.UNKNOWN:
-                            Log.d("Motion stat is unknown...");
-                            break;
-                    }
-                }
-
-                bus.post(new UserActivityEvent());
-                // NJD TODO - need to add 'isCharging()'
-                updateMonitoringService(isUserMoving || isScreenOn());
-            }
-        };
-
-        // The AwarenessAPI communicates Fence activity via Broadcast...
-        registerReceiver(awarenessBroadcastReceiver, new IntentFilter(AWARENESS_FENCE_ACTION));
-
-        // Create PendingIntent for our Awareness Fence action...
-        PendingIntent pendingIntent= PendingIntent.getBroadcast(this,
-                                                                0,
-                                                                new Intent(AWARENESS_FENCE_ACTION),
-                                                                PendingIntent.FLAG_UPDATE_CURRENT);
-
-        AwarenessFence onFootFence = DetectedActivityFence.during(DetectedActivityFence.ON_FOOT);
-        AwarenessFence tiltingFence = DetectedActivityFence.during(DetectedActivityFence.TILTING);
-        AwarenessFence movementFence = AwarenessFence.or(onFootFence, tiltingFence);
-
-        AwarenessFence stillFence = DetectedActivityFence.during(DetectedActivityFence.STILL);
-
-        FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(MOVEMENT_FENCE_KEY,
-                          movementFence,
-                          pendingIntent)
-                .addFence(STILL_FENCE_KEY,
-                          stillFence,
-                          pendingIntent)
-                .build();
-
-        // Register for fence updates fence with our PendingIntent...
-        PendingResult fencePendingResult = Awareness.FenceApi.updateFences(googleApiClient, fenceUpdateRequest);
-
-        fencePendingResult.setResultCallback(new ResultCallback<Status>() {
-                    @Override
-                    public void onResult(@NonNull Status status) {
-                        if (status.isSuccess()) {
-                            Log.d("Fence was successfully registered.");
-                        } else {
-                            Log.d("Fence could not be registered: " + status);
-                        }
-                    }
-                });
     }
 
     private void enableStetho() {
@@ -296,15 +144,6 @@ public class RBApplication extends Application {
 
     public boolean isBackgrounded() {
         return inBackground;
-    }
-
-    protected boolean isScreenOn() {
-        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
-    }
-
-    public boolean isUserMoving() {
-        return isUserMoving;
     }
 
     protected void onForeground() {
@@ -416,6 +255,14 @@ public class RBApplication extends Application {
 
     public static boolean isFlavorTypeWithSSLProxy() {
         return BuildConfig.FLAVOR.contains(FLAVOR_PREFIX_WITH_SSL_PROXY);
+    }
+
+    public boolean isUserStill() {
+        return isUserStill;
+    }
+
+    public void setUserStill(boolean isUserStill) {
+        this.isUserStill = isUserStill;
     }
 
     private void registerForScreenWakeBroadcast() {
