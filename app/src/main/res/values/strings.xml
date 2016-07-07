@@ -48,7 +48,6 @@
     <string name="grant_fine_location_access">Grant Fine Location</string>
     <string name="in_vehicle">in vehicle</string>
     <string name="on_bicycle">on bicycle</string>
-    <string name="on_foot">on foot</string>
     <string name="running">running</string>
     <string name="still">still</string>
     <string name="tilting">tilting</string>
@@ -56,4 +55,6 @@
     <string name="unidentifiable_activity">unidentifiable activity %1$d</string>
     <string name="waiting_for_movement">Waiting for movement</string>
     <string name="a_new_beacon">A new beacon</string>
+    <string name="moving">moving</string>
+    <string name="on_foot">on foot</string>
 </resources>

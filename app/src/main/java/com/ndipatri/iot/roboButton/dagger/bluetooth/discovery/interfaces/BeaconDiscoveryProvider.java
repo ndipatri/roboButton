@@ -36,7 +36,7 @@ public abstract class BeaconDiscoveryProvider {
 
     protected abstract void onStartBeaconDiscovery();
     protected abstract void onStopBeaconDiscovery();
-    protected abstract boolean isScanning();
+    public abstract boolean isScanning();
 
     public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
         this.context = context;

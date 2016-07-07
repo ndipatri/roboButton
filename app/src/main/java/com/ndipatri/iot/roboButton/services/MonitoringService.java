@@ -55,25 +55,29 @@ public class MonitoringService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        if (!RBApplication.getInstance().getProximalContextEnabled()) {
+        boolean proximalContextEnabled = true;
+        if (intent != null) {
+            proximalContextEnabled = intent.getBooleanExtra(RBApplication.PROXIMAL_CONTEXT_ENABLED, true);
+        }
+
+        if (!proximalContextEnabled) {
             Log.d("Ignoring Proximal Context.  Constantly scanning for buttons.");
             beaconDiscoveryProvider.stopBeaconDiscovery();
 
             // If monitoring is disabled, we constantly scan for buttons ...
             lightBlueButtonDiscoveryProvider.startButtonDiscovery();
         } else {
-            boolean userIsIdle = false;
-
+            boolean shouldScanForBeacons = true;
             if (intent != null) {
-                userIsIdle = intent.getBooleanExtra(RBApplication.USER_IS_IDLE, false);
+                shouldScanForBeacons = intent.getBooleanExtra(RBApplication.SHOULD_SCAN_FOR_BEACON_PARM, true);
             }
 
-            Log.d("onStartCommand() (userIsIdle='" + userIsIdle + "').");
+            Log.d("onStartCommand() (shouldScanForBeacons='" + shouldScanForBeacons + "').");
 
-            if (userIsIdle) {
-                beaconDiscoveryProvider.stopBeaconDiscovery();
-            } else {
+            if (shouldScanForBeacons) {
                 beaconDiscoveryProvider.startBeaconDiscovery();
+            } else {
+                beaconDiscoveryProvider.stopBeaconDiscovery();
             }
         }
 

@@ -11,6 +11,7 @@ import android.widget.TextView;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
@@ -60,6 +61,9 @@ public class MainActivity extends RoboBaseActivity {
 
     @Inject
     BusProvider bus;
+
+    @Inject
+    protected BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     // eddystoneBeacon localVariables
 
@@ -119,8 +123,7 @@ public class MainActivity extends RoboBaseActivity {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
-        boolean shouldScanForBeacons = !RBApplication.getInstance().shouldScanForBeacons();
-        boolean isUserOnFoot = RBApplication.getInstance().isUserOnFoot();
+        boolean isUserMoving = RBApplication.getInstance().isUserMoving();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
@@ -146,7 +149,7 @@ public class MainActivity extends RoboBaseActivity {
 
             int scanningTextResId = R.string.waiting_for_movement;
             if (isProximalContextEnabled) {
-                if (shouldScanForBeacons) {
+                if (beaconDiscoveryProvider.isScanning()) {
                     scanningTextResId = R.string.scanning_for_beacons;
 
                     if (isBeaconNearby) {
@@ -186,7 +189,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
 
             nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText((isUserOnFoot ? "is " : "is not ") + getString(R.string.on_foot));
+            nearbyBeaconUserStatusTextView.setText((isUserMoving ? "is " : "is not ") + getString(R.string.moving));
 
         } else {
             nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);

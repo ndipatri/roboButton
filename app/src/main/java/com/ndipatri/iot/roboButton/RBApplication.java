@@ -65,7 +65,8 @@ public class RBApplication extends Application {
     public static final String APPLICATION_PREFS = "RoboButton.prefs";
 
     public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
-    public static final String ON_FOOT_FENCE_KEY = "onFootFence";
+    public static final String MOVEMENT_FENCE_KEY = "movementFence";
+    public static final String STILL_FENCE_KEY = "stillFence";
 
     /**
      * A receiver for DetectedActivity objects broadcast by the
@@ -76,10 +77,10 @@ public class RBApplication extends Application {
     // This is useful for knowing when to send/clear-out notifications
     private boolean inBackground = true;
 
-    // This is useful to know when we should scan for nearby beacons
-    public static final String USER_IS_IDLE = "user_is_idle";
+    private boolean isUserMoving = true;
 
-    protected boolean isUserOnFoot = false;
+    public static final String SHOULD_SCAN_FOR_BEACON_PARM = "shouldScanForBeacons";
+    public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
 
     /**
      * Provides the entry point to Google Play services.
@@ -187,15 +188,29 @@ public class RBApplication extends Application {
                 Log.d("Received fence update...");
                 FenceState fenceState = FenceState.extract(intent);
 
-                if (TextUtils.equals(fenceState.getFenceKey(), ON_FOOT_FENCE_KEY)) {
+                if (TextUtils.equals(fenceState.getFenceKey(), MOVEMENT_FENCE_KEY)) {
                     switch(fenceState.getCurrentState()) {
                         case FenceState.TRUE:
-                            Log.d("User is on foot ...");
-                            isUserOnFoot = true;
+                            Log.d("User is moving ...");
+                            isUserMoving = true;
                             break;
                         case FenceState.FALSE:
-                            Log.d("User is not on foot ...");
-                            isUserOnFoot = false;
+                            Log.d("User is not moving ...");
+                            isUserMoving = false;
+                        case FenceState.UNKNOWN:
+                            Log.d("Motion stat is unknown...");
+                            break;
+                    }
+                } else
+                if (TextUtils.equals(fenceState.getFenceKey(), STILL_FENCE_KEY)) {
+                    switch(fenceState.getCurrentState()) {
+                        case FenceState.TRUE:
+                            Log.d("User is still ...");
+                            isUserMoving = false;
+                            break;
+                        case FenceState.FALSE:
+                            Log.d("User is moving ...");
+                            isUserMoving = true;
                         case FenceState.UNKNOWN:
                             Log.d("Motion stat is unknown...");
                             break;
@@ -203,7 +218,8 @@ public class RBApplication extends Application {
                 }
 
                 bus.post(new UserActivityEvent());
-                updateMonitoringService();
+                // NJD TODO - need to add 'isCharging()'
+                updateMonitoringService(isUserMoving || isScreenOn());
             }
         };
 
@@ -217,10 +233,17 @@ public class RBApplication extends Application {
                                                                 PendingIntent.FLAG_UPDATE_CURRENT);
 
         AwarenessFence onFootFence = DetectedActivityFence.during(DetectedActivityFence.ON_FOOT);
+        AwarenessFence tiltingFence = DetectedActivityFence.during(DetectedActivityFence.TILTING);
+        AwarenessFence movementFence = AwarenessFence.or(onFootFence, tiltingFence);
+
+        AwarenessFence stillFence = DetectedActivityFence.during(DetectedActivityFence.STILL);
 
         FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(ON_FOOT_FENCE_KEY,
-                        onFootFence,
+                .addFence(MOVEMENT_FENCE_KEY,
+                          movementFence,
+                          pendingIntent)
+                .addFence(STILL_FENCE_KEY,
+                          stillFence,
                           pendingIntent)
                 .build();
 
@@ -275,55 +298,25 @@ public class RBApplication extends Application {
         return inBackground;
     }
 
-    /**
-     * This indicates a user is still and not interacting with their phone....
-     *
-     * @return
-     */
-    public boolean shouldScanForBeacons() {
-        return !isUserOnFoot && !isScreenOn();
-    }
-
-    public boolean isUserOnFoot() {
-        return isUserOnFoot;
-    }
-
     protected boolean isScreenOn() {
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
-        //noinspection deprecation
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
+    }
+
+    public boolean isUserMoving() {
+        return isUserMoving;
     }
 
     protected void onForeground() {
         Log.d("Application foregrounded...");
 
-        foregroundBluetoothMonitoringService();
         notificationHelper.clearAllNotifications();
-        postApplicationForegroundedEvent();
-    }
-
-    protected void foregroundBluetoothMonitoringService() {
-        updateMonitoringService();
-    }
-
-    // NJD TODO - Currently this event is not being subscribed .. but it's useful info
-    // for future feature, so i'm leaving it in for now...
-    protected void postApplicationForegroundedEvent() {
         bus.post(new ApplicationFocusChangeEvent(false));
     }
 
     protected void onBackground() {
         Log.d("Application backgrounded...");
 
-        backgroundBluetoothMonitoringService();
-        postApplicationBackgroundedEvent();
-    }
-
-    protected void backgroundBluetoothMonitoringService() {
-        updateMonitoringService();
-    }
-
-    protected void postApplicationBackgroundedEvent() {
         bus.post(new ApplicationFocusChangeEvent(true));
     }
 
@@ -385,17 +378,21 @@ public class RBApplication extends Application {
     public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
         setPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", proximalContextEnabledFlag);
 
-        RBApplication.getInstance().updateMonitoringService();
+        if (!proximalContextEnabledFlag)  {
+                final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
+                buttonDiscoveryServiceIntent.putExtra(PROXIMAL_CONTEXT_ENABLED, false);
+                startService(buttonDiscoveryServiceIntent);
+        }
     }
 
-    public void updateMonitoringService() {
+    public void updateMonitoringService(boolean shouldScanForBeacons) {
 
         // Don't even bother starting service if BT isn't running.. The main activity will try to convince user to
         // do otherwise, and if so, will start the service manually at that time.
 
-        if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
+       if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(USER_IS_IDLE, shouldScanForBeacons());
+            buttonDiscoveryServiceIntent.putExtra(SHOULD_SCAN_FOR_BEACON_PARM, shouldScanForBeacons);
             startService(buttonDiscoveryServiceIntent);
         }
     }
@@ -434,7 +431,11 @@ public class RBApplication extends Application {
             Log.d("Screen state change");
 
             bus.post(new UserActivityEvent());
-            updateMonitoringService();
+
+            if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
+                Log.d("Screen on!");
+                updateMonitoringService(true);
+            }
         }
     };
 }

@@ -82,13 +82,13 @@ public class ProximityBeaconHelper {
      * Activities that will be calling methods on this helper that require user account
      * authorization should first call this method.
      */
-    public void redirectToAuthenticationActivityIfNecessary(Activity activity) {
+    public void redirectToAuthenticationActivityIfNecessary() {
 
         // A token has yet to be created for a given Google Account.  This requires
         // user interaction so do that now...
         if (!RBApplication.getInstance().hasGoogleAccountForOAuth()) {
-            Intent intent = new Intent(activity, AuthenticationActivity.class);
-            activity.startActivity(intent);
+            Intent intent = new Intent(RBApplication.getInstance().getApplicationContext(), AuthenticationActivity.class);
+            RBApplication.getInstance().getApplicationContext().startActivity(intent);
         }
     }
 

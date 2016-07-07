@@ -128,7 +128,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         super.onResume();
         bus.register(this);
 
-        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
@@ -194,7 +194,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onAuthFailure() {
-                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
             }
 
             @Override
@@ -218,7 +218,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onAuthFailure() {
-                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
             }
 
             @Override

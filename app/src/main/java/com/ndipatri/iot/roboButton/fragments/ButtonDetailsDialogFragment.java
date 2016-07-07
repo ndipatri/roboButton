@@ -108,7 +108,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                             @Override
                             public void onAuthFailure() {
-                                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
                             }
 
                             @Override
@@ -138,7 +138,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
     }
 
     protected Optional<Button> getButton() {

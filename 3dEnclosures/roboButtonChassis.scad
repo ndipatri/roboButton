@@ -368,12 +368,14 @@ module ledCap() {
     }
 }
 
+//rotate([90,0,0]) {
+//    top_clips();
+//    mirror([1,0,0]) {
+//        top_clips();
+//    }
+//}
 rotate([0,180,0]) {
-    //top();
-    top_clips();
-    mirror([1,0,0]) {
-        top_clips();
-    }
+    top();
 }
 translate([0,0,0]) {
     //ledCap();
