@@ -4,8 +4,8 @@ This project is a ‘case study’ implementation of Bluetooth geo-fencing.  It�
 
 Here's a [quick video](https://www.youtube.com/watch?v=K9NtrOZGosg) that demonstrates this project 
 
-It's a work-in-progress - meant to be used purely for inspiration and experimentation.  At present, it's a simple demonstration:  An Android phone running the RoboButton application in the background will consume very little power as it monitors for nearby beacons (provided by Estimote and configured as described below).
-Once the phone detects a beacon, it then scans for any nearby 'buttons' (which you have to build with the parts described below).  If a button is found, the application then initiates a low-power BLE connection.
+It's a work-in-progress - meant to be used purely for inspiration and experimentation.  At present, it's a simple demonstration:  An Android phone running the RoboButton application in the background will consume very little power as it monitors for nearby beacons, provided by Estimote.
+Once the phone detects a beacon, it then scans for any nearby 'buttons'.   If a button is found, the application then initiates a low-power BLE connection.
 
 While connected, the application presents the user with a simple UI button.  Toggling this button on the phone will toggle the state of the relay on the remote button using the BLE connection.  This relay can handle line-current; so you can power on and off an electric lamp, as an example.
 
@@ -18,6 +18,14 @@ This app can support multiple, simultaneous beacons and buttons.
 Keep in mind, however, that since RoboButtons uses BLE, they only support a single concurrent connection: you can't have two people simultaneously talking to the same RoboButton.
 
 I've included schematic diagrams and OpenScad 3D drawings so you can build your own RoboButtons!
+
+Estimote Beacons can be purchased at : https://order.estimote.com/
+
+RoboButton parts (indicated in the schematic diagrams) can be purchased from SparkFun Electronics: https://www.sparkfun.com/
+
+The heart of the RoboButton is the LightBlue 'Bean'.  It's a micro-Arduino platform with a built-in BLE radio.  This can be purchased
+from Punchthrough Designs (or from Amazon):  http://store.punchthrough.com/collections/all/products/bean
+
 
 Latest additions:
 
