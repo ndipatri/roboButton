@@ -19,6 +19,7 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
@@ -147,7 +148,7 @@ public class MainActivity extends RoboBaseActivity {
             indeterminateProgressBar.setVisibility(View.VISIBLE);
             scanningTextView.setVisibility(View.VISIBLE);
 
-            int scanningTextResId = R.string.waiting_for_movement;
+            int scanningTextResId = R.string.please_wait;
             if (isProximalContextEnabled) {
                 if (beaconDiscoveryProvider.isScanning()) {
                     scanningTextResId = R.string.scanning_for_beacons;
@@ -164,39 +165,50 @@ public class MainActivity extends RoboBaseActivity {
         }
 
         // Lower part of screen
-        if (isBeaconNearby) {
-            final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+        if (isProximalContextEnabled) {
+            if (isBeaconNearby) {
+                final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
-            nearbyBeaconStatusTextView.setText(closestBeacon.getDescription());
-            nearbyBeaconStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-            nearbyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
-                    dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
+                nearbyBeaconStatusTextView.setText(closestBeacon.getDescription());
+                nearbyBeaconStatusTextView.setVisibility(View.VISIBLE);
+                nearbyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
+                nearbyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
+                        dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
+                    }
+                });
+
+                int beaconDistance = closestBeacon.getCurrentDistance();
+                int beaconThreshold = closestBeacon.getDistanceThreshold();
+
+                nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
+                nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
+                nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
+
+                nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
+                nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
+
+                if (isUserStill) {
+                    nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
+                    nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
+                } else {
+                    nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
                 }
-            });
-
-            int beaconDistance = closestBeacon.getCurrentDistance();
-            int beaconThreshold = closestBeacon.getDistanceThreshold();
-
-            nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
-            nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
-
-            nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
-
-            nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText((isUserStill ? "is not " : "is ") + getString(R.string.moving));
-
+            } else {
+                hideStatusViews();
+            }
         } else {
-            nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
-            nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
-            nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
-            nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
+            hideStatusViews();
         }
+    }
+
+    protected void hideStatusViews() {
+        nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
+        nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
+        nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
+        nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
     }
 
     private int getDistanceColor(int beaconDistance, int beaconThreshold) {
@@ -308,6 +320,11 @@ public class MainActivity extends RoboBaseActivity {
 
     private void viewNearbyBeacons() {
         startActivity(new Intent(this, ViewNearbyBeaconsActivity.class));
+    }
+
+    @Subscribe
+    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
+        renderViews();
     }
 
     @Subscribe

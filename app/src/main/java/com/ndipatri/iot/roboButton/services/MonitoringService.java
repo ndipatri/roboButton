@@ -29,6 +29,7 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
@@ -48,10 +49,14 @@ public class MonitoringService extends Service {
     private static RoboLogger Log = new RoboLogger(MonitoringService.class);
 
     public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
-    public static final String STILL_FENCE_KEY = "stillFence";
+    public static final String STARTING_STILL_FENCE_KEY = "startingStillFence";
+    public static final String STOPPING_STILL_FENCE_KEY = "stoppingStillFence";
 
     @Inject
     BusProvider bus;
+
+    @Inject
+    BluetoothProvider bluetoothProvider;
 
     @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
@@ -86,6 +91,7 @@ public class MonitoringService extends Service {
 
         bus.register(this);
 
+        registerForScreenWakeBroadcast();
         createAwarenessAPIConnection();
     }
 
@@ -105,18 +111,8 @@ public class MonitoringService extends Service {
             // If monitoring is disabled, we constantly scan for buttons ...
             lightBlueButtonDiscoveryProvider.startButtonDiscovery();
         } else {
-            boolean shouldScanForBeacons = true;
-            if (intent != null) {
-                shouldScanForBeacons = intent.getBooleanExtra(RBApplication.SHOULD_SCAN_FOR_BEACON_PARM, true);
-            }
-
-            Log.d("onStartCommand() (shouldScanForBeacons='" + shouldScanForBeacons + "').");
-
-            if (shouldScanForBeacons) {
-                beaconDiscoveryProvider.startBeaconDiscovery();
-            } else {
-                beaconDiscoveryProvider.stopBeaconDiscovery();
-            }
+            Log.d("Starting beacon discovery...");
+            beaconDiscoveryProvider.startBeaconDiscovery();
         }
 
         return START_STICKY;
@@ -185,34 +181,47 @@ public class MonitoringService extends Service {
             public void onReceive(Context context, Intent intent) {
                 FenceState fenceState = FenceState.extract(intent);
                 String fenceKey = fenceState.getFenceKey();
-                Log.d(String.format("Received fence update with key={}.", fenceKey));
+                Log.d(String.format("Received fence update with key=%s.", fenceKey));
 
-                if (TextUtils.equals(fenceState.getFenceKey(), STILL_FENCE_KEY)) {
-                    boolean isUserStill = false;
-
+                if (TextUtils.equals(fenceState.getFenceKey(), STARTING_STILL_FENCE_KEY)) {
                     switch (fenceState.getCurrentState()) {
                         case FenceState.TRUE:
-                            Log.d("User is still ...");
-                            isUserStill = true;
+                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is true ...");
+                            processStillStateChange(true);
                             break;
                         case FenceState.FALSE:
-                            Log.d("User is moving ...");
-                            isUserStill = false;
+                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is false ...");
                         case FenceState.UNKNOWN:
-                            Log.d("Motion stat is unknown...");
+                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is unknown ...");
                             break;
                     }
+                }
 
-                    RBApplication.getInstance().setUserStill(isUserStill);
-
-                    bus.post(new UserActivityEvent());
-
-                    // NJD TODO - need to add 'isCharging()'
-                    if (isUserStill && !isScreenOn()) {
-                        beaconDiscoveryProvider.stopBeaconDiscovery();
-                    } else {
-                        beaconDiscoveryProvider.startBeaconDiscovery();
+                if (TextUtils.equals(fenceState.getFenceKey(), STOPPING_STILL_FENCE_KEY)) {
+                    switch (fenceState.getCurrentState()) {
+                        case FenceState.TRUE:
+                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is true ...");
+                            processStillStateChange(false);
+                            break;
+                        case FenceState.FALSE:
+                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is false ...");
+                        case FenceState.UNKNOWN:
+                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is unknown ...");
+                            break;
                     }
+                }
+            }
+
+            protected void processStillStateChange(boolean isUserStill) {
+                RBApplication.getInstance().setUserStill(isUserStill);
+                bus.post(new UserActivityEvent());
+
+                if (isUserStill && !isScreenOn()) {
+                    Log.d("Stopping beacon discovery...");
+                    beaconDiscoveryProvider.stopBeaconDiscovery();
+                } else {
+                    Log.d("Starting beacon discovery...");
+                    beaconDiscoveryProvider.startBeaconDiscovery();
                 }
             }
         };
@@ -226,12 +235,12 @@ public class MonitoringService extends Service {
                 new Intent(AWARENESS_FENCE_ACTION),
                 PendingIntent.FLAG_UPDATE_CURRENT);
 
-        AwarenessFence stillFence = DetectedActivityFence.starting(DetectedActivityFence.STILL);
+        AwarenessFence startingStillFence = DetectedActivityFence.starting(DetectedActivityFence.STILL);
+        AwarenessFence stoppingStillFence = DetectedActivityFence.stopping(DetectedActivityFence.STILL);
 
         FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(STILL_FENCE_KEY,
-                        stillFence,
-                        pendingIntent)
+                .addFence(STARTING_STILL_FENCE_KEY, startingStillFence, pendingIntent)
+                .addFence(STOPPING_STILL_FENCE_KEY, stoppingStillFence, pendingIntent)
                 .build();
 
         // Register for fence updates fence with our PendingIntent...
@@ -253,16 +262,17 @@ public class MonitoringService extends Service {
         Awareness.FenceApi.updateFences(
                 googleApiClient,
                 new FenceUpdateRequest.Builder()
-                        .removeFence(STILL_FENCE_KEY)
+                        .removeFence(STARTING_STILL_FENCE_KEY)
+                        .removeFence(STOPPING_STILL_FENCE_KEY)
                         .build()).setResultCallback(new ResultCallbacks<Status>() {
             @Override
             public void onSuccess(@NonNull Status status) {
-                Log.d("Fence " + STILL_FENCE_KEY + " successfully removed.");
+                Log.d("Starting and Stopping Fences successfully removed.");
             }
 
             @Override
             public void onFailure(@NonNull Status status) {
-                Log.d("Fence " + STILL_FENCE_KEY + " COULD NOT be removed.");
+                Log.d("Starting and Stopping Fences COULD NOT be removed.");
             }
         });
     }
@@ -271,4 +281,26 @@ public class MonitoringService extends Service {
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
     }
+
+
+    private void registerForScreenWakeBroadcast() {
+        IntentFilter screenStateFilter = new IntentFilter();
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        this.registerReceiver(screenWakeReceiver, screenStateFilter);
+    }
+
+    private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Log.d("Screen state change");
+
+            bus.post(new UserActivityEvent());
+
+            if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
+                Log.d("Screen on!");
+                beaconDiscoveryProvider.startBeaconDiscovery();
+            }
+        }
+    };
 }

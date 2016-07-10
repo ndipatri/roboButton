@@ -14,10 +14,7 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        Log.d("onReceive()");
-        final Intent monitoringServiceIntent = new Intent(context, MonitoringService.class);
-        monitoringServiceIntent.putExtra(RBApplication.SHOULD_SCAN_FOR_BEACON_PARM, true);
-
-        context.startService(monitoringServiceIntent);
+        Log.d("Starting MonitoringService ...");
+        context.startService(new Intent(context, MonitoringService.class));
     }
 }
