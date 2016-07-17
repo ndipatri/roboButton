@@ -1,5 +1,6 @@
 package com.ndipatri.iot.roboButton.fragments;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
@@ -65,10 +66,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         return fragment;
     }
 
+    public BeaconDetailsDialogFragment() {
+        RBApplication.getInstance().getGraph().inject(this);
+    }
+
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-
-        ((RBApplication)getActivity().getApplication()).getGraph().inject(this);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
 
@@ -127,8 +130,13 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
         bus.register(this);
+    }
 
-        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
+    @Override
+    public void onAttach(Activity activity) {
+        super.onAttach(activity);
+
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(activity);
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
@@ -194,7 +202,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onAuthFailure() {
-                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
+                if (isAdded()) {
+                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                }
             }
 
             @Override
@@ -218,7 +228,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onAuthFailure() {
-                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
+                if (isAdded()) {
+                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                }
             }
 
             @Override

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -59,10 +60,12 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         return fragment;
     }
 
+    public ButtonDetailsDialogFragment() {
+        RBApplication.getInstance().getGraph().inject(this);
+    }
+
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-
-        ((RBApplication)getActivity().getApplication()).getGraph().inject(this);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
 
@@ -108,7 +111,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                             @Override
                             public void onAuthFailure() {
-                                proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
+                                if (isAdded()) {
+                                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                                }
                             }
 
                             @Override
@@ -135,10 +140,10 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onResume() {
-        super.onResume();
+    public void onAttach(Activity activity) {
+        super.onAttach(activity);
 
-        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary();
+        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(activity);
     }
 
     protected Optional<Button> getButton() {
@@ -167,15 +172,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     private synchronized void setButtonId(String buttonId) {
         getArguments().putString("buttonId", buttonId);
-    }
-
-    @Override
-    public void onAttach(Activity activity) {
-        super.onAttach(activity);
-    }
-
-    public Switch getAutoModeSwitch() {
-        return autoModeSwitch;
     }
 }
 

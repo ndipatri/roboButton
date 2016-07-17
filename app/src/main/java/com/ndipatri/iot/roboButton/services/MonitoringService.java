@@ -48,15 +48,16 @@ public class MonitoringService extends Service {
 
     private static RoboLogger Log = new RoboLogger(MonitoringService.class);
 
-    public static final String AWARENESS_FENCE_ACTION = "awarenessFenceAction";
+    public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
+    public static final String STILL_DETECTION_ENABLED = "stillDetectionEnabled";
+
+    public static final String STARTING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
+    public static final String STOPPING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
     public static final String STARTING_STILL_FENCE_KEY = "startingStillFence";
     public static final String STOPPING_STILL_FENCE_KEY = "stoppingStillFence";
 
     @Inject
     BusProvider bus;
-
-    @Inject
-    BluetoothProvider bluetoothProvider;
 
     @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
@@ -76,6 +77,8 @@ public class MonitoringService extends Service {
     @Named(RBModule.LIGHTBLUE_BUTTON)
     protected ButtonDiscoveryProvider lightBlueButtonDiscoveryProvider;
 
+    protected boolean stillDetectionEnabled = false;
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -92,16 +95,34 @@ public class MonitoringService extends Service {
         bus.register(this);
 
         registerForScreenWakeBroadcast();
-        createAwarenessAPIConnection();
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
+        if (intent != null && intent.hasExtra(STILL_DETECTION_ENABLED)) {
+            Log.d("Processing still detection update...");
+            boolean newStillDetectionEnabled = intent.getBooleanExtra(STILL_DETECTION_ENABLED, false);
+
+            if (!stillDetectionEnabled && newStillDetectionEnabled) {
+                Log.d("Turning ON Stillness detection.");
+                createAwarenessAPIConnection();
+            }
+
+            if (stillDetectionEnabled && !newStillDetectionEnabled) {
+                Log.d("Turning OFF Stillness detection.");
+                unregisterAwarenessAPI();
+                destroyAwarenessAPIConnection();
+            }
+
+            stillDetectionEnabled = newStillDetectionEnabled;
+            Log.d("Stillness detection is " + (stillDetectionEnabled ? "enabled." : "disabled."));
+        }
+
         boolean proximalContextEnabled = true;
         if (intent != null) {
-            proximalContextEnabled = intent.getBooleanExtra(RBApplication.PROXIMAL_CONTEXT_ENABLED, true);
+            proximalContextEnabled = intent.getBooleanExtra(PROXIMAL_CONTEXT_ENABLED, true);
         }
 
         if (!proximalContextEnabled) {
@@ -154,6 +175,7 @@ public class MonitoringService extends Service {
                         // The connection to Google Play services was lost for some reason. We call connect() to
                         // attempt to re-establish the connection.
                         Log.d("GoogleClient connection suspended");
+                        stillDetectionEnabled = false;
                         googleApiClient.connect();
                     }
                 })
@@ -226,21 +248,25 @@ public class MonitoringService extends Service {
             }
         };
 
+        createStartingStillFence();
+        createStoppingStillFence();
+    }
+
+    private void createStartingStillFence() {
+
         // The AwarenessAPI communicates Fence activity via Broadcast...
-        registerReceiver(awarenessBroadcastReceiver, new IntentFilter(AWARENESS_FENCE_ACTION));
+        registerReceiver(awarenessBroadcastReceiver, new IntentFilter(STARTING_STILL_AWARENESS_FENCE_ACTION));
 
         // Create PendingIntent for our Awareness Fence action...
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this,
                 0,
-                new Intent(AWARENESS_FENCE_ACTION),
+                new Intent(STARTING_STILL_AWARENESS_FENCE_ACTION),
                 PendingIntent.FLAG_UPDATE_CURRENT);
 
-        AwarenessFence startingStillFence = DetectedActivityFence.starting(DetectedActivityFence.STILL);
-        AwarenessFence stoppingStillFence = DetectedActivityFence.stopping(DetectedActivityFence.STILL);
+        AwarenessFence stillFence = DetectedActivityFence.starting(DetectedActivityFence.STILL);
 
         FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(STARTING_STILL_FENCE_KEY, startingStillFence, pendingIntent)
-                .addFence(STOPPING_STILL_FENCE_KEY, stoppingStillFence, pendingIntent)
+                .addFence(STARTING_STILL_FENCE_KEY, stillFence, pendingIntent)
                 .build();
 
         // Register for fence updates fence with our PendingIntent...
@@ -250,9 +276,41 @@ public class MonitoringService extends Service {
             @Override
             public void onResult(@NonNull Status status) {
                 if (status.isSuccess()) {
-                    Log.d("Fence was successfully registered.");
+                    Log.d("StillStarting Fence was successfully registered.");
                 } else {
-                    Log.d("Fence could not be registered: " + status);
+                    Log.d("StillStarting Fence could not be registered: " + status);
+                }
+            }
+        });
+    }
+
+    private void createStoppingStillFence() {
+
+        // The AwarenessAPI communicates Fence activity via Broadcast...
+        registerReceiver(awarenessBroadcastReceiver, new IntentFilter(STOPPING_STILL_AWARENESS_FENCE_ACTION));
+
+        // Create PendingIntent for our Awareness Fence action...
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(this,
+                0,
+                new Intent(STOPPING_STILL_AWARENESS_FENCE_ACTION),
+                PendingIntent.FLAG_UPDATE_CURRENT);
+
+        AwarenessFence stillFence = DetectedActivityFence.stopping(DetectedActivityFence.STILL);
+
+        FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
+                .addFence(STOPPING_STILL_FENCE_KEY, stillFence, pendingIntent)
+                .build();
+
+        // Register for fence updates fence with our PendingIntent...
+        PendingResult fencePendingResult = Awareness.FenceApi.updateFences(googleApiClient, fenceUpdateRequest);
+
+        fencePendingResult.setResultCallback(new ResultCallback<Status>() {
+            @Override
+            public void onResult(@NonNull Status status) {
+                if (status.isSuccess()) {
+                    Log.d("StillStopping Fence was successfully registered.");
+                } else {
+                    Log.d("StillStopping Fence could not be registered: " + status);
                 }
             }
         });

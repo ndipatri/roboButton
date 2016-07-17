@@ -84,8 +84,6 @@ public abstract class ButtonCommunicator {
     @Inject
     NotificationHelper notificationHelper;
 
-    protected boolean inBackground = false;
-
     protected String buttonId;
 
     protected BluetoothDevice bluetoothDevice;
@@ -245,12 +243,6 @@ public abstract class ButtonCommunicator {
         @Subscribe
         public void onMonitoringServiceDestroyedEvent(final MonitoringServiceDestroyedEvent event) {
             stop();
-        }
-
-        @Subscribe
-        public void onApplicationFocusChangeEvent(final ApplicationFocusChangeEvent event) {
-            // TODO - currently not using this w.r.t. our comms with LightBlue Bean
-            inBackground = event.inBackground;
         }
 
         @Subscribe

@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.providers.eddystone.google;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.support.annotation.Nullable;
@@ -82,13 +83,13 @@ public class ProximityBeaconHelper {
      * Activities that will be calling methods on this helper that require user account
      * authorization should first call this method.
      */
-    public void redirectToAuthenticationActivityIfNecessary() {
+    public void redirectToAuthenticationActivityIfNecessary(Context activity) {
 
         // A token has yet to be created for a given Google Account.  This requires
         // user interaction so do that now...
         if (!RBApplication.getInstance().hasGoogleAccountForOAuth()) {
-            Intent intent = new Intent(RBApplication.getInstance().getApplicationContext(), AuthenticationActivity.class);
-            RBApplication.getInstance().getApplicationContext().startActivity(intent);
+            Intent intent = new Intent(activity, AuthenticationActivity.class);
+            activity.startActivity(intent);
         }
     }
 

@@ -10,6 +10,7 @@ import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
+import com.ndipatri.iot.roboButton.events.AutoControlModeChange;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
@@ -27,8 +28,6 @@ public class RBApplication extends Application {
 
     // This is useful for knowing when to send/clear-out notifications
     private boolean inBackground = true;
-
-    public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
 
     private ObjectGraph graph;
 
@@ -158,10 +157,6 @@ public class RBApplication extends Application {
         return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getInt(key, defaultValue);
     }
 
-    public boolean getAutoModeEnabled() {
-        return getBooleanPreference("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
-    }
-
     public void setGoogleAccountForOAuth(final String googleAccount) {
         setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
     }
@@ -178,8 +173,20 @@ public class RBApplication extends Application {
         return !Strings.isNullOrEmpty(getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null));
     }
 
+    public boolean getAutoModeEnabled() {
+        return getBooleanPreference("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
+    }
+
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
+
+        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
+
+        // When in AutoMode, we can't endure the latency of STILL detection...
+        buttonDiscoveryServiceIntent.putExtra(MonitoringService.STILL_DETECTION_ENABLED, !autoModeEnabledFlag);
+        startService(buttonDiscoveryServiceIntent);
+
+        bus.post(new AutoControlModeChange());
     }
 
     public boolean getProximalContextEnabled() {
@@ -191,7 +198,7 @@ public class RBApplication extends Application {
 
         if (!proximalContextEnabledFlag) {
             final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(PROXIMAL_CONTEXT_ENABLED, false);
+            buttonDiscoveryServiceIntent.putExtra(MonitoringService.PROXIMAL_CONTEXT_ENABLED, false);
             startService(buttonDiscoveryServiceIntent);
         }
 
