@@ -13,14 +13,14 @@ import org.apache.commons.codec.binary.*;
 
 public class EddystoneBeacon implements Comparable {
 
-    public static final int DEFAULT_DISTANCE_THRESHOLD = 40;
+    public static final int DEFAULT_DISTANCE_THRESHOLD = 20;
     public static final int OUT_OF_RANGE = -999;
 
     private String hardwareAddress;
     private String namespaceHex;
     private String instanceHex;
-    private Short batteryVoltage = null;
-    private Float temperature = null;
+    private Optional<Short> batteryVoltage = null;
+    private Optional<Float> temperature = null;
     private Integer currentDistance = null;
     private String description;
     private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
@@ -85,20 +85,20 @@ public class EddystoneBeacon implements Comparable {
         return instanceHex;
     }
 
-    public Short getBatteryVoltage() {
+    public Optional<Short> getBatteryVoltage() {
         return batteryVoltage;
     }
 
     public void setBatteryVoltage(short batteryVoltage) {
-        this.batteryVoltage = batteryVoltage;
+        this.batteryVoltage = Optional.of(batteryVoltage);
     }
 
-    public Float getTemperature() {
+    public Optional<Float> getTemperature() {
         return temperature;
     }
 
     public void setTemperature(float temperature) {
-        this.temperature = temperature;
+        this.temperature = Optional.of(temperature);
     }
 
     public String getDescription() {

@@ -73,8 +73,11 @@ public class MainActivity extends RoboBaseActivity {
     // All buttons that have been rendered into fragments.
     private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
 
-    @InjectView(R.id.nearbyBeaconStatusTextView)
-    TextView nearbyBeaconStatusTextView;
+    @InjectView(R.id.nearbyBeaconDescriptionTextView)
+    TextView nearbyBeaconDescriptionTextView;
+
+    @InjectView(R.id.nearbyBeaconTemperatureTextView)
+    TextView nearbyBeaconTemperatureTextView;
 
     @InjectView(R.id.nearbyBeaconDistanceTextView)
     TextView nearbyBeaconDistanceTextView;
@@ -169,16 +172,23 @@ public class MainActivity extends RoboBaseActivity {
             if (isBeaconNearby) {
                 final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
-                nearbyBeaconStatusTextView.setText(closestBeacon.getDescription());
-                nearbyBeaconStatusTextView.setVisibility(View.VISIBLE);
-                nearbyBeaconStatusTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-                nearbyBeaconStatusTextView.setOnClickListener(new View.OnClickListener() {
+                nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
+                nearbyBeaconDescriptionTextView.setVisibility(View.VISIBLE);
+                nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
+                nearbyBeaconDescriptionTextView.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
                         dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
                     }
                 });
+
+                if (closestBeacon.getTemperature().isPresent()) {
+                    nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperature().get()) + "°");
+                    nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
+                } else {
+                    nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
+                }
 
                 int beaconDistance = closestBeacon.getCurrentDistance();
                 int beaconThreshold = closestBeacon.getDistanceThreshold();
@@ -205,7 +215,8 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected void hideStatusViews() {
-        nearbyBeaconStatusTextView.setVisibility(View.INVISIBLE);
+        nearbyBeaconDescriptionTextView.setVisibility(View.INVISIBLE);
+        nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
         nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
         nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
         nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
@@ -338,7 +349,7 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     @Subscribe
-    public void onUserMotion(UserActivityEvent userActivityEvent) {
+    public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
         renderViews();
     }
 

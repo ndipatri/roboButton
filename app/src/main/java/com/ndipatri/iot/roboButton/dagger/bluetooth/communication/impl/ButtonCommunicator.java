@@ -267,7 +267,7 @@ public abstract class ButtonCommunicator {
 
         @Subscribe
         public void onUserMotionEvent(final UserActivityEvent event) {
-            Log.d("onUserMotionEvent()");
+            Log.d("onUserActivityEvent()");
             updateButtonStateNotificationIfChanged();
         }
 

@@ -137,9 +137,7 @@ public class RoboBaseActivity extends Activity {
     }
 
     protected void postBluetoothConfirmationSetup() {
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-        buttonDiscoveryServiceIntent.putExtra(MonitoringService.STILL_DETECTION_ENABLED, !RBApplication.getInstance().getAutoModeEnabled());
-        startService(buttonDiscoveryServiceIntent);
+        startService(new Intent(this, MonitoringService.class));
     }
 
     protected void stopBluetoothMonitoringService() {

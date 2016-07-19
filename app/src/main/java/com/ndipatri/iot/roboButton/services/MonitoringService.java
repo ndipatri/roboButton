@@ -49,7 +49,6 @@ public class MonitoringService extends Service {
     private static RoboLogger Log = new RoboLogger(MonitoringService.class);
 
     public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
-    public static final String STILL_DETECTION_ENABLED = "stillDetectionEnabled";
 
     public static final String STARTING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
     public static final String STOPPING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
@@ -101,24 +100,21 @@ public class MonitoringService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        if (intent != null && intent.hasExtra(STILL_DETECTION_ENABLED)) {
-            Log.d("Processing still detection update...");
-            boolean newStillDetectionEnabled = intent.getBooleanExtra(STILL_DETECTION_ENABLED, false);
+        boolean newStillDetectionEnabled = !RBApplication.getInstance().getAutoModeEnabled();
 
-            if (!stillDetectionEnabled && newStillDetectionEnabled) {
-                Log.d("Turning ON Stillness detection.");
-                createAwarenessAPIConnection();
-            }
-
-            if (stillDetectionEnabled && !newStillDetectionEnabled) {
-                Log.d("Turning OFF Stillness detection.");
-                unregisterAwarenessAPI();
-                destroyAwarenessAPIConnection();
-            }
-
-            stillDetectionEnabled = newStillDetectionEnabled;
-            Log.d("Stillness detection is " + (stillDetectionEnabled ? "enabled." : "disabled."));
+        if (!stillDetectionEnabled && newStillDetectionEnabled) {
+            Log.d("Turning ON Stillness detection.");
+            createAwarenessAPIConnection();
         }
+
+        if (stillDetectionEnabled && !newStillDetectionEnabled) {
+            Log.d("Turning OFF Stillness detection.");
+            unregisterAwarenessAPI();
+            destroyAwarenessAPIConnection();
+        }
+
+        stillDetectionEnabled = newStillDetectionEnabled;
+        Log.d("Stillness detection is " + (stillDetectionEnabled ? "enabled." : "disabled."));
 
         boolean proximalContextEnabled = true;
         if (intent != null) {
@@ -238,7 +234,7 @@ public class MonitoringService extends Service {
                 RBApplication.getInstance().setUserStill(isUserStill);
                 bus.post(new UserActivityEvent());
 
-                if (isUserStill && !isScreenOn()) {
+                if (stillDetectionEnabled && isUserStill && !isScreenOn()) {
                     Log.d("Stopping beacon discovery...");
                     beaconDiscoveryProvider.stopBeaconDiscovery();
                 } else {

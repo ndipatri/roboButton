@@ -180,11 +180,8 @@ public class RBApplication extends Application {
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
 
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-
         // When in AutoMode, we can't endure the latency of STILL detection...
-        buttonDiscoveryServiceIntent.putExtra(MonitoringService.STILL_DETECTION_ENABLED, !autoModeEnabledFlag);
-        startService(buttonDiscoveryServiceIntent);
+        startService(new Intent(this, MonitoringService.class));
 
         bus.post(new AutoControlModeChange());
     }
