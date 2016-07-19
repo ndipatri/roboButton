@@ -6,6 +6,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -83,6 +87,9 @@ public class MonitoringService extends Service {
         return null;
     }
 
+    SensorManager sensorManager;
+    Sensor motionSensor;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -94,6 +101,25 @@ public class MonitoringService extends Service {
         bus.register(this);
 
         registerForScreenWakeBroadcast();
+
+        setupMotionSensor();
+    }
+
+    protected void setupMotionSensor() {
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
+
+        sensorManager.registerListener(new SensorEventListener() {
+            @Override
+            public void onSensorChanged(SensorEvent sensorEvent) {
+                Log.d("Motion deetected!");
+            }
+
+            @Override
+            public void onAccuracyChanged(Sensor sensor, int i) {
+                Log.d("Motion detection accuracy changed!");
+            }
+        }, motionSensor, SensorManager.SENSOR_DELAY_FASTEST);
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
