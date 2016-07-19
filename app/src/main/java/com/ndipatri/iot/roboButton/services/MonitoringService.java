@@ -107,7 +107,7 @@ public class MonitoringService extends Service {
 
     protected void setupMotionSensor() {
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
+        motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
         sensorManager.registerListener(new SensorEventListener() {
             @Override
