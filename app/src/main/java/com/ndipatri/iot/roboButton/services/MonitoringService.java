@@ -29,6 +29,7 @@ import com.google.android.gms.common.api.PendingResult;
 import com.google.android.gms.common.api.ResultCallback;
 import com.google.android.gms.common.api.ResultCallbacks;
 import com.google.android.gms.common.api.Status;
+import com.google.common.primitives.Floats;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
@@ -39,6 +40,9 @@ import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -105,6 +109,24 @@ public class MonitoringService extends Service {
         setupMotionSensor();
     }
 
+    Float previousValue = null;
+    SlidingAverage slidingAverage = new SlidingAverage(50, new AverageListener() {
+        @Override
+        public void sampleAcquired(float value) {
+            Log.d(String.format("Movement update... %f", value));
+
+            if (null == previousValue) {
+                previousValue = value;
+                return;
+            }
+
+            if (Math.abs(previousValue - value)/previousValue > .40) {
+                Log.d("Motion detected!");
+            }
+
+            previousValue = value;
+        }
+    });
     protected void setupMotionSensor() {
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -112,14 +134,52 @@ public class MonitoringService extends Service {
         sensorManager.registerListener(new SensorEventListener() {
             @Override
             public void onSensorChanged(SensorEvent sensorEvent) {
-                Log.d("Motion deetected!");
+                float[] values = sensorEvent.values;
+                slidingAverage.addValue(values[0]);
             }
 
             @Override
-            public void onAccuracyChanged(Sensor sensor, int i) {
-                Log.d("Motion detection accuracy changed!");
+            public void onAccuracyChanged(Sensor sensor, int i) {}
+
+        }, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
+    }
+
+    public interface AverageListener {
+        void sampleAcquired(float average);
+    }
+
+    private class SlidingAverage {
+        AverageListener listener;
+        List<Float> values = new ArrayList<>();
+        int size;
+        int count = 0;
+
+        public SlidingAverage(int size, AverageListener listener) {
+            this.size = size;
+            this.listener = listener;
+        }
+
+        public void addValue(float value) {
+            values.add(0, value);
+            if (values.size() > size) {
+                values.remove(size);
             }
-        }, motionSensor, SensorManager.SENSOR_DELAY_FASTEST);
+            count++;
+
+            if (count == size) {
+                listener.sampleAcquired(getAverage());
+                count = 0;
+            }
+        }
+
+        public Float getAverage() {
+            float sum = 0f;
+            for (Float value : values) {
+                sum += value;
+            }
+
+            return sum/size;
+        }
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
