@@ -21,6 +21,7 @@ import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconPro
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
+import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
 import javax.inject.Singleton;
 
@@ -115,6 +116,12 @@ public class RBModule {
         } else {
             return new BluetoothProviderImpl();
         }
+    }
+
+    @Provides
+    @Singleton
+    StillnessDetector provideStillnessDetector(BusProvider bus) {
+        return new StillnessDetector(bus, context);
     }
 
     @Provides

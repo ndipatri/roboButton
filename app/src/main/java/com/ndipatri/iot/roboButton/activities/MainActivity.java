@@ -27,6 +27,7 @@ import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
 import java.util.Collections;
@@ -62,6 +63,9 @@ public class MainActivity extends RoboBaseActivity {
 
     @Inject
     BusProvider bus;
+
+    @Inject
+    StillnessDetector stillnessDetector;
 
     @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
@@ -127,7 +131,7 @@ public class MainActivity extends RoboBaseActivity {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         boolean isBeaconNearby = closestBeaconOptional.isPresent();
 
-        boolean isUserStill = RBApplication.getInstance().isUserStill();
+        boolean userInMotion = stillnessDetector.inMotion();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
@@ -200,11 +204,11 @@ public class MainActivity extends RoboBaseActivity {
                 nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
                 nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
 
-                if (isUserStill) {
+                if (userInMotion) {
+                    nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
+                } else {
                     nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
                     nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
-                } else {
-                    nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
                 }
             } else {
                 hideStatusViews();

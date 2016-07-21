@@ -31,8 +31,6 @@ public class RBApplication extends Application {
 
     private ObjectGraph graph;
 
-    private boolean isUserStill;
-
     private static RBApplication instance = null;
     // endregion
 
@@ -221,13 +219,5 @@ public class RBApplication extends Application {
 
     public static boolean isFlavorTypeWithSSLProxy() {
         return BuildConfig.FLAVOR.contains(FLAVOR_PREFIX_WITH_SSL_PROXY);
-    }
-
-    public boolean isUserStill() {
-        return isUserStill;
-    }
-
-    public void setUserStill(boolean isUserStill) {
-        this.isUserStill = isUserStill;
     }
 }
