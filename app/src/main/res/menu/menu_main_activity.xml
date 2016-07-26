@@ -17,4 +17,9 @@
         android:icon="@drawable/beacon_gray"
         android:title="@string/enable_proximal_context"/>
 
+    <item
+        android:id="@+id/stillness_tuning"
+        android:icon="@drawable/beacon_gray"
+        android:title="@string/stillness_tuning"/>
+
 </menu>

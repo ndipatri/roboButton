@@ -18,7 +18,7 @@ import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;

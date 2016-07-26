@@ -10,7 +10,6 @@ import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
-import com.ndipatri.iot.roboButton.events.AutoControlModeChange;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.services.MonitoringService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
@@ -155,6 +154,27 @@ public class RBApplication extends Application {
         return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getInt(key, defaultValue);
     }
 
+    public void setStillnessTuning_PopulationSize(final int populationSize) {
+        setPreference("STILLNESS_TUNING_POPULATION_SIZE", populationSize);
+    }
+    public int getStillnessTuning_PopulationSize() {
+        return getIntegerPreference("STILLNESS_TUNING_POPULATION_SIZE", 20);
+    }
+
+    public void setStillnessTuning_SamplesPerCycle(final int samplesPerCycle) {
+        setPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", samplesPerCycle);
+    }
+    public int getStillnessTuning_SamplesPerCycle() {
+        return getIntegerPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", 60);
+    }
+
+    public void setStillnessTuning_QuietInterval(final int quietInterval) {
+        setPreference("STILLNESS_TUNING_QUIET_INTERVAL", quietInterval);
+    }
+    public int getStillnessTuning_QuietInterval() {
+        return getIntegerPreference("STILLNESS_TUNING_QUIET_INTERVAL", 10);
+    }
+
     public void setGoogleAccountForOAuth(final String googleAccount) {
         setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
     }
@@ -177,11 +197,6 @@ public class RBApplication extends Application {
 
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
-
-        // When in AutoMode, we can't endure the latency of STILL detection...
-        startService(new Intent(this, MonitoringService.class));
-
-        bus.post(new AutoControlModeChange());
     }
 
     public boolean getProximalContextEnabled() {

@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.utils;
+package com.ndipatri.iot.roboButton.utils.stillness;
 
 import android.content.Context;
 import android.hardware.Sensor;
@@ -7,7 +7,12 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Handler;
 
+import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.events.StillnessSettingsChangedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.squareup.otto.Subscribe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,14 +27,14 @@ public class StillnessDetector {
     private Sensor motionSensor;
 
     // This is how many sensorChange readings we get back from the Sensor object
-    // before we exract an average sample... the mean population size
-    private static final int CHANGES_PER_SAMPLE = 60;
+    // before we extract an average sample... the mean population size
+    private int populationSize;
 
     // This is how many samples we collect in a cycle.
-    private static final int SAMPLES_PER_CYCLE = 20;
+    private int samplesPerCycle;
 
     // This is how long we sleep in between cycles.
-    private static final int CYCLE_QUIET_INTERVAL_SECONDS = 10;
+    private int quietIntervalSeconds;
 
     // These are the change thresholds that are used when comparing adjacent
     // samples to determine motino.
@@ -41,72 +46,36 @@ public class StillnessDetector {
     int sampleCount = 0;
     Position previousAverage = null;
 
+    private Handler handler;
+
+    private SlidingAverage slidingAverage;
+
     public StillnessDetector(BusProvider bus, Context context) {
         this.bus = bus;
+        this.handler = new Handler();
+
+        this.bus.register(this);
 
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
 
+        restartMotionSensor();
+    }
+
+    protected void restartMotionSensor() {
+        stopMotionSensor();
+        loadStillnessSettings();
         startMotionSensor();
+    }
+
+    private void loadStillnessSettings() {
+        populationSize = RBApplication.getInstance().getStillnessTuning_PopulationSize();
+        samplesPerCycle = RBApplication.getInstance().getStillnessTuning_SamplesPerCycle();
+        quietIntervalSeconds = RBApplication.getInstance().getStillnessTuning_QuietInterval();
     }
 
     public boolean inMotion() {
         return inMotion;
     }
-
-    private SlidingAverage slidingAverage = new SlidingAverage(CHANGES_PER_SAMPLE, new AverageListener() {
-        @Override
-        public void sampleAcquired(Position currentAverage) {
-            if (null == previousAverage) {
-                previousAverage = currentAverage;
-                return;
-            }
-
-            float motionChangeX = Math.abs(previousAverage.x - currentAverage.x)/Math.abs(previousAverage.x);
-            float motionChangeY = Math.abs(previousAverage.y - currentAverage.y)/Math.abs(previousAverage.y);
-            float motionChangeZ = Math.abs(previousAverage.z - currentAverage.z)/Math.abs(previousAverage.z);
-
-            Log.d(String.format("Motion changeX=%f, changeY=%f, changeZ=%f, inMotion=%b",
-                    motionChangeX,
-                    motionChangeY,
-                    motionChangeZ,
-                    inMotion));
-
-            boolean needNotification;
-            if (motionChangeX > deltaThresholdX ||
-                motionChangeY > deltaThresholdY ||
-                motionChangeZ > deltaThresholdZ) {
-
-                Log.d("Motion detected!");
-
-                needNotification = !inMotion;
-
-                inMotion = true;
-            } else {
-                needNotification = inMotion;
-
-                inMotion = false;
-            }
-
-            previousAverage = currentAverage;
-
-            sampleCount++;
-            if (sampleCount > SAMPLES_PER_CYCLE) {
-                sampleCount = 0;
-                previousAverage = null;
-                stopMotionSensor();
-                new Handler().postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        startMotionSensor();
-                    }
-                }, CYCLE_QUIET_INTERVAL_SECONDS*1000);
-            }
-
-            if (needNotification) {
-                bus.post(new UserActivityEvent());
-            }
-        }
-    });
 
     private SensorEventListener sensorEventListener = new SensorEventListener() {
         @Override
@@ -123,10 +92,68 @@ public class StillnessDetector {
         motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
         sensorManager.registerListener(sensorEventListener, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
+
+        slidingAverage = new SlidingAverage(populationSize, new AverageListener() {
+            @Override
+            public void sampleAcquired(Position currentAverage) {
+                if (null == previousAverage) {
+                    previousAverage = currentAverage;
+                    return;
+                }
+
+                float motionChangeX = Math.abs(previousAverage.x - currentAverage.x)/Math.abs(previousAverage.x);
+                float motionChangeY = Math.abs(previousAverage.y - currentAverage.y)/Math.abs(previousAverage.y);
+                float motionChangeZ = Math.abs(previousAverage.z - currentAverage.z)/Math.abs(previousAverage.z);
+
+                Log.d(String.format("Motion changeX=%f, changeY=%f, changeZ=%f, inMotion=%b",
+                        motionChangeX,
+                        motionChangeY,
+                        motionChangeZ,
+                        inMotion));
+
+                boolean needNotification;
+                if (motionChangeX > deltaThresholdX ||
+                        motionChangeY > deltaThresholdY ||
+                        motionChangeZ > deltaThresholdZ) {
+
+                    Log.d("Motion detected!");
+
+                    needNotification = !inMotion;
+
+                    inMotion = true;
+                } else {
+                    needNotification = inMotion;
+
+                    inMotion = false;
+                }
+
+                previousAverage = currentAverage;
+
+                sampleCount++;
+                if (sampleCount > samplesPerCycle) {
+                    sampleCount = 0;
+                    previousAverage = null;
+                    stopMotionSensor();
+                    new Handler().postDelayed(restartMotionSensorRunnable, quietIntervalSeconds*1000);
+                }
+
+                if (needNotification) {
+                    bus.post(new UserActivityEvent());
+                }
+            }
+        });
     }
+
+    protected Runnable restartMotionSensorRunnable = new Runnable() {
+        @Override
+        public void run() {
+            restartMotionSensor();
+        }
+    };
 
     protected void stopMotionSensor() {
         sensorManager.unregisterListener(sensorEventListener);
+        handler.removeCallbacks(restartMotionSensorRunnable);
     }
 
     public interface AverageListener {
@@ -186,5 +213,10 @@ public class StillnessDetector {
 
             return sum/size;
         }
+    }
+
+    @Subscribe
+    public void onStillnessSettingsChanged(StillnessSettingsChangedEvent event) {
+        restartMotionSensor();
     }
 }

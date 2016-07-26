@@ -57,4 +57,12 @@
     <string name="moving">moving</string>
     <string name="on_foot">on foot</string>
     <string name="please_wait">Please wait ...</string>
+    <string name="stillness_tuning">Stillness Tuning</string>
+    <string name="population_size">Population Size</string>
+    <string name="small">small</string>
+    <string name="large">large</string>
+    <string name="samples_per_cycle">Samples Per Cycle</string>
+    <string name="few">few</string>
+    <string name="many">many</string>
+    <string name="quiet_interval">Quiet Interval</string>
 </resources>

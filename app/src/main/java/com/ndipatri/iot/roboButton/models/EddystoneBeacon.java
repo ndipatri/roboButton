@@ -19,8 +19,8 @@ public class EddystoneBeacon implements Comparable {
     private String hardwareAddress;
     private String namespaceHex;
     private String instanceHex;
-    private Optional<Short> batteryVoltage = null;
-    private Optional<Float> temperature = null;
+    private Optional<Short> batteryVoltage = Optional.absent();
+    private Optional<Float> temperature = Optional.absent();
     private Integer currentDistance = null;
     private String description;
     private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
