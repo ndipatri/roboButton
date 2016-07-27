@@ -38,9 +38,9 @@ public class StillnessDetector {
 
     // These are the change thresholds that are used when comparing adjacent
     // samples to determine motino.
-    private static final float deltaThresholdX = .30f;
-    private static final float deltaThresholdY = .30f;
-    private static final float deltaThresholdZ = .30f;
+    private static final float deltaThresholdX = .20f;
+    private static final float deltaThresholdY = .20f;
+    private static final float deltaThresholdZ = .20f;
 
     boolean inMotion = false;
     int sampleCount = 0;
@@ -131,6 +131,7 @@ public class StillnessDetector {
 
                 sampleCount++;
                 if (sampleCount > samplesPerCycle) {
+                    Log.d("Finishing cycle...");
                     sampleCount = 0;
                     previousAverage = null;
                     stopMotionSensor();
@@ -198,6 +199,7 @@ public class StillnessDetector {
             count++;
 
             if (count == size) {
+                Log.d("Sample acquired...");
                 listener.sampleAcquired(new Position(getAverage(valuesX),
                         getAverage(valuesY),
                         getAverage(valuesZ)));

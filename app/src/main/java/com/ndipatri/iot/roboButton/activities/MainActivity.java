@@ -158,7 +158,7 @@ public class MainActivity extends RoboBaseActivity {
 
             int scanningTextResId = R.string.please_wait;
             if (isProximalContextEnabled) {
-                if (beaconDiscoveryProvider.isScanning()) {
+                if (stillnessDetector.inMotion()) {
                     scanningTextResId = R.string.scanning_for_beacons;
 
                     if (isBeaconNearby) {
