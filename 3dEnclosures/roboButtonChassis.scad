@@ -77,24 +77,24 @@ module corner_bevel() {
 
 module top_bezel_corner() {
     // corner-column
-    translate([38, 63, 28]) {
+    translate([38, 63, 24]) {
         rotate([0, 0, 90]) {
-            cylinder(h=4, r=3);
+            cylinder(h=8, r=3);
         }
     }
     
     // edge
-    translate([40, 62.5, 28]) {
+    translate([40, 62.5, 24]) {
         rotate([0, 0, 90]) {
-            cube([6,80,4]);
+            cube([6,80,8]);
         }
     }
     
     // edge
     rotate([0,0,90]) {
-        translate([40, -41.5, 28]) {
+        translate([40, -41.5, 24]) {
             rotate([0, 0, 90]) {
-                cube([4,160,4]);
+                cube([4,160,8]);
             }
         }   
     }
@@ -149,8 +149,8 @@ module top() {
             // Bezel so the top fits into the bottom nicely.
             difference() { 
                 color("Purple") {
-                    translate([-40, -65, 30]) {
-                        cube([80, 130, 10]);
+                    translate([-40, -65, 25]) {
+                        cube([80, 130, 15]);
                     }
                 }            
                                                
@@ -162,8 +162,8 @@ module top() {
                 } 
                 
                 color("Red") {
-                    translate([-36, -57, 27]) {
-                        cube([72, 114, 6]);
+                    translate([-36, -57, 17]) {
+                        cube([72, 114, 16]);
                     }
                 }   
                 
@@ -274,7 +274,7 @@ module topAndBottom() {
                 }
             }   
             
-            translate([0,0,0]) {
+            translate([0,0,10]) {
                 top();
             }
         }
