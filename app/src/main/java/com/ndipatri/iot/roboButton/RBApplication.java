@@ -16,6 +16,7 @@ import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
 
 import javax.inject.Inject;
 
@@ -158,21 +159,21 @@ public class RBApplication extends Application {
         setPreference("STILLNESS_TUNING_POPULATION_SIZE", populationSize);
     }
     public int getStillnessTuning_PopulationSize() {
-        return getIntegerPreference("STILLNESS_TUNING_POPULATION_SIZE", 20);
+        return getIntegerPreference("STILLNESS_TUNING_POPULATION_SIZE", StillnessDetector.STILLNESS_TUNING_POPULATION_SIZE_DEFAULT);
     }
 
     public void setStillnessTuning_SamplesPerCycle(final int samplesPerCycle) {
         setPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", samplesPerCycle);
     }
     public int getStillnessTuning_SamplesPerCycle() {
-        return getIntegerPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", 60);
+        return getIntegerPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", StillnessDetector.STILLNESS_SAMPLES_PER_CYCLE_DEFAULT);
     }
 
     public void setStillnessTuning_QuietInterval(final int quietInterval) {
         setPreference("STILLNESS_TUNING_QUIET_INTERVAL", quietInterval);
     }
     public int getStillnessTuning_QuietInterval() {
-        return getIntegerPreference("STILLNESS_TUNING_QUIET_INTERVAL", 10);
+        return getIntegerPreference("STILLNESS_TUNING_QUIET_INTERVAL", StillnessDetector.STILLNESS_QUIET_INTERVAL_SECONDS_DEFAULT);
     }
 
     public void setGoogleAccountForOAuth(final String googleAccount) {

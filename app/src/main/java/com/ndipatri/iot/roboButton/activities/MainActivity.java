@@ -158,12 +158,10 @@ public class MainActivity extends RoboBaseActivity {
 
             int scanningTextResId = R.string.please_wait;
             if (isProximalContextEnabled) {
-                if (stillnessDetector.inMotion()) {
-                    scanningTextResId = R.string.scanning_for_beacons;
+                scanningTextResId = R.string.scanning_for_beacons;
 
-                    if (isBeaconNearby) {
-                        scanningTextResId = R.string.scanning_for_robobuttons;
-                    }
+                if (isBeaconNearby) {
+                    scanningTextResId = R.string.scanning_for_robobuttons;
                 }
             } else {
                 scanningTextResId = R.string.scanning_for_robobuttons;
@@ -229,7 +227,7 @@ public class MainActivity extends RoboBaseActivity {
 
     private int getDistanceColor(int beaconDistance, int beaconThreshold) {
 
-        float ratio = beaconDistance / (float)beaconThreshold;
+        float ratio = beaconDistance / (float) beaconThreshold;
         Log.d(String.format("ration %f", ratio));
 
         int distanceColor = getColor(R.color.green);

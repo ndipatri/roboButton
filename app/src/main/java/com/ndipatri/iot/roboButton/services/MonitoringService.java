@@ -123,8 +123,11 @@ public class MonitoringService extends Service {
             Log.d("User is in motion.. starting beacon scanning...");
             beaconDiscoveryProvider.startBeaconDiscovery();
         } else {
-            Log.d("User is still.. stopping beacon scanning...");
-            beaconDiscoveryProvider.stopBeaconDiscovery();
+
+            if (RBApplication.getInstance().isBackgrounded()) {
+                Log.d("User is still and app is backgrounded.. stopping beacon scanning...");
+                beaconDiscoveryProvider.stopBeaconDiscovery();
+            }
         }
     }
 
