@@ -207,11 +207,9 @@ public class RBApplication extends Application {
     public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
         setPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", proximalContextEnabledFlag);
 
-        if (!proximalContextEnabledFlag) {
-            final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
-            buttonDiscoveryServiceIntent.putExtra(MonitoringService.PROXIMAL_CONTEXT_ENABLED, false);
-            startService(buttonDiscoveryServiceIntent);
-        }
+        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
+        buttonDiscoveryServiceIntent.putExtra(MonitoringService.PROXIMAL_CONTEXT_ENABLED, proximalContextEnabledFlag);
+        startService(buttonDiscoveryServiceIntent);
 
         bus.post(new ProximalContextModeChange());
     }

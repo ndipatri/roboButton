@@ -92,6 +92,8 @@ public abstract class ButtonCommunicator {
 
     private BusProxy busProxy = new BusProxy();
 
+    protected boolean started = false;
+
     public ButtonCommunicator(final Context context,
                               final BluetoothDevice bluetoothDevice,
                               final String buttonId) {
@@ -134,6 +136,7 @@ public abstract class ButtonCommunicator {
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
             setButtonPersistedState(ButtonState.CONNECTING);
 
+            started = true;
             startCommunicating();
         } else {
             bus.post(new BluetoothDisabledEvent());
@@ -144,15 +147,19 @@ public abstract class ButtonCommunicator {
     protected void stop() {
         Log.d("stop()");
 
-        bus.post(new ButtonLostEvent(buttonId));
+        if (started) {
 
-        notificationHelper.clearNotification(getButton().get());
+            bus.post(new ButtonLostEvent(buttonId));
 
-        stopCommunicating();
+            notificationHelper.clearNotification(getButton().get());
 
-        setLocalButtonState(ButtonState.OFFLINE);
+            started = false;
+            stopCommunicating();
 
-        bus.unregister(busProxy);
+            setLocalButtonState(ButtonState.OFFLINE);
+
+            bus.unregister(busProxy);
+        }
     }
 
     protected void setLocalButtonState(final ButtonState remoteState) {

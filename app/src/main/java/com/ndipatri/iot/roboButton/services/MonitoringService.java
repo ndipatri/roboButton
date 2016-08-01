@@ -48,6 +48,8 @@ public class MonitoringService extends Service {
     @Named(RBModule.LIGHTBLUE_BUTTON)
     protected ButtonDiscoveryProvider lightBlueButtonDiscoveryProvider;
 
+    private boolean screenOn = true;
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -71,6 +73,7 @@ public class MonitoringService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
+        Log.d("onStartCommand()");
         boolean proximalContextEnabled = true;
         if (intent != null) {
             proximalContextEnabled = intent.getBooleanExtra(PROXIMAL_CONTEXT_ENABLED, true);
@@ -84,7 +87,7 @@ public class MonitoringService extends Service {
             lightBlueButtonDiscoveryProvider.startButtonDiscovery();
         } else {
             Log.d("Starting beacon discovery...");
-            if (stillnessDetector.inMotion()) {
+            if (stillnessDetector.inMotion() || screenOn) {
                 beaconDiscoveryProvider.startBeaconDiscovery();
             }
         }
@@ -119,14 +122,17 @@ public class MonitoringService extends Service {
 
     @Subscribe
     public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
-        if (stillnessDetector.inMotion()) {
-            Log.d("User is in motion.. starting beacon scanning...");
+
+        if (screenOn) {
+            Log.d("Screen is on.. Ignoring user motion and scanning for beacons.");
             beaconDiscoveryProvider.startBeaconDiscovery();
         } else {
-
-            if (RBApplication.getInstance().isBackgrounded()) {
-                Log.d("User is still and app is backgrounded.. stopping beacon scanning...");
+            if (!stillnessDetector.inMotion()) {
+                Log.d("User is still.. stopping beacon scanning...");
                 beaconDiscoveryProvider.stopBeaconDiscovery();
+            } else {
+                Log.d("User is in motion.. starting beacon scanning...");
+                beaconDiscoveryProvider.startBeaconDiscovery();
             }
         }
     }
@@ -136,12 +142,15 @@ public class MonitoringService extends Service {
         public void onReceive(Context context, Intent intent) {
             Log.d("Screen state change");
 
-            bus.post(new UserActivityEvent());
-
             if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
                 Log.d("Screen on!");
+                screenOn = true;
                 beaconDiscoveryProvider.startBeaconDiscovery();
+            } else {
+                screenOn = false;
             }
+
+            bus.post(new UserActivityEvent());
         }
     };
 }
