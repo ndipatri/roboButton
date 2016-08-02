@@ -8,6 +8,7 @@ import android.hardware.SensorManager;
 import android.os.Handler;
 
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.StillnessSettingsChangedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -92,7 +93,7 @@ public class StillnessDetector {
         public void onAccuracyChanged(Sensor sensor, int i) {}
     };
 
-    protected void startMotionSensor() {
+    public void startMotionSensor() {
         motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
         sensorManager.registerListener(sensorEventListener, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
@@ -156,7 +157,7 @@ public class StillnessDetector {
         }
     };
 
-    protected void stopMotionSensor() {
+    public void stopMotionSensor() {
         sensorManager.unregisterListener(sensorEventListener);
         handler.removeCallbacks(restartMotionSensorRunnable);
     }
@@ -224,5 +225,14 @@ public class StillnessDetector {
     @Subscribe
     public void onStillnessSettingsChanged(StillnessSettingsChangedEvent event) {
         restartMotionSensor();
+    }
+
+    @Subscribe
+    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
+        if (RBApplication.getInstance().getProximalContextEnabled())     {
+            restartMotionSensor();
+        } else {
+            stopMotionSensor();
+        }
     }
 }

@@ -14,6 +14,9 @@ import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
+import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -33,8 +36,6 @@ public class MonitoringService extends Service {
 
     private static RoboLogger Log = new RoboLogger(MonitoringService.class);
 
-    public static final String PROXIMAL_CONTEXT_ENABLED = "proximalContextEnabled";
-
     @Inject
     BusProvider bus;
 
@@ -42,13 +43,14 @@ public class MonitoringService extends Service {
     StillnessDetector stillnessDetector;
 
     @Inject
+    BeaconDao beaconDao;
+
+    @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     @Inject
     @Named(RBModule.LIGHTBLUE_BUTTON)
     protected ButtonDiscoveryProvider lightBlueButtonDiscoveryProvider;
-
-    private boolean screenOn = true;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -68,31 +70,58 @@ public class MonitoringService extends Service {
         registerForScreenWakeBroadcast();
     }
 
-
     // Recall that this can be called multiple times during the lifetime of the app...
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
         Log.d("onStartCommand()");
-        boolean proximalContextEnabled = true;
-        if (intent != null) {
-            proximalContextEnabled = intent.getBooleanExtra(PROXIMAL_CONTEXT_ENABLED, true);
-        }
 
-        if (!proximalContextEnabled) {
-            Log.d("Ignoring Proximal Context.  Constantly scanning for buttons.");
-            beaconDiscoveryProvider.stopBeaconDiscovery();
+        configureProvidersBasedOnSystemStateChange();
 
-            // If monitoring is disabled, we constantly scan for buttons ...
-            lightBlueButtonDiscoveryProvider.startButtonDiscovery();
+        return START_STICKY;
+    }
+
+    protected void configureProvidersBasedOnSystemStateChange() {
+
+        boolean shouldSearchForButtons = false;
+        boolean shouldSearchForBeacons = false;
+        if (!RBApplication.getInstance().getProximalContextEnabled()) {
+            // When ProximalContext is disabled ...
+
+            if (isScreenOn()) {
+
+                // and screen is on ...
+
+                shouldSearchForButtons = true;
+            }
         } else {
-            Log.d("Starting beacon discovery...");
-            if (stillnessDetector.inMotion() || screenOn) {
-                beaconDiscoveryProvider.startBeaconDiscovery();
+
+            // When ProximalContext is enabled ...
+
+            if (isScreenOn() || stillnessDetector.inMotion()) {
+
+                // and screen is on or we're moving ...
+                shouldSearchForBeacons = true;
+
+                if (!beaconDao.getAllNearbyBeaconsOrderedByDistance().isEmpty()) {
+
+                    // and we're near a beacon...
+                    shouldSearchForButtons = true;
+                }
             }
         }
 
-        return START_STICKY;
+        if (shouldSearchForButtons) {
+            lightBlueButtonDiscoveryProvider.startButtonDiscovery();
+        } else {
+            lightBlueButtonDiscoveryProvider.stopButtonDiscovery();
+        }
+
+        if (shouldSearchForBeacons) {
+            beaconDiscoveryProvider.startBeaconDiscovery();
+        } else {
+            beaconDiscoveryProvider.stopBeaconDiscovery();
+        }
     }
 
     @Override
@@ -108,11 +137,6 @@ public class MonitoringService extends Service {
         bus.unregister(this);
     }
 
-    protected boolean isScreenOn() {
-        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
-    }
-
     private void registerForScreenWakeBroadcast() {
         IntentFilter screenStateFilter = new IntentFilter();
         screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
@@ -120,37 +144,32 @@ public class MonitoringService extends Service {
         this.registerReceiver(screenWakeReceiver, screenStateFilter);
     }
 
-    @Subscribe
-    public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
-
-        if (screenOn) {
-            Log.d("Screen is on.. Ignoring user motion and scanning for beacons.");
-            beaconDiscoveryProvider.startBeaconDiscovery();
-        } else {
-            if (!stillnessDetector.inMotion()) {
-                Log.d("User is still.. stopping beacon scanning...");
-                beaconDiscoveryProvider.stopBeaconDiscovery();
-            } else {
-                Log.d("User is in motion.. starting beacon scanning...");
-                beaconDiscoveryProvider.startBeaconDiscovery();
-            }
-        }
-    }
-
     private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             Log.d("Screen state change");
 
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
-                Log.d("Screen on!");
-                screenOn = true;
-                beaconDiscoveryProvider.startBeaconDiscovery();
-            } else {
-                screenOn = false;
-            }
-
             bus.post(new UserActivityEvent());
         }
     };
+
+    @Subscribe
+    public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
+        configureProvidersBasedOnSystemStateChange();
+    }
+
+    @Subscribe
+    public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
+        configureProvidersBasedOnSystemStateChange();
+    }
+
+    @Subscribe
+    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
+        configureProvidersBasedOnSystemStateChange();
+    }
+
+    protected boolean isScreenOn() {
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
+    }
 }
