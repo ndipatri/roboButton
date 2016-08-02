@@ -11,7 +11,7 @@ import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
-import com.ndipatri.iot.roboButton.services.MonitoringService;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
@@ -207,7 +207,7 @@ public class RBApplication extends Application {
     public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
         setPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", proximalContextEnabledFlag);
 
-        startService(new Intent(this, MonitoringService.class));
+        startService(new Intent(this, SystemStateService.class));
 
         bus.post(new ProximalContextModeChange());
     }

@@ -27,14 +27,12 @@ import com.squareup.otto.Subscribe;
 import javax.inject.Inject;
 
 /**
- * This services ensures we are always scanning for beacons, even if the application is in the
- * background.  This service can be started again and again to change the mode of beacon scanning
- * between foreground and background.
+ * This synthesizes various system state to determine when we should be scanning for beacons
+ * and when we should be scanning for buttons.
  */
+public class SystemStateService extends Service {
 
-public class MonitoringService extends Service {
-
-    private static RoboLogger Log = new RoboLogger(MonitoringService.class);
+    private static RoboLogger Log = new RoboLogger(SystemStateService.class);
 
     @Inject
     BusProvider bus;

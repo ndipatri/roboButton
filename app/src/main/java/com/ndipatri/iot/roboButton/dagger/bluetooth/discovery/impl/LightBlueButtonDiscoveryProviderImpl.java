@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
 import android.content.Context;
+import android.content.Intent;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
@@ -10,6 +11,7 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonD
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.punchthrough.bean.sdk.Bean;
 import com.punchthrough.bean.sdk.BeanDiscoveryListener;
@@ -61,6 +63,9 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
                 Log.d("onButtonDiscoveryComplete():");
 
                 stopButtonDiscovery();
+
+                // re-evaluate our system state.
+                context.startService(new Intent(context, SystemStateService.class));
             }
         });
     }

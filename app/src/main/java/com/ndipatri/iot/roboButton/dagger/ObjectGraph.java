@@ -22,7 +22,7 @@ import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
-import com.ndipatri.iot.roboButton.services.MonitoringService;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 
 import javax.inject.Singleton;
@@ -49,7 +49,7 @@ public interface ObjectGraph {
 
     void inject(BeaconListAdapter thingy);
 
-    void inject(MonitoringService thingy);
+    void inject(SystemStateService thingy);
 
     void inject(ButtonCommunicator thingy);
 

@@ -2,13 +2,10 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 import android.widget.Toast;
 
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -16,7 +13,7 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.Bluetoo
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.GrantFineLocationAccessDialogFragment;
-import com.ndipatri.iot.roboButton.services.MonitoringService;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
@@ -137,11 +134,11 @@ public class RoboBaseActivity extends Activity {
     }
 
     protected void postBluetoothConfirmationSetup() {
-        startService(new Intent(this, MonitoringService.class));
+        startService(new Intent(this, SystemStateService.class));
     }
 
     protected void stopBluetoothMonitoringService() {
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, MonitoringService.class);
+        final Intent buttonDiscoveryServiceIntent = new Intent(this, SystemStateService.class);
         stopService(buttonDiscoveryServiceIntent);
     }
 
