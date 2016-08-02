@@ -186,8 +186,8 @@ public class MainActivity extends RoboBaseActivity {
                     }
                 });
 
-                if (closestBeacon.getTemperature().isPresent()) {
-                    nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperature().get()) + "°");
+                if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
+                    nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
                     nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
                 } else {
                     nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);

@@ -93,8 +93,12 @@ public class EddystoneBeacon implements Comparable {
         this.batteryVoltage = Optional.of(batteryVoltage);
     }
 
-    public Optional<Float> getTemperature() {
-        return temperature;
+    public Optional<Integer> getTemperatureInFahrenheit() {
+        if (temperature.isPresent()) {
+            return Optional.of(Math.round(temperature.get() * 1.8f + 32));
+        } else {
+            return Optional.absent();
+        }
     }
 
     public void setTemperature(float temperature) {

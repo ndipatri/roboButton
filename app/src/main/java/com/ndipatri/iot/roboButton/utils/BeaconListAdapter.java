@@ -107,8 +107,8 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.distanceThreshold.setText("threshold: " + localEddystoneBeacon.getDistanceThreshold() + "ft");
 
-        if (localEddystoneBeacon.getTemperature() != null) {
-            holder.temperatureTextView.setText("Temp: " + localEddystoneBeacon.getTemperature());
+        if (localEddystoneBeacon.getTemperatureInFahrenheit() != null) {
+            holder.temperatureTextView.setText("Temp: " + localEddystoneBeacon.getTemperatureInFahrenheit());
         }
 
         if (localEddystoneBeacon.getBatteryVoltage() != null) {
