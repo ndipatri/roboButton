@@ -14,11 +14,9 @@ import com.google.android.gms.common.api.GoogleApiClient;
 import com.google.android.gms.location.LocationServices;
 import com.ndipatri.iot.roboButton.RBApplication;
 
-/**
- * This services ensures we are always scanning for beacons, even if the application is in the
- * background.  This service can be started again and again to change the mode of beacon scanning
- * between foreground and background.
- */
+
+// NJD TODO - need to wire this up to Button discovery...
+
 public class LocationHelper {
 
     private static RoboLogger Log = new RoboLogger(LocationHelper.class);
@@ -74,6 +72,7 @@ public class LocationHelper {
                                         }
 
                                         Location lastKnownLocation = LocationServices.FusedLocationApi.getLastLocation(googleApiClient);
+                                        Log.d("Last known location: " + lastKnownLocation);
                                     }
 
                                     @Override

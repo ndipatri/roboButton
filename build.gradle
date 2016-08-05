@@ -25,17 +25,19 @@ subprojects {
                 dirs 'libs'
                 dirs 'aars'
             }
+            jcenter()
         }
 
         dependencies {
             classpath 'com.android.tools.build:gradle:2.1.2+'
+            classpath 'me.tatarka:gradle-retrolambda:3.2.5'
         }
     }
 }
 
 project.ext.set("currentGradleVersion", "2.13")
-project.ext.set("currentBuildToolsVersion", "23.0.3")
-project.ext.set("currentCompileSdkVersion", 23)
+project.ext.set("currentBuildToolsVersion", "24.0.1")
+project.ext.set("currentCompileSdkVersion", 24)
 project.ext.set("currentMinSdkVersion", 23)
 project.ext.set("currentTargetSdkVersion", 23)
 

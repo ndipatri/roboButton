@@ -34,12 +34,15 @@ import okhttp3.OkHttpClient;
 import retrofit2.Call;
 import retrofit2.GsonConverterFactory;
 import retrofit2.Retrofit;
+import retrofit2.adapter.rxjava.RxJavaCallAdapterFactory;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Url;
+import rx.Observable;
+import rx.schedulers.Schedulers;
 
 public class ProximityBeaconProvider {
 
@@ -60,6 +63,7 @@ public class ProximityBeaconProvider {
         try {
             Retrofit.Builder builder  = new Retrofit.Builder()
                     .baseUrl(ENDPOINT)
+                    .addCallAdapterFactory(RxJavaCallAdapterFactory.createWithScheduler(Schedulers.io()))
                     .addConverterFactory(GsonConverterFactory.create());
 
             if (RBApplication.isFlavorTypeWithSSLProxy()) {
@@ -112,79 +116,74 @@ public class ProximityBeaconProvider {
         };
     }
 
-    public void getForObserved(retrofit2.Callback<GetForObservedResponse> callback, GetForObservedRequest getForObservedRequest) {
+    public Observable<GetForObservedResponse> getForObserved(GetForObservedRequest getForObservedRequest) {
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beaconinfo:getforobserved?key=" + API_KEY;
-        Call<GetForObservedResponse> call = service.getForObserved(url, getForObservedRequest);
-        call.enqueue(callback);
+
+        return service.getForObserved(url, getForObservedRequest);
     }
 
-    public void listNamespaces(retrofit2.Callback<ListNamespacesResponse> callback, String googleAccountToken) {
-        Call<ListNamespacesResponse> call = service.listNamespaces("Bearer " + googleAccountToken);
-        call.enqueue(callback);
+    public Observable<ListNamespacesResponse> listNamespaces(String googleAccountToken) {
+        return service.listNamespaces("Bearer " + googleAccountToken);
     }
 
-    public void registerBeacon(retrofit2.Callback<Beacon> callback, Beacon beacon, String googleAccountToken) {
+    public Observable<Beacon> registerBeacon(Beacon beacon, String googleAccountToken) {
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons:register";
-        Call<Beacon> call = service.registerBeacon(url, beacon, "Bearer " + googleAccountToken);
-        call.enqueue(callback);
+
+        return service.registerBeacon(url, beacon, "Bearer " + googleAccountToken);
     }
 
-    public void activateBeacon(retrofit2.Callback<Void> callback, String beaconName, String googleAccountToken) {
+    public Observable<Void> activateBeacon(String beaconName, String googleAccountToken) {
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons/" + beaconName + ":activate";
 
-        Call<Void> call = service.activateBeacon(url, "Bearer " + googleAccountToken);
-        call.enqueue(callback);
+        return service.activateBeacon(url, "Bearer " + googleAccountToken);
     }
 
-    public void getBeacon(retrofit2.Callback<Beacon> callback, String beaconName, String googleAccountToken) {
-        Call<Beacon> call = service.getBeacon(beaconName, "Bearer " + googleAccountToken);
-        call.enqueue(callback);
+    public Observable<Beacon> getBeacon(String beaconName, String googleAccountToken) {
+        return service.getBeacon(beaconName, "Bearer " + googleAccountToken);
     }
 
-    public void batchDeleteAttachments(retrofit2.Callback<BatchDeleteResponse> callback, String beaconName, String googleAccountToken) {
+    public Observable<BatchDeleteResponse> batchDeleteAttachments(String beaconName, String googleAccountToken) {
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons/" + beaconName + "/attachments:batchDelete";
-        Call<BatchDeleteResponse> call = service.batchDeleteAttachments(url, "Bearer " + googleAccountToken);
-        call.enqueue(callback);
+
+        return service.batchDeleteAttachments(url, "Bearer " + googleAccountToken);
     }
 
-    public void createAttachment(retrofit2.Callback<AttachmentInfo> callback,
-                                 AttachmentInfo attachment,
-                                 String beaconName,
-                                 String googleAccountToken) {
+    public Observable<AttachmentInfo> createAttachment(AttachmentInfo attachment,
+                                                       String beaconName,
+                                                       String googleAccountToken) {
 
-        Call<AttachmentInfo> call = service.createAttachment(attachment, beaconName, "Bearer " + googleAccountToken);
-        call.enqueue(callback);
+        return service.createAttachment(attachment, beaconName, "Bearer " + googleAccountToken);
     }
 
     private interface GoogleProximityApiService {
 
         @POST
-        Call<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
+        Observable<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
 
         @GET("namespaces")
-        Call<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
+        Observable<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
 
         @POST
-        Call<Beacon> registerBeacon(@Url String url, @Body Beacon beacon, @Header("Authorization") String authorization);
+        Observable<Beacon> registerBeacon(@Url String url, @Body Beacon beacon, @Header("Authorization") String authorization);
 
         @POST
-        Call<Void> activateBeacon(@Url String url, @Header("Authorization") String authorization);
+        Observable<Void> activateBeacon(@Url String url, @Header("Authorization") String authorization);
 
         @GET("beacons/{beaconName}")
-        Call<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+        Observable<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
 
         @POST
-        Call<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
+        Observable<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
 
         @POST("beacons/{beaconName}/attachments")
-        Call<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
+        Observable<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
                                               @Path("beaconName") String beaconName,
                                               @Header("Authorization") String authorization);
     }
