@@ -125,7 +125,7 @@ public class ProximityBeaconHelper {
             @Override
             public void onSuccess(final String googleAccountToken) {
 
-
+                Oneed to basically chain all these together instead of having different method.. need to put GetTokenTask as RxJava also!
 
 
 
