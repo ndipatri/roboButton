@@ -227,7 +227,7 @@ module top() {
                 // Lid Recess
                 color("Blue") {
                     translate([0, 0, 38]) {
-                        cylinder(h=3, r=36);
+                        cylinder(h=3, r=38);
                     }      
                 } 
                 
@@ -263,15 +263,15 @@ module top() {
         
         // Cutout for NeoPixel LED Ring
         color("Green") {
-             translate([-34,-4,20]) {
-                  cube([68, 8, 20]);
+             translate([-36,-4,20]) {
+                  cube([72.5, 8, 20]);
              }
         } 
 
         // NeoPixel Outer Ring
         color("Orange") {
             translate([0, 0, 35]) {
-                 cylinder(h=6, r=34);
+                 cylinder(h=6, r=37);
             }      
         }
         
@@ -293,19 +293,19 @@ module ledCap() {
                      // Lid
                     color("Red") {
                         translate([0, 0, 51]) {
-                             cylinder(h=4, r=23.5);
+                             cylinder(h=4, r=37.5);
                         }      
                     }   
                     // Outer
                     color("Orange") {
                         translate([0, 0, 49]) {
-                             cylinder(h=2, r=21);
+                             cylinder(h=2, r=36.5);
                         }      
                     }                 
                     
                     // lock pin 1
                     color("Green") {
-                        translate([19, -3.5, 42]) {
+                        translate([34.5, -3.5, 42]) {
                             rotate([90, 0, 90]) {
                                 cube([7, 12, 2]);
                             }
@@ -314,7 +314,7 @@ module ledCap() {
                     
                     // lock pin 2
                     color("Green") {
-                        translate([-21, -3.5, 42]) {
+                        translate([-36.5, -3.5, 42]) {
                             rotate([90, 0, 90]) {
                                 cube([7, 12, 2]);
                             }
@@ -324,26 +324,26 @@ module ledCap() {
                 
                 // lock pin 1 - cutout
                 color("Blue") {
-                    translate([18, -6, 44]) {
+                    translate([33, -6, 45]) {
                         rotate([90, 0, 90]) {
-                            cube([6, 5, 4]);
+                            cube([6, 4, 4]);
                         }
                     }
                 }                
 
                 // lock pin 2 - cutout
                 color("Blue") {
-                    translate([-22, 0, 44]) {
+                    translate([-37, 0, 45]) {
                         rotate([90, 0, 90]) {
-                            cube([5, 5, 5]);
+                            cube([5, 4, 5]);
                         }
                     }
                 } 
                 
                 // Inner
                 color("Purple") {
-                    translate([0, 0, 46.5]) {
-                         cylinder(h=7, r=19);
+                    translate([0, 0, 48.5]) {
+                         cylinder(h=6, r=35);
                     }      
                 }
             }  
@@ -355,7 +355,12 @@ module ledCap() {
 //body();
 //mount();
 top();
-//ledCap();
+
+translate([0, 0, -14]) {
+    rotate([0, 180, -7]) {
+        ledCap();
+    }
+}
 
     
 
