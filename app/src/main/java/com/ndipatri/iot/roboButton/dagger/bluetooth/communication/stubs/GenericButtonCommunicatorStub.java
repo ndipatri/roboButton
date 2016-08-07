@@ -71,5 +71,15 @@ public class GenericButtonCommunicatorStub extends ButtonCommunicator {
             }
         }, STUB_DELAY_MILLIS);
     }
+
+    @Override
+    protected void requestRemoteDisable() {
+
+    }
+
+    @Override
+    protected void requestRemoteEnable() {
+
+    }
 }
 

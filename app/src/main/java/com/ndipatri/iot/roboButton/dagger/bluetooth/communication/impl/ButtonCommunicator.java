@@ -16,7 +16,7 @@ import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
-import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
+import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
@@ -58,6 +58,8 @@ public abstract class ButtonCommunicator {
     private static RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
 
     protected abstract void requestRemoteStateChange(ButtonState buttonState);
+    protected abstract void requestRemoteDisable();
+    protected abstract void requestRemoteEnable();
     protected abstract void startCommunicating();
     protected abstract void stopCommunicating();
 
@@ -183,11 +185,31 @@ public abstract class ButtonCommunicator {
         return RBApplication.getInstance().getAutoModeEnabled();
     }
 
+    protected void onFirstSuccessfulCommunications() {
+        if (RBApplication.getInstance().isScreenOn()) {
+            Log.d("Enabling remote button");
+            requestRemoteEnable();
+        }
+    }
+
     protected Optional<Button> getButton() {
         return buttonDao.getButton(buttonId);
     }
 
     private class BusProxy {
+
+        @Subscribe
+        public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
+            if (!RBApplication.getInstance().getProximalContextEnabled()) {
+                if (RBApplication.getInstance().isScreenOn()) {
+                    Log.d("Enabling remote button");
+                    requestRemoteEnable();
+                } else {
+                    requestRemoteDisable();
+                    Log.d("Disabling remote button");
+                }
+            }
+        }
 
         @Subscribe
         public void onBeaconLost(final BeaconLostEvent event) {
@@ -248,7 +270,7 @@ public abstract class ButtonCommunicator {
         }
 
         @Subscribe
-        public void onMonitoringServiceDestroyedEvent(final MonitoringServiceDestroyedEvent event) {
+        public void onStopAllButtonCommunicationsEvent(final StopAllButtonCommunicationsEvent event) {
             stop();
         }
 
@@ -280,8 +302,8 @@ public abstract class ButtonCommunicator {
 
         @Subscribe
         public void onApplicationFocusChanged(final ApplicationFocusChangeEvent event) {
-            if (event.inBackground) {
-                updateButtonStateNotificationIfChanged(true);
+            if (RBApplication.getInstance().isBackgrounded()) {
+                    updateButtonStateNotificationIfChanged(true);
             } else {
                 notificationHelper.clearAllNotifications();
             }
