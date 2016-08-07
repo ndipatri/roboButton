@@ -325,7 +325,6 @@ module ledCap() {
                 
                 // lock pin 1 - cutout
                 color("Blue") {
-
                     translate([33, -7, 47]) {
                         rotate([90, 0, 90]) {
                             cube([6, 2, 4]);
@@ -344,7 +343,6 @@ module ledCap() {
                      
                 // lock pin 2 - cutout
                 color("Blue") {
-
                     translate([-37, 1, 47]) {
                         rotate([90, 0, 90]) {
                             cube([5, 2, 5]);
@@ -375,7 +373,6 @@ module ledCap() {
 
 //body();
 //mount();
-
 //top();
 
 translate([0, 0, -16]) {
