@@ -17,7 +17,7 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonD
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.MonitoringServiceDestroyedEvent;
+import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -83,20 +83,21 @@ public class SystemStateService extends Service {
 
         boolean shouldSearchForButtons = false;
         boolean shouldSearchForBeacons = false;
+        boolean isScreenOn = RBApplication.getInstance().isScreenOn();
+
         if (!RBApplication.getInstance().getProximalContextEnabled()) {
             // When ProximalContext is disabled ...
 
-            if (isScreenOn()) {
+            if (isScreenOn) {
 
                 // and screen is on ...
-
                 shouldSearchForButtons = true;
             }
         } else {
 
             // When ProximalContext is enabled ...
 
-            if (isScreenOn() || stillnessDetector.inMotion()) {
+            if (isScreenOn || stillnessDetector.inMotion()) {
 
                 // and screen is on or we're moving ...
                 shouldSearchForBeacons = true;
@@ -131,7 +132,7 @@ public class SystemStateService extends Service {
         beaconDiscoveryProvider.stopBeaconDiscovery();
         lightBlueButtonDiscoveryProvider.stopButtonDiscovery();
         
-        bus.post(new MonitoringServiceDestroyedEvent());
+        bus.post(new StopAllButtonCommunicationsEvent());
         bus.unregister(this);
     }
 
@@ -164,10 +165,5 @@ public class SystemStateService extends Service {
     @Subscribe
     public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
         configureProvidersBasedOnSystemStateChange();
-    }
-
-    protected boolean isScreenOn() {
-        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
     }
 }

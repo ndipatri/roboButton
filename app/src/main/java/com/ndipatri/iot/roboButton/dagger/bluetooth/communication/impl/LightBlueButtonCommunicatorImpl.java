@@ -11,6 +11,7 @@ import com.punchthrough.bean.sdk.BeanListener;
 import com.punchthrough.bean.sdk.message.BeanError;
 import com.punchthrough.bean.sdk.message.Callback;
 import com.punchthrough.bean.sdk.message.ScratchBank;
+import com.punchthrough.bean.sdk.message.ScratchData;
 import com.punchthrough.bean.sdk.message.SketchMetadata;
 
 import java.io.UnsupportedEncodingException;
@@ -27,7 +28,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
     private static final String BUTTON_SKETCH_NAME = "robo";
 
-    private static final int BEAN_STARTUP_DELAY = 10000;
+    private static final int BEAN_STARTUP_DELAY = 10;
 
     public LightBlueButtonCommunicatorImpl(final Context context, Bean discoveredBean) {
         super(context, discoveredBean.getDevice(), discoveredBean.getDevice().getAddress());
@@ -69,7 +70,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
                 setLocalButtonState(ButtonState.CONNECTED_BUT_NO_DATA_YET);
 
-                sendDelayedRemoteStateQuery();
+                sendRemoteStateQuery();
             }
 
             @Override
@@ -104,33 +105,20 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
                 Log.d("onSerialMessageReceived()");
 
-                ButtonState newButtonState;
-
-                String lightBlueButtonValue;
                 try {
-                    lightBlueButtonValue = new String(bytes, "US-ASCII");
+                    String incomingSerialMessage = new String(bytes, "US-ASCII");
+                    Log.d("serial message payload: (" + incomingSerialMessage + "')");
                 } catch (UnsupportedEncodingException e) {
-                    lightBlueButtonValue = null;
-                }
-
-                if (lightBlueButtonValue != null) {
-
-                    int buttonValue = lightBlueButtonValue.equals("unlocked") ? 0 : 1;
-
-                    Log.d("Serial data from LightBlue Bean: '" + this + " ', '" + buttonValue + "'.");
-                    try {
-                        newButtonState = buttonValue > 0 ? ButtonState.ON : ButtonState.OFF;
-                    } catch (NumberFormatException nex) {
-                        newButtonState = null;
-                    }
-
-                    setLocalButtonState(newButtonState);
+                    Log.e("couldn't decode incoming serial message.");
                 }
             }
 
             @Override
-            public void onScratchValueChanged(ScratchBank scratchBank, byte[] bytes) {
+            public void onScratchValueChanged(ScratchBank scratchBank, byte[] scratchBytes) {
                 Log.d("onScratchValueChanged()");
+                if (scratchBank == ScratchBank.BANK_4) { // switchState
+                    processIncomingScratchData(scratchBytes);
+                }
             }
         };
     }
@@ -141,17 +129,17 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
         if (getButton().get().getState() != buttonState) {
             if (buttonState.value) {
-                encodedButtonState = new byte[]{'L', '1', '2', '3', '4'};
+                encodedButtonState = new byte[]{1};
                 Log.d("Sending 'Lock' Command"); // GREEN
             } else {
-                encodedButtonState = new byte[]{'U', '1', '2', '3', '4'};
+                encodedButtonState = new byte[]{0};
                 Log.d("Sending 'Unlock' Command"); // RED
             }
         }
 
         if (encodedButtonState != null) {
             try {
-                discoveredBean.sendSerialMessage(encodedButtonState);
+                discoveredBean.setScratchData(ScratchBank.BANK_4, encodedButtonState);
             } catch (Exception ex) {
                 // This is a low level attempt, so we don't attempt
                 // to modify local state at all due to this error..
@@ -160,7 +148,33 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         }
     }
 
-    protected void sendDelayedRemoteStateQuery() {
+    protected void requestRemoteDisable() {
+        try {
+            Log.d("Sending remote disable...");
+            if (discoveredBean.isConnected()) {
+                discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{0});
+            }
+        } catch (Exception ex) {
+            // This is a low level attempt, so we don't attempt
+            // to modify local state at all due to this error..
+            Log.e("Exception while trying to remote disable button.", ex);
+        }
+    }
+
+    protected void requestRemoteEnable() {
+        try {
+            Log.d("Sending remote enable...");
+            if (discoveredBean.isConnected()) {
+                discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{1});
+            }
+        } catch (Exception ex) {
+            // This is a low level attempt, so we don't attempt
+            // to modify local state at all due to this error..
+            Log.e("Exception while trying to remote enable button.", ex);
+        }
+    }
+
+    protected void sendRemoteStateQuery() {
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -169,11 +183,29 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                 Button button = getButton().get();
 
                 if (button.getState().isCommunicating) {
-                    discoveredBean.sendSerialMessage(new byte[]{'Q', '1', '2', '3', '4'});
-                    // The LightBlue will respond with a serial message..
+                    discoveredBean.readScratchData(ScratchBank.BANK_4, new Callback<ScratchData>() {
+                        @Override
+                        public void onResult(ScratchData scratchData) {
+                            Log.d("Incoming scratch data ...");
+                            if (null != scratchData) {
+                                processIncomingScratchData(scratchData.data());
+                                onFirstSuccessfulCommunications();
+                            }
+                        }
+                    });
                 }
             }
         }, BEAN_STARTUP_DELAY);
+    }
+
+    protected void processIncomingScratchData(byte[] scratchBytes) {
+        Log.d("Processing incoming scratch data ...");
+        if (scratchBytes.length > 0) {
+            int remoteStateValue = scratchBytes[0];
+            setLocalButtonState(remoteStateValue > 0 ? ButtonState.ON : ButtonState.OFF);
+        } else {
+            Log.d("empty!");
+        }
     }
 
     @Override

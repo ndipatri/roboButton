@@ -287,6 +287,7 @@ module top() {
 module ledCap() {
     rotate([0,180,0]) {
         translate([0, 0, 2]) {
+
             // NeoPixel Cap
             difference() {  
                 union() {
@@ -307,7 +308,7 @@ module ledCap() {
                     color("Green") {
                         translate([34.5, -3.5, 42]) {
                             rotate([90, 0, 90]) {
-                                cube([7, 12, 2]);
+                                cube([9, 12, 2]);
                             }
                         }
                     }
@@ -316,7 +317,7 @@ module ledCap() {
                     color("Green") {
                         translate([-36.5, -3.5, 42]) {
                             rotate([90, 0, 90]) {
-                                cube([7, 12, 2]);
+                                cube([9, 12, 2]);
                             }
                         }
                     }                    
@@ -324,26 +325,46 @@ module ledCap() {
                 
                 // lock pin 1 - cutout
                 color("Blue") {
-                    translate([33, -6, 45]) {
+
+                    translate([33, -7, 47]) {
                         rotate([90, 0, 90]) {
-                            cube([6, 4, 4]);
+                            cube([6, 2, 4]);
                         }
                     }
                 }                
 
+                // lock pin 1 - cutout angle
+                color("Blue") {
+                    translate([33, -7, 45]) {
+                        rotate([90, -10, 90]) {
+                            cube([6, 2, 5]);
+                        }
+                    }
+                }             
+                     
                 // lock pin 2 - cutout
                 color("Blue") {
-                    translate([-37, 0, 45]) {
+
+                    translate([-37, 1, 47]) {
                         rotate([90, 0, 90]) {
-                            cube([5, 4, 5]);
+                            cube([5, 2, 5]);
                         }
                     }
                 } 
-                
+                  
+                // lock pin 2 - cutout angle
+                color("Blue") {
+                    translate([-37, 1, 46]) {
+                        rotate([90, 10, 90]) {
+                            cube([6, 2, 5]);
+                        }
+                    }
+                }             
+                        
                 // Inner
                 color("Purple") {
                     translate([0, 0, 48.5]) {
-                         cylinder(h=6, r=35);
+                         cylinder(h=5, r=35);
                     }      
                 }
             }  
@@ -354,10 +375,11 @@ module ledCap() {
 
 //body();
 //mount();
-top();
 
-translate([0, 0, -15]) {
-    rotate([0, 180, -7]) {
+//top();
+
+translate([0, 0, -16]) {
+    rotate([0, 180, -6]) {
         ledCap();
     }
 }
