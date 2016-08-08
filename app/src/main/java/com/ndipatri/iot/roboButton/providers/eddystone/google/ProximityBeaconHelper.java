@@ -9,6 +9,7 @@ import android.support.annotation.Nullable;
 import android.util.Base64;
 
 import com.google.android.gms.auth.GoogleAuthException;
+import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
 import com.google.common.util.concurrent.AbstractScheduledService;
@@ -34,6 +35,7 @@ import org.joda.time.DateTime;
 
 import java.io.IOException;
 import java.io.InvalidClassException;
+import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +43,7 @@ import java.util.Map;
 import retrofit2.Callback;
 import retrofit2.Response;
 import rx.Observable;
+import rx.Subscriber;
 import rx.android.schedulers.AndroidSchedulers;
 import rx.functions.Action1;
 import rx.functions.Func1;
@@ -53,6 +56,9 @@ import rx.schedulers.Schedulers;
 public class ProximityBeaconHelper {
 
     private static RoboLogger Log = new RoboLogger(ProximityBeaconHelper.class);
+
+    private static final String OAUTH_SCOPE_PROXIMITY =
+            "oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry";
 
     private static Optional<String> namespace = Optional.absent();
 
@@ -115,18 +121,45 @@ public class ProximityBeaconHelper {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
-        new GetTokenTask(RBApplication.getInstance().getGoogleAccountForOAuth(), new GetTokenTask.GetTokenListener() {
+        return Observable.create(new Observable.OnSubscribe<String>() {
             @Override
-            public void onAuthFailure(Exception ex) {
-                RBApplication.getInstance().clearGoogleAccountForOAuth();
-                callback.onAuthFailure();
+            public void call(Subscriber<? super String> subscriber) {
+
+                String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth()
+
+                String oauthToken = null;
+                try {
+                    Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
+                    oauthToken = GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
+                                                                selectedGoogleAccount,
+                                                                OAUTH_SCOPE_PROXIMITY);
+
+                    if (null == oauthToken) {
+                        Log.e("Retrieved null OAuth token.");
+                        RBApplication.getInstance().clearGoogleAccountForOAuth();
+                        subscriber.onError(new InvalidParameterException());
+                    }
+                } catch (Exception ex) {
+                    Log.e("Exception retrieving OAuth token.", ex);
+
+                    RBApplication.getInstance().clearGoogleAccountForOAuth();
+                    subscriber.onError(ex);
+                }
+
+                subscriber.onNext(oauthToken);
+                subscriber.onCompleted();
             }
-
+        }).subscribe(new Action1<String>() {
             @Override
-            public void onSuccess(final String googleAccountToken) {
+            public void call(String s) {
 
-                Oneed to basically chain all these together instead of having different method.. need to put GetTokenTask as RxJava also!
+            }
+        }, new Action1<Throwable>() {
+            @Override
+            public void call(Throwable throwable) {
 
+            }
+        })
 
 
 
