@@ -2,7 +2,6 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android">
 
     <data>
-
         <variable
             name="populationSize"
             type="int" />
@@ -47,7 +46,7 @@
                 android:layout_below="@+id/populationSizeTitleTextView"
                 android:layout_marginLeft="10dp"
                 android:layout_marginRight="10dp"
-                android:progress="@{populationSize}"
+                android:progress="@={populationSize}"
                 android:secondaryProgress="20" />
 
             <TextView

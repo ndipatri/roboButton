@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.databinding.ObservableList;
 import android.os.Handler;
+import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 import android.util.Base64;
 
@@ -36,8 +37,12 @@ import org.joda.time.DateTime;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.security.InvalidParameterException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 
 import retrofit2.Callback;
@@ -60,7 +65,7 @@ public class ProximityBeaconHelper {
     private static final String OAUTH_SCOPE_PROXIMITY =
             "oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry";
 
-    private static Optional<String> namespace = Optional.absent();
+    private Observable<String> namespaceObservable;
 
     private BusProvider bus;
 
@@ -107,20 +112,7 @@ public class ProximityBeaconHelper {
         }
     }
 
-    /**
-     * This updates this beacon's description in the Google Cloud (using Proximity API)
-     *
-     * Requires user google account to be authorized.
-     *
-     * @param eddystoneBeacon
-     * @param description
-     * @param callback
-     */
-    public Observable updateBeaconDescription(final EddystoneBeacon eddystoneBeacon,
-                                              final String description) {
-
-        final Beacon apiBeacon = new Beacon(eddystoneBeacon);
-
+    public Observable<String> getOAuthToken() {
         return Observable.create(new Observable.OnSubscribe<String>() {
             @Override
             public void call(Subscriber<? super String> subscriber) {
@@ -131,8 +123,8 @@ public class ProximityBeaconHelper {
                 try {
                     Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
                     oauthToken = GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
-                                                                selectedGoogleAccount,
-                                                                OAUTH_SCOPE_PROXIMITY);
+                            selectedGoogleAccount,
+                            OAUTH_SCOPE_PROXIMITY);
 
                     if (null == oauthToken) {
                         Log.e("Retrieved null OAuth token.");
@@ -149,19 +141,174 @@ public class ProximityBeaconHelper {
                 subscriber.onNext(oauthToken);
                 subscriber.onCompleted();
             }
-        }).subscribe(new Action1<String>() {
-            @Override
-            public void call(String s) {
-
-            }
-        }, new Action1<Throwable>() {
-            @Override
-            public void call(Throwable throwable) {
-
-            }
         })
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
+    }
+
+    protected Observable<String> getNamespace() {
+
+        if (null == namespaceObservable) {
+
+            namespaceObservable = getOAuthToken()
+                    .flatMap(new Func1<String, Observable<ListNamespacesResponse>>() {
+                        @Override
+                        public Observable<ListNamespacesResponse> call(String googleAccountToken) {
+                            return proximityBeaconProvider.listNamespaces(googleAccountToken);
+                        }
+                    })
+                    .flatMap(new Func1<ListNamespacesResponse, Observable<String>>() {
+                        @Override
+                        public Observable<String> call(ListNamespacesResponse listNamespacesResponse) {
+                            String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
+                            if (namespaceValue.startsWith("namespaces/")) {
+                                namespaceValue = namespaceValue.substring("namespaces/".length());
+                            }
+
+                            return Observable.just(namespaceValue);
+
+                        }
+                    }).cache() // we only need to get namespace once.
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread());
+        }
+
+        return namespaceObservable;
+    }
 
 
+    /**
+     * We lazy-initialize and register any beacons we encounter.  They do not need provisioning
+     * ahead of time.
+     *
+     * Requires user google account to be authorized. We assume this has already been
+     * done.
+     *
+     * @param apiBeacon
+     */
+    protected Observable<Beacon> initializeProximityAPIForBeacon(final Beacon apiBeacon) {
+
+        final Observable<String> authTokenObservable = getOAuthToken().cache();
+
+        authTokenObservable
+
+                // Retrieve beacon using oauth token ..
+                .flatMap(new Func1<String, Observable<Beacon>>() {
+                        @Override
+                        public Observable<Beacon> call(String googleAccountToken) {
+                            return proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken);
+                        }
+                    })
+
+                // Evaluate state of beacon and provision if necessary ...
+                .flatMap(new Func1<Beacon, Observable<Beacon>>() {
+                        @Override
+                        public Observable<Beacon> call(final Beacon retrievedBeacon) {
+
+                            if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
+
+                                // ... activate then return beacon
+                                return authTokenObservable
+                                        .flatMap(new Func1<String, Observable<Beacon>>() {
+                                            @Override
+                                            public Observable<Beacon> call(final String googleAccountToken) {
+                                                return proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken)
+                                                        .flatMap(new Func1<Void, Observable<Beacon>>() {
+                                                            @Override
+                                                            public Observable<Beacon> call(Void aVoid) {
+                                                                return proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken);
+                                                            }
+                                                        });
+                                            }
+                                        });
+                            } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
+                                       retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+
+                                // ... register then return beacon
+                                return authTokenObservable
+                                        .flatMap(new Func1<String, Observable<Beacon>>() {
+                                            @Override
+                                            public Observable<Beacon> call(String googleAccountToken) {
+                                                return proximityBeaconProvider.registerBeacon(apiBeacon, googleAccountToken);
+                                            }
+                                        });
+                            } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
+
+                                // beacon already provisioned.. just return
+                                return Observable.empty();
+                            } else {
+                                return Observable.error(null);
+                            }
+                        }
+                    });
+    }
+
+    /**
+    protected void registerAndActivateBeaconIfNecessary(final String googleAccountToken,
+                                                        final Beacon apiBeacon) {
+
+        proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken)
+                .flatMap(new Func1<Beacon, Observable<Void>>() {
+                    @Override
+                    public Observable<Void> call(Beacon retrievedBeacon) {
+
+                        if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
+
+                            return proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken);
+                        } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
+                                retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+
+                            return registerBeacon(googleAccountToken, apiBeacon);
+                        } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
+
+                            return Observable.empty();
+                        } else {
+
+                            return Observable.error(null);
+                        }
+                    }
+                })
+                .subscribe(new Action1<Void>() {
+                    @Override
+                    public void call(Void aVoid) {
+
+                    }
+                }, new Action1<Throwable>() {
+                    @Override
+                    public void call(Throwable throwable) {
+                        Log.d("Response: " + throwable);
+                        // The API used to report this 'Not Found' status inside a Beacon
+                        // object, but now it seems it's reported in an error message
+                        // The Proximity API is obviously still in flux.
+                        // And the text is sometimes 'NOT_FOUND' and sometimes 'Not Found', so look
+                        // for HTTP response code.
+                        // NJD TODO - need to figure out how we determine if this
+                        // Throwable is because of 404...
+                        boolean is404 = true;
+
+                        if (is404) {
+                            registerBeacon(googleAccountToken, apiBeacon);
+                        }
+                    }
+                });
+    }
+     **/
+
+    /**
+     * This updates this beacon's description in the Google Cloud (using Proximity API)
+     *
+     * Requires user google account to be authorized.
+     *
+     * @param eddystoneBeacon
+     * @param description
+     * @param callback
+     */
+    public Observable updateBeaconDescription(final EddystoneBeacon eddystoneBeacon,
+                                              final String description) {
+
+        final Beacon apiBeacon = new Beacon(eddystoneBeacon);
+
+        getOAuthToken().
 
 
                 initializeProximityAPIForBeacon(googleAccountToken, apiBeacon, new Callback<Void>() {
@@ -566,104 +713,6 @@ public class ProximityBeaconHelper {
     }
 
 
-    /**
-     * We lazy-initialize and register any beacons we encounter.  They do not need provisioning
-     * ahead of time.
-     *
-     * Requires user google account to be authorized. We assume this has already been
-     * done.
-     *
-     * @param apiBeacon
-     */
-    protected Observable<Void> initializeProximityAPIForBeacon(final String googleAccountToken,
-                                                               final Beacon apiBeacon) {
-        if (!namespace.isPresent()) {
-
-            return proximityBeaconProvider.listNamespaces(googleAccountToken)
-                    .subscribe(new Action1<ListNamespacesResponse>() {
-                        @Override
-                        public void call(ListNamespacesResponse listNamespacesResponse) {
-                            String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
-                            if (namespaceValue.startsWith("namespaces/")) {
-                                namespaceValue = namespaceValue.substring("namespaces/".length());
-                            }
-
-                            ProximityBeaconHelper.namespace = Optional.of(namespaceValue);
-                            registerAndActivateBeaconIfNecessary(googleAccountToken, apiBeacon);
-                        }
-                    }, new Action1<Throwable>() {
-                        @Override
-                        public void call(Throwable throwable) {
-                            Log.d("Since we couldn't retrieve project namespace, we cannot support attachments.");
-                            Observable.error(throwable)
-                        }
-                    });
-        } else {
-            return registerAndActivateBeaconIfNecessary(googleAccountToken, apiBeacon);
-        }
-    }
-
-
-    protected void registerAndActivateBeaconIfNecessary(final String googleAccountToken,
-                                                        final Beacon apiBeacon) {
-
-        proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken)
-                .flatMap(new Func1<Beacon, Observable<Void>>() {
-                    @Override
-                    public Observable<Void> call(Beacon retrievedBeacon) {
-
-                        if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
-
-                            return proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken);
-                        } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
-                                   retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
-
-                            return registerBeacon(googleAccountToken, apiBeacon);
-                        } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
-
-                            return Observable.empty();
-                        } else {
-
-                            return Observable.error(null);
-                        }
-                    }
-                })
-                .subscribe(new Action1<Void>() {
-                    @Override
-                    public void call(Void aVoid) {
-
-                    }
-                }, new Action1<Throwable>() {
-                    @Override
-                    public void call(Throwable throwable) {
-                        Log.d("Response: " + throwable);
-                        // The API used to report this 'Not Found' status inside a Beacon
-                        // object, but now it seems it's reported in an error message
-                        // The Proximity API is obviously still in flux.
-                        // And the text is sometimes 'NOT_FOUND' and sometimes 'Not Found', so look
-                        // for HTTP response code.
-                        // NJD TODO - need to figure out how we determine if this
-                        // Throwable is because of 404...
-                        boolean is404 = true;
-
-                        if (is404) {
-                            registerBeacon(googleAccountToken, apiBeacon);
-                        }
-                    }
-                });
-    }
-
-    protected Observable<Void> registerBeacon(final String googleAccountToken, Beacon apiBeacon) {
-        return proximityBeaconProvider.registerBeacon(apiBeacon, googleAccountToken)
-                .flatMap(new Func1<Beacon, Observable<Void>>() {
-                    @Override
-                    public Observable<Void> call(Beacon registeredBeacon) {
-                        return proximityBeaconProvider.activateBeacon(registeredBeacon.getBeaconName(), googleAccountToken);
-                    }
-                })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
-    }
 
     protected Observable<AttachmentInfo> createAttachment(final String googleAccountToken,
                                                           final Beacon apiBeacon,
