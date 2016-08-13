@@ -139,17 +139,22 @@ void loop() {
           } // end if code completed
       } // done with current buffer
   } else {
+  	
   	   // if we were awaken with no incoming data, we assume it
   	   // was the toggle switch
-						if (lockedState) {
-						    lockedState = false;
-						    if (DEBUG) Serial.println("Toggle Unlocked!");
-						} else {
-							   lockedState = true;
-							   if (DEBUG) Serial.println("Toggle Locked!");
-						}
+
+      // only enable toggle if connection exists...
+  	   if (Bean.getConnectionState()) {
+										if (lockedState) {
+						    				lockedState = false;
+						    				if (DEBUG) Serial.println("Toggle Unlocked!");
+										} else {
+							   				lockedState = true;
+							   				if (DEBUG) Serial.println("Toggle Locked!");
+										}
   	
-      sendLockState(lockedState); 
+      				sendLockState(lockedState); 
+  	   }
   }
 
   if (DEBUG) Serial.println("Done. (guess_index is '" + String(guess_index) + "')");
