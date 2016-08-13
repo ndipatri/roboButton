@@ -13,7 +13,8 @@
 #define NEOPIXEL_PIN         2
 
 // How many NeoPixels are attached to the Arduino?
-#define NUMPIXELS      12
+#define NUMPIXELS      24
+//#define NUMPIXELS      12
 /*************************************************************************/
 /* Pin Defines */
 /*************************************************************************/
@@ -115,24 +116,18 @@ void loop() {
                   } else {
                   	   if (DEBUG) Serial.println("Locking!");
                       lockedState = true;
-                  }
-                  sendLockState(lockedState);
-    
+                  }    
               } else if (targetCode == unlockCode) {
                   if (lockedState) {
                       if (DEBUG) Serial.println("Unlocking!");
                       lockedState = false;                	          
                   } else {
 																						if (DEBUG) Serial.println("Already Unlocked!");
-                  }
-                  sendLockState(lockedState);
-        
+                  }        
               } else if (targetCode == queryCode) {
                   if (DEBUG) {
                       Serial.print("Replying to Query!");
                   }
-    
-                  sendLockState(lockedState);
               } 
               
               guess_index = 0;
@@ -144,7 +139,9 @@ void loop() {
   	   // was the toggle switch
 
       // only enable toggle if connection exists...
-  	   if (Bean.getConnectionState()) {
+      //if (Bean.getConnectionState()) {
+
+      if (true) {
 										if (lockedState) {
 						    				lockedState = false;
 						    				if (DEBUG) Serial.println("Toggle Unlocked!");
@@ -152,20 +149,16 @@ void loop() {
 							   				lockedState = true;
 							   				if (DEBUG) Serial.println("Toggle Locked!");
 										}
-  	
-      				sendLockState(lockedState); 
-  	   }
+  	   } else {
+						    lockedState = false;
+							   if (DEBUG) Serial.println("No remote connection. Toggle Locked!");  	   
+						}
   }
-
+  
   if (DEBUG) Serial.println("Done. (guess_index is '" + String(guess_index) + "')");
 
-  if (lockedState) {
-      Bean.setLed(0, 255, 0);
-  } else {
-      Bean.setLed(255, 0, 0);
-  }
-
-  saveLocalLockedState(lockedState);
+  sendLockStateOverBT(lockedState); 
+  updateLocalLockedState(lockedState);
   
   Bean.sleep(0xFFFFFFFF); // Deep Sleep until a serial message wakes us up
 }
@@ -178,12 +171,18 @@ bool retrieveLockedState() {
     return Bean.readScratchNumber(4) > 0;
 }
 
-void saveLocalLockedState(bool lockedState) {
+void updateLocalLockedState(bool lockedState) {
     // This preserves our current state even through an 
     // arduino deep sleep
     Bean.setScratchNumber(4, lockedState ? 1L : 0L);
 
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, lockedState);     
+
+    if (lockedState) {
+        Bean.setLed(0, 255, 0);
+    } else {
+        Bean.setLed(255, 0, 0);
+    }
     
     if (lockedState) {
         setLEDGreen();
@@ -192,7 +191,7 @@ void saveLocalLockedState(bool lockedState) {
     } 
 }
 
-void sendLockState(bool lockedState) {
+void sendLockStateOverBT(bool lockedState) {
   if (lockedState) {
       Serial.print("locked");
    } else {
