@@ -7,7 +7,7 @@ int NUMBER_OF_PIXELS = 24;
 int MOMENTARY = 1;
 
 // Enable-1, Disable=0
-int DEBUG = 1;
+int DEBUG = 0;
 
 Robo robo(NUMBER_OF_PIXELS, MOMENTARY, DEBUG);
 

@@ -252,7 +252,9 @@ void Robo::doLoop() {
   	// We only want to 'fire' the cannon for a couple seconds.. then revert
   	// to not firing.
   	if (switchState && _momentary) {
-      	Bean.sleep(2000);
+  	  	if (_debug) Serial.println("Sleeping for momentary delay.");
+      	Bean.sleep(1000);
+      	if (_debug) Serial.println("Awake from momentary delay.");
       	switchState = false;
       
       	sendSwitchStateOverBT(switchState); 
