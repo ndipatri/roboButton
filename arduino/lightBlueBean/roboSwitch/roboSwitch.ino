@@ -139,9 +139,7 @@ void loop() {
   	   // was the toggle switch
 
       // only enable toggle if connection exists...
-      //if (Bean.getConnectionState()) {
-
-      if (true) {
+      if (Bean.getConnectionState()) {
 										if (lockedState) {
 						    				lockedState = false;
 						    				if (DEBUG) Serial.println("Toggle Unlocked!");
