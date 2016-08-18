@@ -7,9 +7,11 @@ int NUMBER_OF_PIXELS = 24;
 int MOMENTARY = 1;
 
 // Enable-1, Disable=0
-int DEBUG = 0;
+int DEBUG = 1;
 
-Robo robo(NUMBER_OF_PIXELS, MOMENTARY, DEBUG);
+int ENABLE_ON_CONNECT_ONLY = 1;
+
+Robo robo(NUMBER_OF_PIXELS, MOMENTARY, ENABLE_ON_CONNECT_ONLY, DEBUG);
 
 void setup() {
     robo.doSetup();

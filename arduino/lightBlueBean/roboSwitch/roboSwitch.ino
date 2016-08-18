@@ -7,9 +7,12 @@ int NUMBER_OF_PIXELS = 12;
 int MOMENTARY = 0;
 
 // Enable-1, Disable=0
-int DEBUG = 1;
+int DEBUG = 0;
 
-Robo robo(NUMBER_OF_PIXELS, MOMENTARY, DEBUG);
+// Enable local toggle button even if BT not connected.
+int ENABLE_ON_CONNECT = 0;
+
+Robo robo(NUMBER_OF_PIXELS, MOMENTARY, ENABLE_ON_CONNECT, DEBUG);
 
 void setup() {
     robo.doSetup();

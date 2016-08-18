@@ -49,16 +49,17 @@ Adafruit_NeoPixel pixels;
 // to be called as well.. so it's the perfect 'wake-up' ISR.
 void onWake() {}
 
-Robo::Robo(int numberOfPixels, int momentary, int debug)
+Robo::Robo(int numberOfPixels, int momentary, int enableOnConnectOnly, int debug)
 {
-	_numberOfPixels = numberOfPixels;
-  	_momentary = momentary;
-  	_debug = debug;
+	setNumberOfPixelsValue(numberOfPixels);
+	setMomentaryValue(momentary);
+	setEnableOnConnectOnlyValue(enableOnConnectOnly);
+	setDebugValue(debug);
   
 	// When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
 	// Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
 	// example for more information on possible values.
-	pixels = Adafruit_NeoPixel(_numberOfPixels, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);	
+	pixels = Adafruit_NeoPixel(numberOfPixels, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);	
 }
 
 void Robo::doSetup() {
@@ -80,12 +81,48 @@ void Robo::doSetup() {
   	pixels.begin(); // This initializes the NeoPixel library.
 }
 
+void Robo::setSwitchState(int switchState) {
+    Bean.setScratchNumber(1, switchState ? 1L : 0L);
+}
+
 bool Robo::retrieveSwitchState() {
+    return Bean.readScratchNumber(1) > 0;
+}
+
+void Robo::setNumberOfPixelsValue(int numberOfPixels) {
+    Bean.setScratchNumber(2, numberOfPixels);
+}
+
+int Robo::retrieveNumberOfPixelsValue() {
+    return Bean.readScratchNumber(2);
+}
+
+void Robo::setDebugValue(int debug) {
+    Bean.setScratchNumber(3, debug ? 1L : 0L);
+}
+
+bool Robo::retrieveDebugValue() {
+    return Bean.readScratchNumber(3) > 0;
+}
+
+void Robo::setMomentaryValue(int momentary) {
+    Bean.setScratchNumber(4, momentary ? 1L : 0L);
+}
+
+bool Robo::retrieveMomentaryValue() {
     return Bean.readScratchNumber(4) > 0;
 }
 
-void Robo::setLEDRed() {
-  	for(int i=0;i<_numberOfPixels;i++){
+void Robo::setEnableOnConnectOnlyValue(int enableOnConnectOnly) {
+    Bean.setScratchNumber(5, enableOnConnectOnly ? 1L : 0L);
+}
+
+bool Robo::retrieveEnableOnConnectOnlyValue() {
+    return Bean.readScratchNumber(5) > 0;
+}
+
+void Robo::setLEDRed(int numberOfPixels) {
+  	for(int i=0;i<numberOfPixels;i++){
     	// pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
     	delay(10);
     	pixels.setPixelColor(i, pixels.Color(60,0,0)); // Moderately bright green color.
@@ -94,8 +131,8 @@ void Robo::setLEDRed() {
   	} 
 }
 
-void Robo::setLEDGreen() {
-	for(int i=0;i<_numberOfPixels;i++){
+void Robo::setLEDGreen(int numberOfPixels) {
+	for(int i=0;i<numberOfPixels;i++){
 		// pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
     
     	delay(10);
@@ -106,18 +143,18 @@ void Robo::setLEDGreen() {
 }
 
 
-void Robo::setLEDOrange() {
-  	for(int i=0;i<_numberOfPixels;i++){
+void Robo::setLEDOrange(int numberOfPixels) {
+  	for(int i=0;i<numberOfPixels;i++){
     	pixels.setPixelColor(i, pixels.Color(100,61,0)); // Moderately bright green color.
   	}
   
 	pixels.show(); // This sends the updated pixel color to the hardware.
 }
 
-void Robo::updateLocalSwitchState(bool switchState) {
+void Robo::updateLocalSwitchState(bool switchState, int numberOfPixels) {
     // This preserves our current state even through an 
     // arduino deep sleep
-    Bean.setScratchNumber(4, switchState ? 1L : 0L);
+    setSwitchState(switchState);
 
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, switchState);     
 
@@ -128,9 +165,9 @@ void Robo::updateLocalSwitchState(bool switchState) {
     }
     
 	if (switchState) {
-        setLEDGreen();
+        setLEDGreen(numberOfPixels);
     } else {
-        setLEDRed();
+        setLEDRed(numberOfPixels);
     }
 }
 
@@ -146,8 +183,12 @@ void Robo::doLoop() {
 
 	// wake up serial input (bluetooth module is connect to arduino's STBY pin)
   	bool switchState = retrieveSwitchState();
+  	int numberOfPixels = retrieveNumberOfPixelsValue();
+  	bool momentary = retrieveMomentaryValue();
+  	bool debug = retrieveDebugValue();
+  	boolean enableOnConnectOnly = retrieveEnableOnConnectOnlyValue();
 
-  	if (_debug) Serial.println("Current switchState '(" + String(switchState) + "')");   
+  	if (debug) Serial.println("Current switchState '(" + String(switchState) + "')");   
 
   	size_t length = 10;
   	char buffer[length];
@@ -157,55 +198,55 @@ void Robo::doLoop() {
 
   	length = Serial.readBytes(buffer, length);
   	if (length > 0) {
-    	if (_debug) Serial.println("Incoming bytes (" + String(length) + "): '" + String(buffer) + "'. (guess_index is '" + String(guess_index) + "')");
+    	if (debug) Serial.println("Incoming bytes (" + String(length) + "): '" + String(buffer) + "'. (guess_index is '" + String(guess_index) + "')");
     
       	for (incoming_index = 0; incoming_index < length; incoming_index++) {
         	if (buffer[incoming_index] == 'Q') {
-              	if (_debug) Serial.println("Incoming Query Code!");
+              	if (debug) Serial.println("Incoming Query Code!");
     
               	targetCode = queryCode;
               	guess_index = 0;
               	continue;
           	} else if (buffer[incoming_index] == 'L') {
-              	if (_debug) Serial.println("Incoming Lock Code!");
+              	if (debug) Serial.println("Incoming Lock Code!");
     
               	targetCode = lockCode;
               	guess_index = 0;
               	continue;
           	} else if (buffer[incoming_index] == 'U') {
-              	if (_debug) Serial.println("Incoming Unlock Code!");
+              	if (debug) Serial.println("Incoming Unlock Code!");
     
               	targetCode = unlockCode;
               	guess_index = 0;
               	continue;
           	}
     
-          	if (_debug) Serial.println("Checking '" + String(buffer[incoming_index]) + "' against '" + String(targetCode[guess_index]) + "'.");
+          	if (debug) Serial.println("Checking '" + String(buffer[incoming_index]) + "' against '" + String(targetCode[guess_index]) + "'.");
           	if (buffer[incoming_index] == targetCode[guess_index]) {
-              	if (_debug) Serial.println("Next code byte found!");
+              	if (debug) Serial.println("Next code byte found!");
               	guess_index++;
           	}
     
           	if (guess_index == KEYCODE_SIZE) {
-              	if (_debug) Serial.println("Code completed!");
+              	if (debug) Serial.println("Code completed!");
               	Bean.setLed(0, 0, 255);
     
               	if (targetCode == lockCode) {
                   	if (switchState) {
-						if (_debug) Serial.println("Already Locked!");
+						if (debug) Serial.println("Already Locked!");
                 	} else {
-                		if (_debug) Serial.println("Locking!");
+                		if (debug) Serial.println("Locking!");
                     	switchState = true;
                 	}    
             	} else if (targetCode == unlockCode) {
         			if (switchState) {
-                		if (_debug) Serial.println("Unlocking!");
+                		if (debug) Serial.println("Unlocking!");
                     	switchState = false;                	          
                 	} else {
-						if (_debug) Serial.println("Already Unlocked!");
+						if (debug) Serial.println("Already Unlocked!");
                 	}        
             	} else if (targetCode == queryCode) {
-            		if (_debug) {
+            		if (debug) {
             			Serial.print("Replying to Query!");
                 	}
             	} 
@@ -219,13 +260,13 @@ void Robo::doLoop() {
   	   	// was the toggle switch
 
 		// only enable toggle if connection exists...
-      	if (Bean.getConnectionState()) {
+      	if (!enableOnConnectOnly || Bean.getConnectionState()) {
 			if (switchState) {
 				switchState = false;
-				if (_debug) Serial.println("Toggle Unlocked!");
+				if (debug) Serial.println("Toggle Unlocked!");
 			} else {
 				switchState = true;
-				if (_debug) Serial.println("Toggle Locked!");
+				if (debug) Serial.println("Toggle Locked!");
 			}
   	   	} else {
 
@@ -235,26 +276,29 @@ void Robo::doLoop() {
 			// We do this so the remote BT client knows we're alive.
 			sendSwitchStateOverBT(switchState); 
 
-			if (_debug) Serial.println("No remote connection!");
+			if (debug) Serial.println("No remote connection!");
 
-			setLEDOrange();
+			setLEDOrange(numberOfPixels);
+			Bean.setLed(255, 165, 0);
+			
 			Bean.sleep(0xFFFFFFFF); // Deep Sleep until a serial message wakes us up
 			return;     	   
 		}
   	}
   
-  	if (_debug) Serial.println("Done. (guess_index is '" + String(guess_index) + "')");
+  	if (debug) Serial.println("Done. (guess_index is '" + String(guess_index) + "')");
 
   	sendSwitchStateOverBT(switchState); 
-  	updateLocalSwitchState(switchState);
+  	updateLocalSwitchState(switchState, numberOfPixels);
 
   	// We only want to 'fire' the cannon for a couple seconds.. then revert
   	// to not firing.
-  	if (switchState && _momentary) {
+  	if (switchState && momentary) {
+  	    if (debug) Serial.println("Momentary switched back to false.");
       	switchState = false;
       
       	sendSwitchStateOverBT(switchState); 
-      	updateLocalSwitchState(switchState);  
+      	updateLocalSwitchState(switchState, numberOfPixels);  
   	}
   
   	Bean.sleep(0xFFFFFFFF); // Deep Sleep until a serial message wakes us up
