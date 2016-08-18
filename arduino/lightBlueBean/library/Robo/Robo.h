@@ -18,38 +18,28 @@
 class Robo
 {
   public:
-    Robo(int numberOfPixels, int momentary, int enableOnConnect, int debug);
+    Robo(int numberOfPixels, int momentary, int debug);
     
     void doSetup();
     void doLoop(); 
        
 	void sendSwitchStateOverBT(bool switchState);
-	void updateLocalSwitchState(bool switchState, int numberOfPixels);
-
-	void setLEDGreen(int numberOfPixels);
-	void setLEDRed(int numberOfPixels);
-	void setLEDOrange(int numberOfPixels);
-	
-	// How many NeoPixels are attached to the Arduino?
-	void setNumberOfPixelsValue(int numberOfPixels);
-	int retrieveNumberOfPixelsValue();
-	
-	void setSwitchState(int switchState);
+	void updateLocalSwitchState(bool switchState);
 	bool retrieveSwitchState();
-	
-    void setDebugValue(int debug);
-    bool retrieveDebugValue();
-    
-    // If this switch only remains closed momentarily
-    void setMomentaryValue(int momentary);
-    bool retrieveMomentaryValue();  
-      
-	// If true, will disable local toggle if remote BT device
-    // is not connected.
-    void setEnableOnConnectOnlyValue(int momentary);
-    bool retrieveEnableOnConnectOnlyValue();     
+
+	void setLEDGreen();
+	void setLEDRed();
+	void setLEDOrange();
 	
   private:
+  
+    // How many NeoPixels are attached to the Arduino?
+    int _numberOfPixels;
+    
+    // If this switch only remains closed momentarily
+    int _momentary;
+    
+    int _debug;
 };
 
 #endif
