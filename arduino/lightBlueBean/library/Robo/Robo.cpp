@@ -85,10 +85,9 @@ bool Robo::retrieveSwitchState() {
 }
 
 void Robo::setLEDRed() {
-    setLEDOrange();
   	for(int i=0;i<_numberOfPixels;i++){
     	// pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
-    	delay(50);
+    	delay(10);
     	pixels.setPixelColor(i, pixels.Color(60,0,0)); // Moderately bright green color.
 
     	pixels.show(); // This sends the updated pixel color to the hardware.
@@ -96,15 +95,23 @@ void Robo::setLEDRed() {
 }
 
 void Robo::setLEDGreen() {
-	setLEDOrange();
 	for(int i=0;i<_numberOfPixels;i++){
 		// pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
     
-    	delay(50);
+    	delay(10);
     	pixels.setPixelColor(i, pixels.Color(0,60,0)); // Moderately bright green color.
 
    	 	pixels.show(); // This sends the updated pixel color to the hardware.
   	} 
+}
+
+
+void Robo::setLEDOrange() {
+  	for(int i=0;i<_numberOfPixels;i++){
+    	pixels.setPixelColor(i, pixels.Color(100,61,0)); // Moderately bright green color.
+  	}
+  
+	pixels.show(); // This sends the updated pixel color to the hardware.
 }
 
 void Robo::updateLocalSwitchState(bool switchState) {
@@ -133,14 +140,6 @@ void Robo::sendSwitchStateOverBT(bool switchState) {
    	} else {
       	Serial.print("unlocked");
    	} 
-}
-
-void Robo::setLEDOrange() {
-  	for(int i=0;i<_numberOfPixels;i++){
-    	pixels.setPixelColor(i, pixels.Color(100,61,0)); // Moderately bright green color.
-  	}
-  
-	pixels.show(); // This sends the updated pixel color to the hardware.
 }
 
 void Robo::doLoop() {
@@ -252,9 +251,6 @@ void Robo::doLoop() {
   	// We only want to 'fire' the cannon for a couple seconds.. then revert
   	// to not firing.
   	if (switchState && _momentary) {
-  	  	if (_debug) Serial.println("Sleeping for momentary delay.");
-      	Bean.sleep(1000);
-      	if (_debug) Serial.println("Awake from momentary delay.");
       	switchState = false;
       
       	sendSwitchStateOverBT(switchState); 
