@@ -4,6 +4,8 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.PowerManager;
 
 import com.facebook.stetho.Stetho;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
@@ -119,13 +121,13 @@ public class RBApplication extends Application {
         Log.d("Application foregrounded...");
 
         notificationHelper.clearAllNotifications();
-        bus.post(new ApplicationFocusChangeEvent(false));
+        bus.post(new ApplicationFocusChangeEvent());
     }
 
     protected void onBackground() {
         Log.d("Application backgrounded...");
 
-        bus.post(new ApplicationFocusChangeEvent(true));
+        bus.post(new ApplicationFocusChangeEvent());
     }
 
     protected void setPreference(final String key, final int value) {
@@ -210,6 +212,11 @@ public class RBApplication extends Application {
         startService(new Intent(this, SystemStateService.class));
 
         bus.post(new ProximalContextModeChange());
+    }
+
+    public boolean isScreenOn() {
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
     }
 
     public static final String FLAVOR_STUBS = "emulatorStubs";

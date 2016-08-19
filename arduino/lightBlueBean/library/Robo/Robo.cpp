@@ -39,6 +39,8 @@ int SOLID_STATE_RELAY_CONTROL_PIN = 4;
 char lockCode[] = {'1', '2', '3', '4'};
 char unlockCode[] = {'1', '2', '3', '4'};
 char queryCode[] = {'1', '2', '3', '4'};
+char enableCode[] = {'1', '2', '3', '4'};
+char disableCode[] = {'1', '2', '3', '4'};
 
 // our position in code guess
 int guess_index = 0;
@@ -84,6 +86,10 @@ bool Robo::retrieveSwitchState() {
     return Bean.readScratchNumber(4) > 0;
 }
 
+bool Robo::retrieveDisabledState() {
+    return Bean.readScratchNumber(3) > 0;
+}
+
 void Robo::setLEDRed() {
   	for(int i=0;i<_numberOfPixels;i++){
     	// pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
@@ -106,31 +112,37 @@ void Robo::setLEDGreen() {
 }
 
 
-void Robo::setLEDOrange() {
+void Robo::setLEDBlue() {
   	for(int i=0;i<_numberOfPixels;i++){
-    	pixels.setPixelColor(i, pixels.Color(100,61,0)); // Moderately bright green color.
+    	pixels.setPixelColor(i, pixels.Color(0,0,61)); // Moderately bright green color.
   	}
   
 	pixels.show(); // This sends the updated pixel color to the hardware.
 }
 
-void Robo::updateLocalSwitchState(bool switchState) {
+void Robo::updateLocalSwitchState(bool switchState, bool disabledState) {
     // This preserves our current state even through an 
     // arduino deep sleep
     Bean.setScratchNumber(4, switchState ? 1L : 0L);
+    Bean.setScratchNumber(3, disabledState ? 1L : 0L);
 
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, switchState);     
 
-    if (switchState) {
-        Bean.setLed(0, 255, 0);
+    if (!Bean.getConnectionState() || disabledState) {
+    	setLEDBlue();
+        Bean.setLed(0, 0, 255);
     } else {
-        Bean.setLed(255, 0, 0);
-    }
-    
-	if (switchState) {
-        setLEDGreen();
-    } else {
-        setLEDRed();
+		if (switchState) {
+			Bean.setLed(0, 255, 0);
+		} else {
+			Bean.setLed(255, 0, 0);
+		}
+	
+		if (switchState) {
+			setLEDGreen();
+		} else {
+			setLEDRed();
+		}
     }
 }
 
@@ -146,6 +158,7 @@ void Robo::doLoop() {
 
 	// wake up serial input (bluetooth module is connect to arduino's STBY pin)
   	bool switchState = retrieveSwitchState();
+	bool disabledState = retrieveDisabledState();
 
   	if (_debug) Serial.println("Current switchState '(" + String(switchState) + "')");   
 
@@ -178,8 +191,20 @@ void Robo::doLoop() {
               	targetCode = unlockCode;
               	guess_index = 0;
               	continue;
-          	}
+          	} else if (buffer[incoming_index] == 'D') {
+              	if (_debug) Serial.println("Incoming Disable Code!");
     
+              	targetCode = disableCode;
+              	guess_index = 0;
+              	continue;
+          	} else if (buffer[incoming_index] == 'E') {
+              	if (_debug) Serial.println("Incoming Unlock Code!");
+    
+              	targetCode = enableCode;
+              	guess_index = 0;
+              	continue;
+          	} 
+          	          	 
           	if (_debug) Serial.println("Checking '" + String(buffer[incoming_index]) + "' against '" + String(targetCode[guess_index]) + "'.");
           	if (buffer[incoming_index] == targetCode[guess_index]) {
               	if (_debug) Serial.println("Next code byte found!");
@@ -208,8 +233,17 @@ void Robo::doLoop() {
             		if (_debug) {
             			Serial.print("Replying to Query!");
                 	}
-            	} 
-              
+            	} else if (targetCode == enableCode) {
+            		if (_debug) {
+            			Serial.print("Enabling local change!");
+            			disabledState = false;
+                	}
+            	} else if (targetCode == disableCode) {
+            		if (_debug) {
+            			Serial.print("Disabling local change!");
+            			disabledState = true;
+                	}
+            	}               
             	guess_index = 0;
           	} // end if code completed
       	} // done with current buffer
@@ -218,6 +252,10 @@ void Robo::doLoop() {
   	   	// if we were awaken with no incoming data, we assume it
   	   	// was the toggle switch
 
+		if (disabledState) {
+		   switchState = false;
+		} else
+		
 		// only enable toggle if connection exists...
       	if (Bean.getConnectionState()) {
 			if (switchState) {
@@ -228,25 +266,16 @@ void Robo::doLoop() {
 				if (_debug) Serial.println("Toggle Locked!");
 			}
   	   	} else {
-
   	   	   // If we're not connected, keep switch open
-			switchState = false;
-
-			// We do this so the remote BT client knows we're alive.
-			sendSwitchStateOverBT(switchState); 
-
-			if (_debug) Serial.println("No remote connection!");
-
-			setLEDOrange();
-			Bean.sleep(0xFFFFFFFF); // Deep Sleep until a serial message wakes us up
-			return;     	   
+  	   	   if (_debug) Serial.println("No remote connection!");   	   
+		   switchState = false;
 		}
   	}
   
   	if (_debug) Serial.println("Done. (guess_index is '" + String(guess_index) + "')");
 
   	sendSwitchStateOverBT(switchState); 
-  	updateLocalSwitchState(switchState);
+  	updateLocalSwitchState(switchState, disabledState);
 
   	// We only want to 'fire' the cannon for a couple seconds.. then revert
   	// to not firing.
@@ -254,9 +283,9 @@ void Robo::doLoop() {
       	switchState = false;
       
       	sendSwitchStateOverBT(switchState); 
-      	updateLocalSwitchState(switchState);  
+      	updateLocalSwitchState(switchState, disabledState);  
   	}
-  
+
   	Bean.sleep(0xFFFFFFFF); // Deep Sleep until a serial message wakes us up
 } // end doLoop
 

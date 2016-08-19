@@ -160,6 +160,28 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         }
     }
 
+    protected void requestRemoteDisable() {
+        try {
+            Log.d("Sending remote disable...");
+            discoveredBean.sendSerialMessage(new byte[] {'D', '1', '2', '3', '4'});
+        } catch (Exception ex) {
+            // This is a low level attempt, so we don't attempt
+            // to modify local state at all due to this error..
+            Log.e("Exception while trying to remote disable button.", ex);
+        }
+    }
+
+    protected void requestRemoteEnable() {
+        try {
+            Log.d("Sending remote enable...");
+            discoveredBean.sendSerialMessage(new byte[] {'E', '1', '2', '3', '4'});
+        } catch (Exception ex) {
+            // This is a low level attempt, so we don't attempt
+            // to modify local state at all due to this error..
+            Log.e("Exception while trying to remote enable button.", ex);
+        }
+    }
+
     protected void sendDelayedRemoteStateQuery() {
         new Handler().postDelayed(new Runnable() {
             @Override

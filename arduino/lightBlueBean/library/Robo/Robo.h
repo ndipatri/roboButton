@@ -24,12 +24,13 @@ class Robo
     void doLoop(); 
        
 	void sendSwitchStateOverBT(bool switchState);
-	void updateLocalSwitchState(bool switchState);
+	void updateLocalSwitchState(bool switchState, bool disabledState);
 	bool retrieveSwitchState();
+	bool retrieveDisabledState();
 
 	void setLEDGreen();
 	void setLEDRed();
-	void setLEDOrange();
+	void setLEDBlue();
 	
   private:
   
