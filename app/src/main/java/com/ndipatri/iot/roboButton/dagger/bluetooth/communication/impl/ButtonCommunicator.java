@@ -195,9 +195,11 @@ public abstract class ButtonCommunicator {
         public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
             if (!RBApplication.getInstance().getProximalContextEnabled()) {
                 if (RBApplication.getInstance().isScreenOn()) {
+                    Log.d("Enabling remote button");
                     requestRemoteEnable();
                 } else {
                     requestRemoteDisable();
+                    Log.d("Disabling remote button");
                 }
             }
         }

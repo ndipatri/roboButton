@@ -83,11 +83,11 @@ void Robo::doSetup() {
 }
 
 bool Robo::retrieveSwitchState() {
-    return Bean.readScratchNumber(4) > 0;
+    return Bean.readScratchNumber(1) > 0;
 }
 
 bool Robo::retrieveDisabledState() {
-    return Bean.readScratchNumber(3) > 0;
+    return Bean.readScratchNumber(2) > 0;
 }
 
 void Robo::setLEDRed() {
@@ -123,8 +123,8 @@ void Robo::setLEDBlue() {
 void Robo::updateLocalSwitchState(bool switchState, bool disabledState) {
     // This preserves our current state even through an 
     // arduino deep sleep
-    Bean.setScratchNumber(4, switchState ? 1L : 0L);
-    Bean.setScratchNumber(3, disabledState ? 1L : 0L);
+    Bean.setScratchNumber(1, switchState ? 1L : 0L);
+    Bean.setScratchNumber(2, disabledState ? 1L : 0L);
 
     digitalWrite(SOLID_STATE_RELAY_CONTROL_PIN, switchState);     
 
@@ -155,6 +155,11 @@ void Robo::sendSwitchStateOverBT(bool switchState) {
 }
 
 void Robo::doLoop() {
+
+    if (_debug) Serial.println("Awake!");
+
+    // wait a bit before reading scratch values...
+    Bean.sleep(250);
 
 	// wake up serial input (bluetooth module is connect to arduino's STBY pin)
   	bool switchState = retrieveSwitchState();
@@ -230,19 +235,13 @@ void Robo::doLoop() {
 						if (_debug) Serial.println("Already Unlocked!");
                 	}        
             	} else if (targetCode == queryCode) {
-            		if (_debug) {
-            			Serial.print("Replying to Query!");
-                	}
+            		if (_debug) Serial.print("Replying to Query!");
             	} else if (targetCode == enableCode) {
-            		if (_debug) {
-            			Serial.print("Enabling local change!");
-            			disabledState = false;
-                	}
+            		if (_debug) Serial.print("Enabling local change!");
+                    disabledState = false;
             	} else if (targetCode == disableCode) {
-            		if (_debug) {
-            			Serial.print("Disabling local change!");
-            			disabledState = true;
-                	}
+            		if (_debug) Serial.print("Disabling local change!");
+                	disabledState = true;
             	}               
             	guess_index = 0;
           	} // end if code completed
