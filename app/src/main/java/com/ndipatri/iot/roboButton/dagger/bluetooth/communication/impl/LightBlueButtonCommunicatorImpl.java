@@ -186,8 +186,9 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                     discoveredBean.readScratchData(ScratchBank.BANK_4, new Callback<ScratchData>() {
                         @Override
                         public void onResult(ScratchData scratchData) {
-                            Log.d("Incoming scratch data ...");
+                            Log.d("Incoming query response!");
                             if (null != scratchData) {
+                                Log.d("Query result scratch data. ('" + scratchData + "').");
                                 processIncomingScratchData(scratchData.data());
                                 onFirstSuccessfulCommunications();
                             }

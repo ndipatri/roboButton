@@ -99,7 +99,9 @@ void Robo::doSetup() {
 
   	pixels.begin(); // This initializes the NeoPixel library.
 
+    // default settings on startup.
     Bean.setScratchNumber(BUTTON_ENABLED_SCRATCH_NUMBER, _security ? 0L : 1L);
+    Bean.setScratchNumber(SWITCH_STATE_SCRATCH_NUMBER, 0L);
 }
 
 void Robo::doLoop() {
