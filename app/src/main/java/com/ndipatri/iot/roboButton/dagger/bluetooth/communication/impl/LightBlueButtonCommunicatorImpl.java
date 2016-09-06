@@ -1,10 +1,9 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl;
 
 import android.content.Context;
-import android.os.Handler;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.models.Button;
+import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.punchthrough.bean.sdk.Bean;
 import com.punchthrough.bean.sdk.BeanListener;
@@ -27,8 +26,6 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     private Bean discoveredBean;
 
     private static final String BUTTON_SKETCH_NAME = "robo";
-
-    private static final int BEAN_STARTUP_DELAY = 10;
 
     public LightBlueButtonCommunicatorImpl(final Context context, Bean discoveredBean) {
         super(context, discoveredBean.getDevice(), discoveredBean.getDevice().getAddress());
@@ -64,13 +61,12 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                             // running our sketch! it's a trap! </endAckbarVoice>
                             stop();
                             return;
+                        } else {
+                            setLocalButtonState(ButtonState.CONNECTED_BUT_NO_DATA_YET);
+                            sendRemoteStateQuery();
                         }
                     }
                 });
-
-                setLocalButtonState(ButtonState.CONNECTED_BUT_NO_DATA_YET);
-
-                sendRemoteStateQuery();
             }
 
             @Override
@@ -117,7 +113,10 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
             public void onScratchValueChanged(ScratchBank scratchBank, byte[] scratchBytes) {
                 Log.d("onScratchValueChanged()");
                 if (scratchBank == ScratchBank.BANK_4) { // switchState
-                    processIncomingScratchData(scratchBytes);
+                    processIncomingSwitchStateScratchData(scratchBytes);
+                }
+                if (scratchBank == ScratchBank.BANK_3) { // enabledState
+                    processIncomingEnabledStateScratchData(scratchBytes);
                 }
             }
         };
@@ -148,24 +147,16 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         }
     }
 
-    protected void requestRemoteDisable() {
+    @Override
+    protected void requestRemoteEnable(boolean enabled) {
         try {
-            Log.d("Sending remote disable...");
+            Log.d("Sending remote enable (" + enabled + ")...");
             if (discoveredBean.isConnected()) {
-                discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{0});
-            }
-        } catch (Exception ex) {
-            // This is a low level attempt, so we don't attempt
-            // to modify local state at all due to this error..
-            Log.e("Exception while trying to remote disable button.", ex);
-        }
-    }
 
-    protected void requestRemoteEnable() {
-        try {
-            Log.d("Sending remote enable...");
-            if (discoveredBean.isConnected()) {
-                discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{1});
+                // The remote bean has a 'disable' flag..
+                byte enabledByte = (byte) (enabled ? 0x00 : 0x01);
+
+                discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{enabledByte});
             }
         } catch (Exception ex) {
             // This is a low level attempt, so we don't attempt
@@ -175,35 +166,44 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     }
 
     protected void sendRemoteStateQuery() {
-        new Handler().postDelayed(new Runnable() {
+        discoveredBean.readScratchData(ScratchBank.BANK_4, new Callback<ScratchData>() {
             @Override
-            public void run() {
-                Log.d("Sending remote state query...");
-
-                Button button = getButton().get();
-
-                if (button.getState().isCommunicating) {
-                    discoveredBean.readScratchData(ScratchBank.BANK_4, new Callback<ScratchData>() {
-                        @Override
-                        public void onResult(ScratchData scratchData) {
-                            Log.d("Incoming query response!");
-                            if (null != scratchData) {
-                                Log.d("Query result scratch data. ('" + scratchData + "').");
-                                processIncomingScratchData(scratchData.data());
-                                onFirstSuccessfulCommunications();
-                            }
-                        }
-                    });
+            public void onResult(ScratchData scratchData) {
+                Log.d("Incoming SwitchState query response!");
+                if (null != scratchData) {
+                    Log.d("Query result scratch data. ('" + scratchData + "').");
+                    processIncomingSwitchStateScratchData(scratchData.data());
                 }
             }
-        }, BEAN_STARTUP_DELAY);
+        });
+
+        discoveredBean.readScratchData(ScratchBank.BANK_3, new Callback<ScratchData>() {
+            @Override
+            public void onResult(ScratchData scratchData) {
+                Log.d("Incoming EnableState query response!");
+                if (null != scratchData) {
+                    Log.d("Query result scratch data. ('" + scratchData + "').");
+                    processIncomingEnabledStateScratchData(scratchData.data());
+                }
+            }
+        });
     }
 
-    protected void processIncomingScratchData(byte[] scratchBytes) {
-        Log.d("Processing incoming scratch data ...");
+    protected void processIncomingSwitchStateScratchData(byte[] scratchBytes) {
+        Log.d("Processing incoming SwitchState scratch data ...");
         if (scratchBytes.length > 0) {
             int remoteStateValue = scratchBytes[0];
             setLocalButtonState(remoteStateValue > 0 ? ButtonState.ON : ButtonState.OFF);
+        } else {
+            Log.d("empty!");
+        }
+    }
+
+    protected void processIncomingEnabledStateScratchData(byte[] scratchBytes) {
+        Log.d("Processing incoming EnabledState scratch data ...");
+        if (scratchBytes.length > 0) {
+            int remoteDisabledValue = scratchBytes[0];
+            buttonDao.setButtonEnabled(buttonId, remoteDisabledValue > 0 ? false : true);
         } else {
             Log.d("empty!");
         }

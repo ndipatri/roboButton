@@ -13,6 +13,7 @@ import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
+import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
@@ -58,8 +59,7 @@ public abstract class ButtonCommunicator {
     private static RoboLogger Log = new RoboLogger(ButtonCommunicator.class);
 
     protected abstract void requestRemoteStateChange(ButtonState buttonState);
-    protected abstract void requestRemoteDisable();
-    protected abstract void requestRemoteEnable();
+    protected abstract void requestRemoteEnable(boolean enabled);
     protected abstract void startCommunicating();
     protected abstract void stopCommunicating();
 
@@ -122,7 +122,7 @@ public abstract class ButtonCommunicator {
         if (persistedButton.isPresent()) {
             discoveredButton = persistedButton.get();
         } else {
-            discoveredButton = new Button(buttonAddress, buttonAddress, true);
+            discoveredButton = new Button(buttonAddress, buttonAddress, true, true);
         }
         discoveredButton.setState(ButtonState.CONNECTING);
 
@@ -185,31 +185,11 @@ public abstract class ButtonCommunicator {
         return RBApplication.getInstance().getAutoModeEnabled();
     }
 
-    protected void onFirstSuccessfulCommunications() {
-        if (RBApplication.getInstance().isScreenOn()) {
-            Log.d("Enabling remote button");
-            requestRemoteEnable();
-        }
-    }
-
     protected Optional<Button> getButton() {
         return buttonDao.getButton(buttonId);
     }
 
     private class BusProxy {
-
-        @Subscribe
-        public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
-            if (!RBApplication.getInstance().getProximalContextEnabled()) {
-                if (RBApplication.getInstance().isScreenOn()) {
-                    Log.d("Enabling remote button");
-                    requestRemoteEnable();
-                } else {
-                    requestRemoteDisable();
-                    Log.d("Disabling remote button");
-                }
-            }
-        }
 
         @Subscribe
         public void onBeaconLost(final BeaconLostEvent event) {
@@ -278,6 +258,13 @@ public abstract class ButtonCommunicator {
         public void onToggleButtonStateRequest(final ToggleButtonStateRequest event) {
             if (event.buttonId.equals(ButtonCommunicator.this.buttonId)) {
                 toggleButtonState();
+            }
+        }
+
+        @Subscribe
+        public void onButtonEnabledStateRequest(final ButtonEnabledStateRequest event) {
+            if (event.buttonId.equals(ButtonCommunicator.this.buttonId)) {
+                requestRemoteEnable(event.enabled);
             }
         }
 

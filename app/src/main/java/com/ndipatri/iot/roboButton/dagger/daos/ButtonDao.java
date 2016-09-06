@@ -9,6 +9,7 @@ import com.j256.ormlite.stmt.Where;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.database.OrmLiteDatabaseHelper;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -109,6 +110,19 @@ public class ButtonDao {
 
             button.setAutoModeEnabled(enabled);
             createOrUpdateButton(button);
+        }
+    }
+
+    public void setButtonEnabled(String buttonId, boolean enabled) {
+        Optional<Button> buttonOptional = getButton(buttonId);
+        if (buttonOptional.isPresent()) {
+            Button button = buttonOptional.get();
+
+            button.setEnabled(enabled);
+            createOrUpdateButton(button);
+
+            // NJD TODO - DataBinding would help with this!
+            bus.post(new ButtonUpdatedEvent(buttonId));
         }
     }
 }

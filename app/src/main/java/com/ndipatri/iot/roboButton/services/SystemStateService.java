@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
@@ -19,6 +20,7 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
@@ -102,8 +104,9 @@ public class SystemStateService extends Service {
                 // and screen is on or we're moving ...
                 shouldSearchForBeacons = true;
 
-                if (!beaconDao.getAllNearbyBeaconsOrderedByDistance().isEmpty()) {
-
+                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+                boolean isBeaconNearby = closestBeaconOptional.isPresent();
+                if (isBeaconNearby) {
                     // and we're near a beacon...
                     shouldSearchForButtons = true;
                 }
