@@ -22,10 +22,14 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
+import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
@@ -39,9 +43,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     // ButterKnife Injected Views
     protected @InjectView(R.id.nameEditText) EditText nameEditText;
     protected @InjectView(R.id.autoModeSwitch) Switch autoModeSwitch;
+    protected @InjectView(R.id.enabledSwitch) Switch enabledSwitch;
 
     @Inject
     protected ButtonDao buttonDao;
+
+    @Inject
+    BusProvider bus;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -143,7 +151,15 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onAttach(Activity activity) {
         super.onAttach(activity);
 
+        bus.register(this);
         proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(activity);
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+
+        bus.unregister(this);
     }
 
     protected Optional<Button> getButton() {
@@ -157,11 +173,19 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         nameEditText.setText(existingButton.getName());
 
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
-        autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
         autoModeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked());
+            }
+        });
+
+        enabledSwitch.setChecked(existingButton.isEnabled());
+        enabledSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                Log.d("Enabled switch has been changed (" + isChecked + ").");
+                bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
             }
         });
     }
@@ -172,6 +196,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     private synchronized void setButtonId(String buttonId) {
         getArguments().putString("buttonId", buttonId);
+    }
+
+    @Subscribe
+    public void onButtonUpdateEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
+        if (getButtonId().equals(buttonUpdatedEvent.getButtonId())) {
+            setupViews();
+        }
     }
 }
 

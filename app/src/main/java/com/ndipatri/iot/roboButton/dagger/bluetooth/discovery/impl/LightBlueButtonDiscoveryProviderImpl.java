@@ -50,7 +50,7 @@ public class LightBlueButtonDiscoveryProviderImpl extends ButtonDiscoveryProvide
                     Button persistedButton = persistedButtonOptional.get();
 
                     if (!ButtonState.OFFLINE.equals(persistedButton.getState())) {
-                        Log.d("Already communicating (or try to, anyway) with this button '" + persistedButton + "'");
+                        //Log.d("Already communicating (or try to, anyway) with this button '" + persistedButton + "'");
                         return;
                     }
                 }

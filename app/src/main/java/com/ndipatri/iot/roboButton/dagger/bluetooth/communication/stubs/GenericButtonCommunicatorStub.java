@@ -73,13 +73,6 @@ public class GenericButtonCommunicatorStub extends ButtonCommunicator {
     }
 
     @Override
-    protected void requestRemoteDisable() {
-
-    }
-
-    @Override
-    protected void requestRemoteEnable() {
-
-    }
+    protected void requestRemoteEnable(boolean enabled) {}
 }
 

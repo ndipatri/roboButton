@@ -81,14 +81,10 @@ public class BeaconDao {
     }
 
     // Beacons currently being detected by this application, sorted by distance - closest first.
-    // NJD TODO - This is realy useless . this should also use each beacon's own range to
-    // determine if it nearby...
     public List<EddystoneBeacon> getAllNearbyBeaconsOrderedByDistance() {
         return Ordering.natural().immutableSortedCopy(getNearbyBeacons());
     }
 
-    // NJD TODO - Need to use each beacon's own range to determine if it's nearby.. get rid of
-    // OUT_OF_RANGE
     private final Predicate<EddystoneBeacon> NEARBY_BEACONS_PREDICATE = new Predicate<EddystoneBeacon>() {
         @Override
         public boolean apply(EddystoneBeacon eddystoneBeacon) {
