@@ -26,7 +26,7 @@
 /*************************************************************************/
 #define NEOPIXEL_PIN                    2
 #define SWITCH_STATE_SCRATCH_NUMBER     4
-#define BUTTON_DISABLED_SCRATCH_NUMBER   3
+#define BUTTON_ENABLED_SCRATCH_NUMBER   3
 
 /*************************************************************************/
 /* Pin Defines */
@@ -47,7 +47,7 @@ class Robo
 {
   public:
 
-    Robo(int numberOfPixels, int momentary, int debug);
+    Robo(int numberOfPixels, int momentary, int debug, int security);
 
     void doSetup();
     void doLoop();
@@ -68,13 +68,17 @@ class Robo
     int _momentary;
 
     int _debug;
+
+    // Indicates that this button is only enabled if connected to BT client.
+    int _security;
 };
 
-Robo::Robo(int numberOfPixels, int momentary, int debug)
+Robo::Robo(int numberOfPixels, int momentary, int debug, int security)
 {
 	_numberOfPixels = numberOfPixels;
   	_momentary = momentary;
   	_debug = debug;
+  	_security = security;
 
 	// When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
 	// Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
@@ -96,6 +100,7 @@ void Robo::doSetup() {
   	pixels.begin(); // This initializes the NeoPixel library.
 
     // default settings on startup.
+    Bean.setScratchNumber(BUTTON_ENABLED_SCRATCH_NUMBER, _security ? 0L : 1L);
     Bean.setScratchNumber(SWITCH_STATE_SCRATCH_NUMBER, 0L);
 }
 
@@ -106,7 +111,8 @@ void Robo::doLoop() {
     // While we were asleep, these might have been changed by remotely-connected BT client.
     bool currentSwitchState = Bean.readScratchNumber(SWITCH_STATE_SCRATCH_NUMBER) > 0;
 
-    bool buttonEnabled = Bean.readScratchNumber(BUTTON_DISABLED_SCRATCH_NUMBER) < 1;
+    bool buttonEnabled = (Bean.readScratchNumber(BUTTON_ENABLED_SCRATCH_NUMBER)>0) &&
+                         (!_security || Bean.getConnectionState());
 
     if (!buttonEnabled) {
 

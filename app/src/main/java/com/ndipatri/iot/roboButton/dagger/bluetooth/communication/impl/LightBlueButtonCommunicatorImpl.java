@@ -153,8 +153,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
             Log.d("Sending remote enable (" + enabled + ")...");
             if (discoveredBean.isConnected()) {
 
-                // The remote bean has a 'disable' flag..
-                byte enabledByte = (byte) (enabled ? 0x00 : 0x01);
+                byte enabledByte = (byte) (enabled ? 0x01 : 0x00);
 
                 discoveredBean.setScratchData(ScratchBank.BANK_3, new byte[]{enabledByte});
             }
@@ -202,8 +201,8 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     protected void processIncomingEnabledStateScratchData(byte[] scratchBytes) {
         Log.d("Processing incoming EnabledState scratch data ...");
         if (scratchBytes.length > 0) {
-            int remoteDisabledValue = scratchBytes[0];
-            buttonDao.setButtonEnabled(buttonId, remoteDisabledValue > 0 ? false : true);
+            int remoteEnabledValue = scratchBytes[0];
+            buttonDao.setButtonEnabled(buttonId, remoteEnabledValue > 0 ? true : false);
         } else {
             Log.d("empty!");
         }

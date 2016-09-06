@@ -185,7 +185,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 Log.d("Enabled switch has been changed (" + isChecked + ").");
-                bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
+                if (getButton().get().isEnabled() != isChecked) {
+                    bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
+                }
             }
         });
     }
