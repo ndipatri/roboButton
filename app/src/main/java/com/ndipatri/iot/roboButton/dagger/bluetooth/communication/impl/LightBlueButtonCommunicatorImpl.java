@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl;
 
 import android.content.Context;
+import android.os.Handler;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
@@ -56,17 +57,20 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
                     public void onResult(SketchMetadata sketchMetaData) {
                         String sketchName = sketchMetaData.hexName();
 
+                        Log.d("readSketchMetadata.onResult(): '" + sketchName + "'.");
+
                         if (!sketchName.contains(BUTTON_SKETCH_NAME)) {
                             // We're talking to a LightBlue Bean that is NOT
                             // running our sketch! it's a trap! </endAckbarVoice>
+                            Log.d("connected to non-roboButton bean. disconnecting!");
                             stop();
                             return;
-                        } else {
-                            setLocalButtonState(ButtonState.CONNECTED_BUT_NO_DATA_YET);
-                            sendRemoteStateQuery();
                         }
                     }
                 });
+
+                setLocalButtonState(ButtonState.CONNECTED_BUT_NO_DATA_YET);
+                sendRemoteStateQuery();
             }
 
             @Override
@@ -165,6 +169,7 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
     }
 
     protected void sendRemoteStateQuery() {
+        Log.d("Sending RemoteState Query...");
         discoveredBean.readScratchData(ScratchBank.BANK_4, new Callback<ScratchData>() {
             @Override
             public void onResult(ScratchData scratchData) {
@@ -190,6 +195,12 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
 
     protected void processIncomingSwitchStateScratchData(byte[] scratchBytes) {
         Log.d("Processing incoming SwitchState scratch data ...");
+
+        if (getButton().get().getState() == ButtonState.DISABLED) {
+            Log.d("Button is disabled so ignoring incoming state change.");
+            return;
+        }
+
         if (scratchBytes.length > 0) {
             int remoteStateValue = scratchBytes[0];
             setLocalButtonState(remoteStateValue > 0 ? ButtonState.ON : ButtonState.OFF);
@@ -202,7 +213,10 @@ public class LightBlueButtonCommunicatorImpl extends ButtonCommunicator {
         Log.d("Processing incoming EnabledState scratch data ...");
         if (scratchBytes.length > 0) {
             int remoteEnabledValue = scratchBytes[0];
-            buttonDao.setButtonEnabled(buttonId, remoteEnabledValue > 0 ? true : false);
+
+            // By convention, we know the RoboButton was just enabled, it's state is OFF
+            // initially.
+            setLocalButtonState(remoteEnabledValue > 0 ? ButtonState.OFF : ButtonState.DISABLED);
         } else {
             Log.d("empty!");
         }

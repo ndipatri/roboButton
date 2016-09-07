@@ -22,6 +22,7 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;

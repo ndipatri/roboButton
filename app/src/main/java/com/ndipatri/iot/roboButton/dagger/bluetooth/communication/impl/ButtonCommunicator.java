@@ -122,7 +122,7 @@ public abstract class ButtonCommunicator {
         if (persistedButton.isPresent()) {
             discoveredButton = persistedButton.get();
         } else {
-            discoveredButton = new Button(buttonAddress, buttonAddress, true, true);
+            discoveredButton = new Button(buttonAddress, buttonAddress, true);
         }
         discoveredButton.setState(ButtonState.CONNECTING);
 

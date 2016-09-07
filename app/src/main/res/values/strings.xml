@@ -65,4 +65,5 @@
     <string name="few">few</string>
     <string name="many">many</string>
     <string name="quiet_interval">Quiet Interval</string>
+    <string name="is_disabled">is disabled</string>
 </resources>
