@@ -90,6 +90,7 @@ public class ButtonDao {
                 where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON_PENDING),
+                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.DISABLED),
                          where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON));
             }
 
@@ -110,19 +111,6 @@ public class ButtonDao {
 
             button.setAutoModeEnabled(enabled);
             createOrUpdateButton(button);
-        }
-    }
-
-    public void setButtonEnabled(String buttonId, boolean enabled) {
-        Optional<Button> buttonOptional = getButton(buttonId);
-        if (buttonOptional.isPresent()) {
-            Button button = buttonOptional.get();
-
-            button.setEnabled(enabled);
-            createOrUpdateButton(button);
-
-            // NJD TODO - DataBinding would help with this!
-            bus.post(new ButtonUpdatedEvent(buttonId));
         }
     }
 }

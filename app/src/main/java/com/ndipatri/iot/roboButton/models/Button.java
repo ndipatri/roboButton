@@ -9,11 +9,10 @@ public class Button {
 
     public Button() {}
 
-    public Button(final String id, final String name, final boolean autoModeEnabled, final boolean enabled) {
+    public Button(final String id, final String name, final boolean autoModeEnabled) {
         this.id = id;
         this.name = name;
         this.autoModeEnabled = autoModeEnabled;
-        this.enabled = enabled;
     }
 
     public static final String ID_COLUMN_NAME = "id";
@@ -31,10 +30,6 @@ public class Button {
     public static final String STATE_COLUMN_NAME = "state";
     @DatabaseField(columnName = STATE_COLUMN_NAME, defaultValue = "CONNECTED_BUT_NO_DATA_YET")
     private ButtonState state;
-
-    public static final String ENABLED_COLUMN_NAME = "enabled";
-    @DatabaseField(columnName = ENABLED_COLUMN_NAME )
-    private boolean enabled;
 
     public String getId() {
         return id;
@@ -56,14 +51,6 @@ public class Button {
         this.autoModeEnabled = autoModeEnabled;
     }
 
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
     public ButtonState getState() {
         return state;
     }
@@ -79,7 +66,7 @@ public class Button {
 
         Button button = (Button) o;
 
-        return enabled == button.enabled && autoModeEnabled == button.autoModeEnabled && !(id != null ? !id.equals(button.id) : button.id != null) && (name != null ? !name.equals(button.name) : button.name != null);
+        return autoModeEnabled == button.autoModeEnabled && !(id != null ? !id.equals(button.id) : button.id != null) && (name != null ? !name.equals(button.name) : button.name != null);
     }
 
     @Override
@@ -87,8 +74,11 @@ public class Button {
         int result = id != null ? id.hashCode() : 0;
         result = 31 * result + (name != null ? name.hashCode() : 0);
         result = 31 * result + (autoModeEnabled ? 1 : 0);
-        result = 31 * result + (enabled ? 1 : 0);
         return result;
+    }
+
+    public boolean isEnabled() {
+        return state != ButtonState.DISABLED;
     }
 
     @Override
@@ -97,7 +87,6 @@ public class Button {
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", autoModeEnabled=" + autoModeEnabled +
-                ", enabled=" + enabled +
                 ", state=" + state +
                 '}';
     }
