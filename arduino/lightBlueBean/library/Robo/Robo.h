@@ -101,12 +101,13 @@ void Robo::doSetup() {
 
     // default settings on startup.
     Bean.setScratchNumber(BUTTON_ENABLED_SCRATCH_NUMBER, _security ? 0L : 1L);
+
     Bean.setScratchNumber(SWITCH_STATE_SCRATCH_NUMBER, 0L);
 }
 
 void Robo::doLoop() {
 
-    Bean.sleep(50);
+    Bean.sleep(200);
 
     // While we were asleep, these might have been changed by remotely-connected BT client.
     bool currentSwitchState = Bean.readScratchNumber(SWITCH_STATE_SCRATCH_NUMBER) > 0;
@@ -164,8 +165,6 @@ void Robo::doLoop() {
     previousButtonEnabled = buttonEnabled;
 
   	firstLoop = false;
-
-    delay(50);
 }
 
 void Robo::showDisabledLEDState() {
