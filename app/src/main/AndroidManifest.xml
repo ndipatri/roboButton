@@ -93,5 +93,11 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".receivers.EnableReceiver" >
+            <intent-filter>
+                <action android:name="com.ndipatri.iot.roboButton.intent.action.ENABLE" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>
