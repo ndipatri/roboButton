@@ -392,7 +392,7 @@ public class MainActivity extends RoboBaseActivity {
             Optional<Button> button = buttonDao.getButton(buttonId);
             if (button.isPresent()) {
                 // We don't want to animate a button in a transient state...
-                if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF) {
+                if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF || button.get().getState() == ButtonState.DISABLED) {
                     buttonsWithFragments.add(buttonId);
 
                     final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
