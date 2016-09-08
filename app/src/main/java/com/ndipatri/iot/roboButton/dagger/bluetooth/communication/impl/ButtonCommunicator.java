@@ -320,7 +320,7 @@ public abstract class ButtonCommunicator {
         if (RBApplication.getInstance().isBackgrounded() &&
                 (force || lastNotifiedState == null || button.getState() != lastNotifiedState)) {
 
-            if (!button.getState().uiClickable) {
+            if (!button.getState().shouldNotify) {
                 notificationHelper.clearNotification(button);
             } else{
                 lastNotifiedState = button.getState();

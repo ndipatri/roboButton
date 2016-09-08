@@ -21,6 +21,7 @@ import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
+import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
@@ -65,6 +66,7 @@ public interface ObjectGraph {
     void inject(BeaconDiscoveryProvider thingy);
 
     void inject(ToggleReceiver thingy);
+    void inject(EnableReceiver thingy);
 
     void inject(LightBlueButtonCommunicatorImpl thingy);
     void inject(GenericButtonCommunicatorStub thingy);

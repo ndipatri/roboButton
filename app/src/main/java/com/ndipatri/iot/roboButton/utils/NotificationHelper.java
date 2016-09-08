@@ -15,6 +15,7 @@ import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 
 public class NotificationHelper {
@@ -43,8 +44,14 @@ public class NotificationHelper {
 
         Log.d("Sending notification for state '" + button.getState() + "'.");
 
-        StringBuilder sbuf = new StringBuilder("Turn");
-        sbuf.append(ButtonState.OFF == button.getState() ? " on " : " off ");
+        StringBuilder sbuf = new StringBuilder("");
+
+        if (button.getState() == ButtonState.DISABLED) {
+            sbuf.append(" enable ");
+        } else {
+            sbuf.append("Turn");
+            sbuf.append(ButtonState.OFF == button.getState() ? " on " : " off ");
+        }
 
         sbuf.append(button.getName()).append(" near ");
         sbuf.append(eddystoneBeacon.getDescription()).append(".");
@@ -72,16 +79,26 @@ public class NotificationHelper {
         contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
         notification.contentView = contentView;
 
-        Intent toggleIntent = new Intent(context, ToggleReceiver.class);
-        toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, button.getId());
-        toggleIntent.setAction(ToggleReceiver.TOGGLE_ACTION);
-        PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+        if (button.getState() == ButtonState.DISABLED) {
+            Intent enableIntent = new Intent(context, EnableReceiver.class);
+            enableIntent.putExtra(EnableReceiver.BUTTON_ID, button.getId());
+            enableIntent.setAction(EnableReceiver.ENABLE_ACTION);
+            PendingIntent enablePendingIntent = PendingIntent.getBroadcast(context, notifId, enableIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+
+            contentView.setOnClickPendingIntent(R.id.detailTextView, enablePendingIntent);
+        } else {
+            Intent toggleIntent = new Intent(context, ToggleReceiver.class);
+            toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, button.getId());
+            toggleIntent.setAction(ToggleReceiver.TOGGLE_ACTION);
+            PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+
+            contentView.setOnClickPendingIntent(R.id.detailTextView, togglePendingIntent);
+        }
 
         Intent activityIntent = new Intent(context, MainActivity.class);
         PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notifId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);
-
-        contentView.setOnClickPendingIntent(R.id.detailTextView, togglePendingIntent);
         contentView.setOnClickPendingIntent(R.id.buttonImageView, launchPendingIntent);
+
 
         notificationManager.notify(notifId, notification);
     }
