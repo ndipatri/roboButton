@@ -32,6 +32,8 @@ import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
+import rx.functions.Action1;
+
 /**
  * This class communicates with a specific button.
  *
@@ -341,34 +343,29 @@ public abstract class ButtonCommunicator {
 
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
-            proximityBeaconHelper.retrieveAttachment(closestBeacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+            proximityBeaconHelper.retrieveAttachment(closestBeacon)
+                    .subscribe(
+                            new Action1<BeaconAttachment>() {
+                                @Override
+                                public void call(BeaconAttachment beaconAttachment) {
+                                    if (null != beaconAttachment) {
+                                        String buttonDescription = beaconAttachment.getButtonDescription(button.getId());
+                                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
 
-                @Override
-                public void onAuthFailure() {
-                    // This will only happen if attachment is corrupt.. so ignore this here.
-                    Log.d("Authorization required but not available.");
-                }
+                                        button.setName(buttonDescription);
+                                        buttonDao.createOrUpdateButton(button);
 
-                @Override
-                public void onFailure(Throwable t) {
-                    Log.d("No description available for nearby beacon.");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-                    if (beaconAttachment.isPresent()) {
-                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
-                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
-
-                        button.setName(buttonDescription);
-                        buttonDao.createOrUpdateButton(button);
-
-                        updateButtonStateNotificationIfChanged(true);
-                    } else {
-                        Log.d("No BeaconAttachment exists for nearby beacon!");
-                    }
-                }
-            });
+                                        updateButtonStateNotificationIfChanged(true);
+                                    } else {
+                                        Log.d("No BeaconAttachment exists for nearby beacon!");
+                                    }
+                                }
+                            }, new Action1<Throwable>() {
+                                @Override
+                                public void call(Throwable throwable) {
+                                    Log.d("No description available for nearby beacon.");
+                                }
+                            });
         }
     }
 }

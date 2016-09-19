@@ -15,11 +15,11 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.android.gms.auth.GoogleAuthException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -30,6 +30,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import rx.functions.Action1;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
@@ -189,53 +190,54 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeaconDescription(final EddystoneBeacon beacon, final String description) {
 
-        proximityBeaconHelper.updateBeaconDescription(beacon, description, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
-            @Override
-            public void onFailure(Throwable t) {
-                String msg = "Failed to update beacon description.";
-                Log.e(msg);
-                if (isAdded()) {
-                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                }
-                dismiss();
-            }
+        proximityBeaconHelper.updateBeaconDescription(beacon, description)
+                .subscribe(
+                        new Action1<BeaconAttachment>() {
+                            @Override
+                            public void call(BeaconAttachment beaconAttachment) {
+                                dismiss();
+                            }
+                        }, new Action1<Throwable>() {
+                            @Override
+                            public void call(Throwable throwable) {
 
-            @Override
-            public void onAuthFailure() {
-                if (isAdded()) {
-                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-                }
-            }
+                                // NJD TODO - need to detect auth exception...
+                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
-            @Override
-            public void onSuccess(Void response) {
-                dismiss();
-            }
-        });
+                                String msg = "Failed to update beacon description.";
+                                Log.e(msg);
+                                if (isAdded()) {
+                                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+                                }
+                                dismiss();
+                            }
+                        });
     }
 
     private void updateBeaconRange(final EddystoneBeacon beacon, final int range) {
 
-        proximityBeaconHelper.updateBeaconRange(beacon, range, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
-            @Override
-            public void onFailure(Throwable t) {
-                String msg = "Failed to update beacon range.";
-                Log.e(msg);
-                if (isAdded()) {
-                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                }
-            }
+        proximityBeaconHelper.updateBeaconRange(beacon, range)
+                .subscribe(
+                        new Action1<BeaconAttachment>() {
+                            @Override
+                            public void call(BeaconAttachment beaconAttachment) {
 
-            @Override
-            public void onAuthFailure() {
-                if (isAdded()) {
-                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-                }
-            }
+                            }
+                        }, new Action1<Throwable>() {
+                            @Override
+                            public void call(Throwable throwable) {
 
-            @Override
-            public void onSuccess(Void response) {}
-        });
+                                // NJD TODO - need to detect auth exception...
+                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                                String msg = "Failed to update beacon range.";
+                                Log.e(msg);
+                                if (isAdded()) {
+                                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+                                }
+                                dismiss();
+                            }
+                        });
     }
 }
 

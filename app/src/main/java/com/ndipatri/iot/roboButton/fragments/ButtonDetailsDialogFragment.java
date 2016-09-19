@@ -25,6 +25,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
@@ -36,6 +37,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import rx.functions.Action1;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
 
@@ -108,33 +110,33 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                     }
 
                     private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
-                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
-                            @Override
-                            public void onFailure(Throwable t) {
-                                Log.d("No attachment available for nearby beacon.");
-                                if (isAdded()) {
-                                    nameEditText.setHint(R.string.enter_button_name);
-                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
-                                }
-                            }
 
-                            @Override
-                            public void onAuthFailure() {
-                                if (isAdded()) {
-                                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-                                }
-                            }
+                        proximityBeaconHelper.updateButtonDescription(beacon, button, newButtonDescription)
+                                .subscribe(
+                                        new Action1<BeaconAttachment>() {
+                                            @Override
+                                            public void call(BeaconAttachment beaconAttachment) {
+                                                Log.d("BeaconAttachment updated with Button description!");
+                                                if (isAdded()) {
+                                                    Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
+                                                }
 
-                            @Override
-                            public void onSuccess(Void responseValue) {
-                                Log.d("BeaconAttachment updated with Button description!");
-                                if (isAdded()) {
-                                    Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
-                                }
+                                                dismiss();
+                                            }
+                                        }, new Action1<Throwable>() {
+                                            @Override
+                                            public void call(Throwable throwable) {
 
-                                dismiss();
-                            }
-                        });
+                                                // NJD TODO - need to detect auth exception...
+                                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                                                Log.d("No attachment available for nearby beacon.");
+                                                if (isAdded()) {
+                                                    nameEditText.setHint(R.string.enter_button_name);
+                                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+                                                }
+                                            }
+                                        });
                     }
                 });
 
