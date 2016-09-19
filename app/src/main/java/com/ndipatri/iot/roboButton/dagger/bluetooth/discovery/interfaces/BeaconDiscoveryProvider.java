@@ -86,34 +86,30 @@ public abstract class BeaconDiscoveryProvider {
 
         proximityBeaconHelper.retrieveAttachment(beacon)
                 .subscribe(
-                        new Action1<BeaconAttachment>() {
-                            @Override
-                            public void call(BeaconAttachment beaconAttachment) {
-                                if (null != beaconAttachment) {
-                                    Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
+                        beaconAttachment -> {
+                            if (null != beaconAttachment) {
+                                Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
 
-                                    updateBeaconAndPostEvent(beacon,
-                                            beaconAttachment.getBeaconDescription(),
-                                            beaconAttachment.getBeaconRange());
+                                updateBeaconAndPostEvent(beacon,
+                                        beaconAttachment.getBeaconDescription(),
+                                        beaconAttachment.getBeaconRange());
 
-                                } else {
-                                    Log.d("No information exists for found beacon!");
-
-                                    updateBeaconAndPostEvent(beacon,
-                                            beacon.getDescription(),
-                                            beacon.getDistanceThreshold());
-                                }
-                            }
-                        }, new Action1<Throwable>() {
-                            @Override
-                            public void call(Throwable throwable) {
-
-                                Log.d("Exception while retrieving information for found beacon.");
+                            } else {
+                                Log.d("No information exists for found beacon!");
 
                                 updateBeaconAndPostEvent(beacon,
                                         beacon.getDescription(),
                                         beacon.getDistanceThreshold());
                             }
+                        },
+
+                        throwable -> {
+
+                            Log.d("Exception while retrieving information for found beacon.");
+
+                            updateBeaconAndPostEvent(beacon,
+                                    beacon.getDescription(),
+                                    beacon.getDistanceThreshold());
                         });
     }
 

@@ -345,26 +345,20 @@ public abstract class ButtonCommunicator {
             // doesn't have to be declared.
             proximityBeaconHelper.retrieveAttachment(closestBeacon)
                     .subscribe(
-                            new Action1<BeaconAttachment>() {
-                                @Override
-                                public void call(BeaconAttachment beaconAttachment) {
-                                    if (null != beaconAttachment) {
-                                        String buttonDescription = beaconAttachment.getButtonDescription(button.getId());
-                                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
+                            beaconAttachment -> {
+                                if (null != beaconAttachment) {
+                                    String buttonDescription = beaconAttachment.getButtonDescription(button.getId());
+                                    Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
 
-                                        button.setName(buttonDescription);
-                                        buttonDao.createOrUpdateButton(button);
+                                    button.setName(buttonDescription);
+                                    buttonDao.createOrUpdateButton(button);
 
-                                        updateButtonStateNotificationIfChanged(true);
-                                    } else {
-                                        Log.d("No BeaconAttachment exists for nearby beacon!");
-                                    }
+                                    updateButtonStateNotificationIfChanged(true);
+                                } else {
+                                    Log.d("No BeaconAttachment exists for nearby beacon!");
                                 }
-                            }, new Action1<Throwable>() {
-                                @Override
-                                public void call(Throwable throwable) {
-                                    Log.d("No description available for nearby beacon.");
-                                }
+                            }, throwable -> {
+                                Log.d("No description available for nearby beacon.");
                             });
         }
     }

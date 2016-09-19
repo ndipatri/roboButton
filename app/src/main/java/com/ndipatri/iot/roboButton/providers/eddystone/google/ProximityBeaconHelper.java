@@ -22,8 +22,6 @@ import com.ndipatri.iot.roboButton.providers.eddystone.google.models.AttachmentI
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.BatchDeleteResponse;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObservedRequest;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.models.GetForObservedResponse;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.models.ListNamespacesResponse;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -38,7 +36,6 @@ import java.util.Map;
 import rx.Observable;
 import rx.Subscriber;
 import rx.android.schedulers.AndroidSchedulers;
-import rx.functions.Action1;
 import rx.functions.Func1;
 import rx.functions.Func2;
 import rx.schedulers.Schedulers;
@@ -140,23 +137,15 @@ public class ProximityBeaconHelper {
         if (null == namespaceObservable) {
 
             namespaceObservable = getOAuthToken()
-                    .flatMap(new Func1<String, Observable<ListNamespacesResponse>>() {
-                        @Override
-                        public Observable<ListNamespacesResponse> call(String googleAccountToken) {
-                            return proximityBeaconProvider.listNamespaces(googleAccountToken);
+                    .flatMap(googleAccountToken -> proximityBeaconProvider.listNamespaces(googleAccountToken))
+                    .flatMap(listNamespacesResponse -> {
+                        String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
+                        if (namespaceValue.startsWith("namespaces/")) {
+                            namespaceValue = namespaceValue.substring("namespaces/".length());
                         }
-                    })
-                    .flatMap(new Func1<ListNamespacesResponse, Observable<String>>() {
-                        @Override
-                        public Observable<String> call(ListNamespacesResponse listNamespacesResponse) {
-                            String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
-                            if (namespaceValue.startsWith("namespaces/")) {
-                                namespaceValue = namespaceValue.substring("namespaces/".length());
-                            }
 
-                            return Observable.just(namespaceValue);
+                        return Observable.just(namespaceValue);
 
-                        }
                     })
                     .cache() // we only need to get namespace once.
                     .subscribeOn(Schedulers.io())
@@ -172,24 +161,9 @@ public class ProximityBeaconHelper {
         final Observable<String> authTokenObservable = getOAuthToken().cache();
 
         return authTokenObservable
-                .flatMap(new Func1<String, Observable<Void>>() {
-                    @Override
-                    public Observable<Void> call(final String googleAccountToken) {
-                        return proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken);
-                    }
-                })
-                .flatMap(new Func1<Void, Observable<String>>() {
-                    @Override
-                    public Observable<String> call(Void aVoid) {
-                        return authTokenObservable;
-                    }
-                })
-                .flatMap(new Func1<String, Observable<Beacon>>() {
-                    @Override
-                    public Observable<Beacon> call(String googleAccountToken) {
-                        return proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken);
-                    }
-                })
+                .flatMap(googleAccountToken -> proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken))
+                .flatMap(aVoid -> authTokenObservable)
+                .flatMap(googleAccountToken -> proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
@@ -200,18 +174,8 @@ public class ProximityBeaconHelper {
     protected Observable<Beacon> registerAndActivateBeacon(final Beacon apiBeacon) {
 
         return getOAuthToken()
-                .flatMap(new Func1<String, Observable<Beacon>>() {
-                    @Override
-                    public Observable<Beacon> call(String googleAccountToken) {
-                        return proximityBeaconProvider.registerBeacon(apiBeacon, googleAccountToken);
-                    }
-                })
-                .flatMap(new Func1<Beacon, Observable<Beacon>>() {
-                    @Override
-                    public Observable<Beacon> call(Beacon beacon) {
-                        return activateBeacon(apiBeacon);
-                    }
-                })
+                .flatMap(googleAccountToken -> proximityBeaconProvider.registerBeacon(apiBeacon, googleAccountToken))
+                .flatMap(beacon -> activateBeacon(apiBeacon))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
@@ -233,34 +197,26 @@ public class ProximityBeaconHelper {
         return authTokenObservable
 
                 // Retrieve beacon using oauth token ..
-                .flatMap(new Func1<String, Observable<Beacon>>() {
-                        @Override
-                        public Observable<Beacon> call(String googleAccountToken) {
-                            return proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken);
-                        }
-                    })
+                .flatMap(googleAccountToken -> proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
 
                 // Evaluate state of beacon and provision if necessary ...
-                .flatMap(new Func1<Beacon, Observable<Beacon>>() {
-                        @Override
-                        public Observable<Beacon> call(final Beacon retrievedBeacon) {
+                .flatMap(retrievedBeacon -> {
 
-                            if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
+                    if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
 
-                                return activateBeacon(apiBeacon);
+                        return activateBeacon(apiBeacon);
 
-                            } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
-                                       retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+                    } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
+                               retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
 
-                                return registerAndActivateBeacon(apiBeacon);
-                            } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
+                        return registerAndActivateBeacon(apiBeacon);
+                    } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
 
-                                // beacon already provisioned.. just return
-                                return Observable.just(apiBeacon);
-                            } else {
-                                return Observable.error(null);
-                            }
-                        }
+                        // beacon already provisioned.. just return
+                        return Observable.just(apiBeacon);
+                    } else {
+                        return Observable.error(null);
+                    }
                 })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -292,64 +248,53 @@ public class ProximityBeaconHelper {
             getForObservedRequest.observations = ImmutableList.of(new GetForObservedRequest.Observation(apiBeacon.advertisedId));
 
             return proximityBeaconProvider.getForObserved(getForObservedRequest)
-                    .flatMap(new Func1<GetForObservedResponse, Observable<BeaconAttachment>>() {
-                        @Override
-                        public Observable<BeaconAttachment> call(GetForObservedResponse getForObservedResponse) {
+                    .flatMap(getForObservedResponse -> {
 
-                            if (getForObservedResponse.beacons != null &&
-                                getForObservedResponse.beacons.size() > 0 &&
-                                null != getForObservedResponse.beacons.get(0).attachments) {
+                        if (getForObservedResponse.beacons != null &&
+                            getForObservedResponse.beacons.size() > 0 &&
+                            null != getForObservedResponse.beacons.get(0).attachments) {
 
-                                String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
+                            String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
 
-                                byte[] attachmentBytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+                            byte[] attachmentBytes = Base64.decode(data, Base64.DEFAULT);
 
-                                boolean corruptAttachment = false;
-                                BeaconAttachment attachment = null;
-                                try {
-                                    attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
-                                } catch (InvalidClassException e) {
-                                    Log.e("Exception while fetching attachments (corruption)", e);
-                                    // This means the attachment is dead to us, so delete it...
-                                    corruptAttachment = true;
-                                } catch (ClassNotFoundException e) {
-                                    Log.e("Exception while fetching attachments (corruption)", e);
-                                    // This means the attachment is dead to us, so delete it...
-                                    corruptAttachment = true;
-                                } catch (IOException e) {
-                                    Log.e("Exception while fetching attachments", e);
+                            boolean corruptAttachment = false;
+                            BeaconAttachment attachment = null;
+                            try {
+                                attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
+                            } catch (InvalidClassException e) {
+                                Log.e("Exception while fetching attachments (corruption)", e);
+                                // This means the attachment is dead to us, so delete it...
+                                corruptAttachment = true;
+                            } catch (ClassNotFoundException e) {
+                                Log.e("Exception while fetching attachments (corruption)", e);
+                                // This means the attachment is dead to us, so delete it...
+                                corruptAttachment = true;
+                            } catch (IOException e) {
+                                Log.e("Exception while fetching attachments", e);
 
-                                    return Observable.error(e);
-                                }
-
-                                if (corruptAttachment) {
-
-                                    // just delete attachment and return null
-                                    return getOAuthToken()
-                                            .flatMap(new Func1<String, Observable<BeaconAttachment>>() {
-                                                @Override
-                                                public Observable<BeaconAttachment> call(String googleAccountToken) {
-                                                    return proximityBeaconProvider.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken)
-                                                            .flatMap(new Func1<BatchDeleteResponse, Observable<BeaconAttachment>>() {
-                                                                @Override
-                                                                public Observable<BeaconAttachment> call(BatchDeleteResponse batchDeleteResponse) {
-
-                                                                    Log.e("ProximityAPI: Cleared out bad attachment.");
-                                                                    return Observable.just(null);
-                                                                }
-                                                            });
-                                                }
-                                            });
-                                } else {
-                                    Log.e("ProximityAPI: Retrieved attachment.");
-                                    attachmentCache.cacheAttachment(apiBeacon, attachment);
-
-                                    return Observable.just(attachment);
-                                }
-                            } else {
-                                Log.e("ProximityAPI: Empty attachment.");
-                                return Observable.just(null);
+                                return Observable.error(e);
                             }
+
+                            if (corruptAttachment) {
+
+                                // just delete attachment and return null
+                                return getOAuthToken()
+                                        .flatMap(googleAccountToken -> proximityBeaconProvider.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken)
+                                        .flatMap((Func1<BatchDeleteResponse, Observable<BeaconAttachment>>) batchDeleteResponse -> {
+
+                                            Log.e("ProximityAPI: Cleared out bad attachment.");
+                                            return Observable.just(null);
+                                        }));
+                            } else {
+                                Log.e("ProximityAPI: Retrieved attachment.");
+                                attachmentCache.cacheAttachment(apiBeacon, attachment);
+
+                                return Observable.just(attachment);
+                            }
+                        } else {
+                            Log.e("ProximityAPI: Empty attachment.");
+                            return Observable.just(null);
                         }
                     })
                     .subscribeOn(Schedulers.io())
@@ -368,40 +313,29 @@ public class ProximityBeaconHelper {
         final Observable<String> authTokenObservable = getOAuthToken().cache();
 
         return authTokenObservable
-                .flatMap(new Func1<String, Observable<BatchDeleteResponse>>() {
-                    @Override
-                    public Observable<BatchDeleteResponse> call(final String googleAccountToken) {
+                .flatMap(googleAccountToken -> {
 
-                        // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
-                        // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
-                        return proximityBeaconProvider.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
-                    }
+                    // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
+                    // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
+                    return proximityBeaconProvider.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
                 })
-                .flatMap(new Func1<BatchDeleteResponse, Observable<String>>() {
-                    @Override
-                    public Observable<String> call(BatchDeleteResponse batchDeleteResponse) {
-                        return authTokenObservable;
+                .flatMap(batchDeleteResponse -> authTokenObservable)
+                .flatMap(googleAccountToken -> {
+
+                    // NJD TODO - Not sure how to evaluate BatchDeleteResponse? Assume if here,
+                    // there were no errors so we proceed...
+
+                    final AttachmentInfo attachment = new AttachmentInfo();
+                    try {
+                        attachment.namespacedType = String.format("%s/%s", namespace, type);
+                        byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
+                        attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
+                    } catch (IOException e) {
+                        Log.e("Unable to serialize BeaconAttachment.", e);
+                        return Observable.error(e);
                     }
-                })
-                .flatMap(new Func1<String, Observable<AttachmentInfo>>() {
-                    @Override
-                    public Observable<AttachmentInfo> call(String googleAccountToken) {
 
-                        // NJD TODO - Not sure how to evaluate BatchDeleteResponse? Assume if here,
-                        // there were no errors so we proceed...
-
-                        final AttachmentInfo attachment = new AttachmentInfo();
-                        try {
-                            attachment.namespacedType = String.format("%s/%s", namespace, type);
-                            byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-                            attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
-                        } catch (IOException e) {
-                            Log.e("Unable to serialize BeaconAttachment.", e);
-                            return Observable.error(e);
-                        }
-
-                        return proximityBeaconProvider.createAttachment(attachment, apiBeacon.getBeaconName(), googleAccountToken);
-                    }
+                    return proximityBeaconProvider.createAttachment(attachment, apiBeacon.getBeaconName(), googleAccountToken);
                 })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -420,61 +354,43 @@ public class ProximityBeaconHelper {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
-        Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
-            .flatMap(new Func1<Beacon, Observable<BeaconAttachment>>() {
-                @Override
-                public Observable<BeaconAttachment> call(Beacon beacon) {
-                    return retrieveAttachment(eddystoneBeacon);
-                }
-            });
+        Observable<BeaconAttachment> attachmentObservable =
+                initializeProximityAPIForBeacon(apiBeacon)
+                        .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
 
         Observable<String> namespaceObservable = getNamespace();
 
-        return Observable.zip(attachmentObservable, namespaceObservable, new Func2<BeaconAttachment, String, Observable<BeaconAttachment>>() {
-                    @Override
-                    public Observable<BeaconAttachment> call(BeaconAttachment attachment, final String namespace) {
+        return Observable.zip(attachmentObservable, namespaceObservable, (attachment, namespace) -> {
 
-                        if (null == attachment) {
-                            attachment = new BeaconAttachment();
-                        }
+            if (null == attachment) {
+                attachment = new BeaconAttachment();
+            }
 
-                        attachment.setBeaconDescription(description);
+            attachment.setBeaconDescription(description);
 
-                        final BeaconAttachment attachmentToUpdate = attachment;
+            final BeaconAttachment attachmentToUpdate = attachment;
 
-                        return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                                .flatMap(new Func1<AttachmentInfo, Observable<BeaconAttachment>>() {
-                                    @Override
-                                    public Observable<BeaconAttachment> call(AttachmentInfo attachmentInfo) {
+            return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
+                    .flatMap(attachmentInfo -> {
 
-                                        int createdAttachmentBytes = attachmentInfo.data.length();
-                                        Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                        int createdAttachmentBytes = attachmentInfo.data.length();
+                        Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
 
-                                        return Observable.just(attachmentToUpdate);
-                                    }
-                                });
-                    }
+                        return Observable.just(attachmentToUpdate);
+                    });
         })
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
-        .flatMap(new Func1<Observable<BeaconAttachment>, Observable<BeaconAttachment>>() {
-            @Override
-            public Observable<BeaconAttachment> call(Observable<BeaconAttachment> attachmentObservable) {
-                return attachmentObservable;
-            }
-        })
-        .doOnNext(new Action1<BeaconAttachment>() {
-            @Override
-            public void call(BeaconAttachment updatedBeaconAttachment) {
+        .flatMap(attachmentObservable1 -> attachmentObservable1)
+        .doOnNext(updatedBeaconAttachment -> {
 
-                // We're going to make the assumption that since we got a
-                // success back, we do NOT need to retrieve this data from
-                // the very same Proximity API.. We'll assume the data exists.
-                eddystoneBeacon.setDescription(description);
-                beaconDao.putNearbyBeacon(eddystoneBeacon);
-                attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
+            // We're going to make the assumption that since we got a
+            // success back, we do NOT need to retrieve this data from
+            // the very same Proximity API.. We'll assume the data exists.
+            eddystoneBeacon.setDescription(description);
+            beaconDao.putNearbyBeacon(eddystoneBeacon);
+            attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
 
-                bus.post(new BeaconFoundEvent(eddystoneBeacon));
-            }
+            bus.post(new BeaconFoundEvent(eddystoneBeacon));
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
@@ -494,12 +410,7 @@ public class ProximityBeaconHelper {
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
         Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
-                .flatMap(new Func1<Beacon, Observable<BeaconAttachment>>() {
-                    @Override
-                    public Observable<BeaconAttachment> call(Beacon beacon) {
-                        return retrieveAttachment(eddystoneBeacon);
-                    }
-                });
+                .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
 
         Observable<String> namespaceObservable = getNamespace();
 
@@ -516,38 +427,27 @@ public class ProximityBeaconHelper {
                 final BeaconAttachment attachmentToUpdate = attachment;
 
                 return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                        .flatMap(new Func1<AttachmentInfo, Observable<BeaconAttachment>>() {
-                            @Override
-                            public Observable<BeaconAttachment> call(AttachmentInfo attachmentInfo) {
+                        .flatMap(attachmentInfo -> {
 
-                                int createdAttachmentBytes = attachmentInfo.data.length();
-                                Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                            int createdAttachmentBytes = attachmentInfo.data.length();
+                            Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
 
-                                return Observable.just(attachmentToUpdate);
-                            }
+                            return Observable.just(attachmentToUpdate);
                         });
             }
         })
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
-        .flatMap(new Func1<Observable<BeaconAttachment>, Observable<BeaconAttachment>>() {
-            @Override
-            public Observable<BeaconAttachment> call(Observable<BeaconAttachment> attachmentObservable) {
-                return attachmentObservable;
-            }
-        })
-        .doOnNext(new Action1<BeaconAttachment>() {
-            @Override
-            public void call(BeaconAttachment updatedBeaconAttachment) {
+        .flatMap(attachmentObservable1 -> attachmentObservable1)
+        .doOnNext(updatedBeaconAttachment -> {
 
-                // We're going to make the assumption that since we got a
-                // success back, we do NOT need to retrieve this data from
-                // the very same Proximity API.. We'll assume the data exists.
-                eddystoneBeacon.setDistanceThreshold(range);
-                beaconDao.putNearbyBeacon(eddystoneBeacon);
-                attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
+            // We're going to make the assumption that since we got a
+            // success back, we do NOT need to retrieve this data from
+            // the very same Proximity API.. We'll assume the data exists.
+            eddystoneBeacon.setDistanceThreshold(range);
+            beaconDao.putNearbyBeacon(eddystoneBeacon);
+            attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
 
-                bus.post(new BeaconFoundEvent(eddystoneBeacon));
-            }
+            bus.post(new BeaconFoundEvent(eddystoneBeacon));
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
@@ -571,62 +471,47 @@ public class ProximityBeaconHelper {
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
         Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
-                .flatMap(new Func1<Beacon, Observable<BeaconAttachment>>() {
-                    @Override
-                    public Observable<BeaconAttachment> call(Beacon beacon) {
-                        return retrieveAttachment(eddystoneBeacon);
-                    }
-                });
+                .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
 
         Observable<String> namespaceObservable = getNamespace();
 
-        return Observable.zip(attachmentObservable, namespaceObservable, new Func2<BeaconAttachment, String, Observable<BeaconAttachment>>() {
-            @Override
-            public Observable<BeaconAttachment> call(BeaconAttachment attachment, final String namespace) {
+        return Observable.zip(attachmentObservable,
+                              namespaceObservable,
 
-                if (null == attachment) {
-                    attachment = new BeaconAttachment();
-                    attachment.setBeaconDescription("");
-                }
+            (attachment, namespace) -> {
 
-                attachment.setButtonDescription(button.getId(), description);
-
-                final BeaconAttachment attachmentToUpdate = attachment;
-
-                return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                        .flatMap(new Func1<AttachmentInfo, Observable<BeaconAttachment>>() {
-                            @Override
-                            public Observable<BeaconAttachment> call(AttachmentInfo attachmentInfo) {
-
-                                int createdAttachmentBytes = attachmentInfo.data.length();
-                                Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
-
-                                return Observable.just(attachmentToUpdate);
-                            }
-                        });
+            if (null == attachment) {
+                attachment = new BeaconAttachment();
+                attachment.setBeaconDescription("");
             }
+
+            attachment.setButtonDescription(button.getId(), description);
+
+            final BeaconAttachment attachmentToUpdate = attachment;
+
+            return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
+                    .flatMap(attachmentInfo -> {
+
+                        int createdAttachmentBytes = attachmentInfo.data.length();
+                        Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+
+                        return Observable.just(attachmentToUpdate);
+                    });
         })
+
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
-        .flatMap(new Func1<Observable<BeaconAttachment>, Observable<BeaconAttachment>>() {
-            @Override
-            public Observable<BeaconAttachment> call(Observable<BeaconAttachment> attachmentObservable) {
-                return attachmentObservable;
-            }
-        })
-        .doOnNext(new Action1<BeaconAttachment>() {
-            @Override
-            public void call(BeaconAttachment updatedBeaconAttachment) {
+        .flatMap(attachmentObservable1 -> attachmentObservable1)
+        .doOnNext(updatedBeaconAttachment -> {
 
-                // We update this now and save new value to our persistence layer.  Presumably, this persistence
-                // layer will be loaded with this cloud data upon initial button discovery elsewhere.
-                button.setName(description);
-                buttonDao.createOrUpdateButton(button);
+            // We update this now and save new value to our persistence layer.  Presumably, this persistence
+            // layer will be loaded with this cloud data upon initial button discovery elsewhere.
+            button.setName(description);
+            buttonDao.createOrUpdateButton(button);
 
-                postButtonUpdatedEvent(button.getId());
-            }
+            postButtonUpdatedEvent(button.getId());
         })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     protected void postButtonUpdatedEvent(final String buttonId) {

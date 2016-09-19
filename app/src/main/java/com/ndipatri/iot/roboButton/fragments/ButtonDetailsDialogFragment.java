@@ -113,28 +113,24 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                         proximityBeaconHelper.updateButtonDescription(beacon, button, newButtonDescription)
                                 .subscribe(
-                                        new Action1<BeaconAttachment>() {
-                                            @Override
-                                            public void call(BeaconAttachment beaconAttachment) {
-                                                Log.d("BeaconAttachment updated with Button description!");
-                                                if (isAdded()) {
-                                                    Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
-                                                }
-
-                                                dismiss();
+                                        beaconAttachment -> {
+                                            Log.d("BeaconAttachment updated with Button description!");
+                                            if (isAdded()) {
+                                                Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
                                             }
-                                        }, new Action1<Throwable>() {
-                                            @Override
-                                            public void call(Throwable throwable) {
 
-                                                // NJD TODO - need to detect auth exception...
-                                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                                            dismiss();
+                                        },
 
-                                                Log.d("No attachment available for nearby beacon.");
-                                                if (isAdded()) {
-                                                    nameEditText.setHint(R.string.enter_button_name);
-                                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
-                                                }
+                                        throwable -> {
+
+                                            // NJD TODO - need to detect auth exception...
+                                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                                            Log.d("No attachment available for nearby beacon.");
+                                            if (isAdded()) {
+                                                nameEditText.setHint(R.string.enter_button_name);
+                                                Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
                                             }
                                         });
                     }
@@ -176,21 +172,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         nameEditText.setText(existingButton.getName());
 
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
-        autoModeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked());
-            }
-        });
+        autoModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked()));
 
         enabledSwitch.setChecked(existingButton.isEnabled());
-        enabledSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.d("Enabled switch has been changed (" + isChecked + ").");
-                if (getButton().get().isEnabled() != isChecked) {
-                    bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
-                }
+        enabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Log.d("Enabled switch has been changed (" + isChecked + ").");
+            if (getButton().get().isEnabled() != isChecked) {
+                bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
             }
         });
     }

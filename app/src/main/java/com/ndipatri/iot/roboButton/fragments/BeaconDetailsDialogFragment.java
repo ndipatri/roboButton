@@ -192,25 +192,21 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         proximityBeaconHelper.updateBeaconDescription(beacon, description)
                 .subscribe(
-                        new Action1<BeaconAttachment>() {
-                            @Override
-                            public void call(BeaconAttachment beaconAttachment) {
-                                dismiss();
-                            }
-                        }, new Action1<Throwable>() {
-                            @Override
-                            public void call(Throwable throwable) {
+                        beaconAttachment -> {
+                            dismiss();
+                        },
 
-                                // NJD TODO - need to detect auth exception...
-                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                        throwable -> {
 
-                                String msg = "Failed to update beacon description.";
-                                Log.e(msg);
-                                if (isAdded()) {
-                                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                                }
-                                dismiss();
+                            // NJD TODO - need to detect auth exception...
+                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                            String msg = "Failed to update beacon description.";
+                            Log.e(msg);
+                            if (isAdded()) {
+                                Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
                             }
+                            dismiss();
                         });
     }
 
@@ -218,25 +214,21 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         proximityBeaconHelper.updateBeaconRange(beacon, range)
                 .subscribe(
-                        new Action1<BeaconAttachment>() {
-                            @Override
-                            public void call(BeaconAttachment beaconAttachment) {
+                        beaconAttachment -> {
 
+                        },
+
+                        throwable -> {
+
+                            // NJD TODO - need to detect auth exception...
+                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                            String msg = "Failed to update beacon range.";
+                            Log.e(msg);
+                            if (isAdded()) {
+                                Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
                             }
-                        }, new Action1<Throwable>() {
-                            @Override
-                            public void call(Throwable throwable) {
-
-                                // NJD TODO - need to detect auth exception...
-                                //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-
-                                String msg = "Failed to update beacon range.";
-                                Log.e(msg);
-                                if (isAdded()) {
-                                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                                }
-                                dismiss();
-                            }
+                            dismiss();
                         });
     }
 }
