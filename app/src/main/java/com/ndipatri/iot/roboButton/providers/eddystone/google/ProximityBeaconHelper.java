@@ -360,25 +360,28 @@ public class ProximityBeaconHelper {
 
         Observable<String> namespaceObservable = getNamespace();
 
-        return Observable.zip(attachmentObservable, namespaceObservable, (attachment, namespace) -> {
+        return Observable.zip(attachmentObservable,
+                              namespaceObservable,
 
-            if (null == attachment) {
-                attachment = new BeaconAttachment();
-            }
+                (attachment, namespace) -> {
 
-            attachment.setBeaconDescription(description);
+                    if (null == attachment) {
+                        attachment = new BeaconAttachment();
+                    }
 
-            final BeaconAttachment attachmentToUpdate = attachment;
+                    attachment.setBeaconDescription(description);
 
-            return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                    .flatMap(attachmentInfo -> {
+                    final BeaconAttachment attachmentToUpdate = attachment;
 
-                        int createdAttachmentBytes = attachmentInfo.data.length();
-                        Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                    return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
+                        .flatMap(attachmentInfo -> {
 
-                        return Observable.just(attachmentToUpdate);
-                    });
-        })
+                            int createdAttachmentBytes = attachmentInfo.data.length();
+                            Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+
+                            return Observable.just(attachmentToUpdate);
+                        });
+                })
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
         .flatMap(attachmentObservable1 -> attachmentObservable1)
         .doOnNext(updatedBeaconAttachment -> {
@@ -414,19 +417,20 @@ public class ProximityBeaconHelper {
 
         Observable<String> namespaceObservable = getNamespace();
 
-        return Observable.zip(attachmentObservable, namespaceObservable, new Func2<BeaconAttachment, String, Observable<BeaconAttachment>>() {
-            @Override
-            public Observable<BeaconAttachment> call(BeaconAttachment attachment, final String namespace) {
+        return Observable.zip(attachmentObservable,
+                              namespaceObservable,
 
-                if (null == attachment) {
-                    attachment = new BeaconAttachment();
-                }
+                (attachment, namespace) -> {
 
-                attachment.setBeaconRange(range);
+                    if (null == attachment) {
+                        attachment = new BeaconAttachment();
+                    }
 
-                final BeaconAttachment attachmentToUpdate = attachment;
+                    attachment.setBeaconRange(range);
 
-                return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
+                    final BeaconAttachment attachmentToUpdate = attachment;
+
+                    return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
                         .flatMap(attachmentInfo -> {
 
                             int createdAttachmentBytes = attachmentInfo.data.length();
@@ -434,8 +438,8 @@ public class ProximityBeaconHelper {
 
                             return Observable.just(attachmentToUpdate);
                         });
-            }
-        })
+                })
+
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
         .flatMap(attachmentObservable1 -> attachmentObservable1)
         .doOnNext(updatedBeaconAttachment -> {
@@ -478,26 +482,26 @@ public class ProximityBeaconHelper {
         return Observable.zip(attachmentObservable,
                               namespaceObservable,
 
-            (attachment, namespace) -> {
+                (attachment, namespace) -> {
 
-            if (null == attachment) {
-                attachment = new BeaconAttachment();
-                attachment.setBeaconDescription("");
-            }
+                    if (null == attachment) {
+                        attachment = new BeaconAttachment();
+                        attachment.setBeaconDescription("");
+                    }
 
-            attachment.setButtonDescription(button.getId(), description);
+                    attachment.setButtonDescription(button.getId(), description);
 
-            final BeaconAttachment attachmentToUpdate = attachment;
+                    final BeaconAttachment attachmentToUpdate = attachment;
 
-            return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                    .flatMap(attachmentInfo -> {
+                    return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
+                        .flatMap(attachmentInfo -> {
 
-                        int createdAttachmentBytes = attachmentInfo.data.length();
-                        Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                            int createdAttachmentBytes = attachmentInfo.data.length();
+                            Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
 
-                        return Observable.just(attachmentToUpdate);
-                    });
-        })
+                            return Observable.just(attachmentToUpdate);
+                        });
+                })
 
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
         .flatMap(attachmentObservable1 -> attachmentObservable1)
