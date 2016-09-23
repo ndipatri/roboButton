@@ -90,24 +90,20 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         builder.setTitle(dialogTitle)
                 //.setCustomTitle(titleView)
                 .setView(dialogView)
-                .setNeutralButton("Done", new DialogInterface.OnClickListener() {
+                .setNeutralButton("Done", (dialog, which) -> {
 
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
+                    String newDescription = descriptionEditText.getText().toString();
+                    if (!newDescription.isEmpty() &&
+                        (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
 
-                        String newDescription = descriptionEditText.getText().toString();
-                        if (!newDescription.isEmpty() &&
-                            (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
+                        updateBeaconDescription(beacon, descriptionEditText.getText().toString());
+                    }
 
-                            updateBeaconDescription(beacon, descriptionEditText.getText().toString());
-                        }
+                    String newRange = rangeTextView.getText().toString();
+                    if (!newRange.isEmpty() &&
+                            (beacon.getDistanceThreshold() == null || !beacon.getDistanceThreshold().equals(newRange))) {
 
-                        String newRange = rangeTextView.getText().toString();
-                        if (!newRange.isEmpty() &&
-                                (beacon.getDistanceThreshold() == null || !beacon.getDistanceThreshold().equals(newRange))) {
-
-                            updateBeaconRange(beacon, Integer.parseInt(rangeTextView.getText().toString()));
-                        }
+                        //updateBeaconRange(beacon, Integer.parseInt(rangeTextView.getText().toString()));
                     }
                 });
 

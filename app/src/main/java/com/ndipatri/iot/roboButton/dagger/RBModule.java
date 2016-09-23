@@ -56,7 +56,7 @@ public class RBModule {
         if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconHelper.class);
         } else {
-            return new ProximityBeaconHelper(proximityBeaconProvider, bus, buttonDao, beaconDao);
+            return new ProximityBeaconHelper(proximityBeaconProvider, bus, buttonDao, beaconDao, context);
         }
     }
 

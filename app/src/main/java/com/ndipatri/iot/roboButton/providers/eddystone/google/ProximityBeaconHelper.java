@@ -9,6 +9,7 @@ import android.util.Base64;
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
@@ -36,6 +37,7 @@ import java.util.Map;
 import rx.Observable;
 import rx.Subscriber;
 import rx.android.schedulers.AndroidSchedulers;
+import rx.functions.Action1;
 import rx.functions.Func1;
 import rx.functions.Func2;
 import rx.schedulers.Schedulers;
@@ -57,27 +59,39 @@ public class ProximityBeaconHelper {
 
     private ButtonDao buttonDao;
 
-    private BeaconDao beaconDao;
+    private Context context;
 
-    public interface ProximityBeaconCallback<T> {
-        void onAuthFailure();
-        void onFailure(Throwable t);
-        void onSuccess(@Nullable T responseObject);
-    }
+    private BeaconDao beaconDao;
 
     protected final ProximityBeaconProvider proximityBeaconProvider;
 
-    // NJD TODO - Attachment data is only cached for 1 minute for now...
-    protected AttachmentCache attachmentCache = new AttachmentCache(1 * 60 * 1000);
+    protected AttachmentCache attachmentCache = new AttachmentCache(5 * 60 * 1000);
 
     public ProximityBeaconHelper(final ProximityBeaconProvider proximityBeaconProvider,
                                  final BusProvider bus,
                                  final ButtonDao buttonDao,
-                                 final BeaconDao beaconDao) {
+                                 final BeaconDao beaconDao,
+                                 final Context context) {
         this.proximityBeaconProvider = proximityBeaconProvider;
         this.bus = bus;
         this.buttonDao = buttonDao;
         this.beaconDao = beaconDao;
+        this.context = context;
+
+        namespaceObservable = getOAuthToken()
+                .flatMap(googleAccountToken -> proximityBeaconProvider.listNamespaces(googleAccountToken))
+                .flatMap(listNamespacesResponse -> {
+                    String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
+                    if (namespaceValue.startsWith("namespaces/")) {
+                        namespaceValue = namespaceValue.substring("namespaces/".length());
+                    }
+
+                    return Observable.just(namespaceValue);
+
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .cache();
     }
 
     /**
@@ -130,29 +144,6 @@ public class ProximityBeaconHelper {
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
-    }
-
-    protected Observable<String> getNamespace() {
-
-        if (null == namespaceObservable) {
-
-            namespaceObservable = getOAuthToken()
-                    .flatMap(googleAccountToken -> proximityBeaconProvider.listNamespaces(googleAccountToken))
-                    .flatMap(listNamespacesResponse -> {
-                        String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
-                        if (namespaceValue.startsWith("namespaces/")) {
-                            namespaceValue = namespaceValue.substring("namespaces/".length());
-                        }
-
-                        return Observable.just(namespaceValue);
-
-                    })
-                    .cache() // we only need to get namespace once.
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread());
-        }
-
-        return namespaceObservable;
     }
 
     protected Observable<Beacon> activateBeacon(final Beacon apiBeacon) {
@@ -289,12 +280,18 @@ public class ProximityBeaconHelper {
                             } else {
                                 Log.e("ProximityAPI: Retrieved attachment.");
                                 attachmentCache.cacheAttachment(apiBeacon, attachment);
-
                                 return Observable.just(attachment);
                             }
                         } else {
                             Log.e("ProximityAPI: Empty attachment.");
-                            return Observable.just(null);
+
+                            BeaconAttachment newAttachment = new BeaconAttachment();
+                            newAttachment.setBeaconDescription(context.getString(R.string.a_new_beacon));
+                            newAttachment.setBeaconRange(100);
+
+                            attachmentCache.cacheAttachment(apiBeacon, newAttachment);
+
+                            return Observable.just(newAttachment);
                         }
                     })
                     .subscribeOn(Schedulers.io())
@@ -356,9 +353,20 @@ public class ProximityBeaconHelper {
 
         Observable<BeaconAttachment> attachmentObservable =
                 initializeProximityAPIForBeacon(apiBeacon)
-                        .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
+                        .flatMap(beacon -> retrieveAttachment(eddystoneBeacon))
+                        .cache();
 
-        Observable<String> namespaceObservable = getNamespace();
+        attachmentObservable.subscribe(beaconAttachment -> {
+            Log.d("Attachment to update: '" + beaconAttachment + ".");
+        }, throwable -> {
+            Log.e("Error while retrieving attachment to update.", throwable);
+        });
+
+        namespaceObservable.subscribe(namespace -> {
+            Log.d("Using namespace: '" + namespace + ".");
+        }, throwable -> {
+            Log.e("Error while retrieving namespace.", throwable);
+        });
 
         return Observable.zip(attachmentObservable,
                               namespaceObservable,
@@ -414,8 +422,6 @@ public class ProximityBeaconHelper {
 
         Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
                 .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
-
-        Observable<String> namespaceObservable = getNamespace();
 
         return Observable.zip(attachmentObservable,
                               namespaceObservable,
@@ -476,8 +482,6 @@ public class ProximityBeaconHelper {
 
         Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
                 .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
-
-        Observable<String> namespaceObservable = getNamespace();
 
         return Observable.zip(attachmentObservable,
                               namespaceObservable,
