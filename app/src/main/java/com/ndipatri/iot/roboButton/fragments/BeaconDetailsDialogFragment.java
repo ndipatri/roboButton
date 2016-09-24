@@ -92,18 +92,14 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 .setView(dialogView)
                 .setNeutralButton("Done", (dialog, which) -> {
 
-                    String newDescription = descriptionEditText.getText().toString();
-                    if (!newDescription.isEmpty() &&
-                        (beacon.getDescription() == null || !beacon.getDescription().equals(newDescription))) {
+                    EddystoneBeacon updatedBeacon = new EddystoneBeacon(beacon);
+                    updatedBeacon.setDescription(descriptionEditText.getText().toString());
+                    updatedBeacon.setDistanceThreshold(Integer.parseInt(rangeTextView.getText().toString()));
 
-                        updateBeaconDescription(beacon, descriptionEditText.getText().toString());
-                    }
+                    if (!beacon.getDescription().equals(updatedBeacon.getDescription()) ||
+                        !beacon.getDistanceThreshold().equals(updatedBeacon.getDistanceThreshold())) {
 
-                    String newRange = rangeTextView.getText().toString();
-                    if (!newRange.isEmpty() &&
-                            (beacon.getDistanceThreshold() == null || !beacon.getDistanceThreshold().equals(newRange))) {
-
-                        //updateBeaconRange(beacon, Integer.parseInt(rangeTextView.getText().toString()));
+                        updateBeacon(updatedBeacon);
                     }
                 });
 
@@ -184,9 +180,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         getArguments().putString("beaconHardwareAddress", beaconHardwareAddress);
     }
 
-    private void updateBeaconDescription(final EddystoneBeacon beacon, final String description) {
+    private void updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        proximityBeaconHelper.updateBeaconDescription(beacon, description)
+        proximityBeaconHelper.updateBeacon(updatedBeacon)
                 .subscribe(
                         beaconAttachment -> {
                             dismiss();
@@ -197,29 +193,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                             // NJD TODO - need to detect auth exception...
                             //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
-                            String msg = "Failed to update beacon description.";
-                            Log.e(msg);
-                            if (isAdded()) {
-                                Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                            }
-                            dismiss();
-                        });
-    }
-
-    private void updateBeaconRange(final EddystoneBeacon beacon, final int range) {
-
-        proximityBeaconHelper.updateBeaconRange(beacon, range)
-                .subscribe(
-                        beaconAttachment -> {
-
-                        },
-
-                        throwable -> {
-
-                            // NJD TODO - need to detect auth exception...
-                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-
-                            String msg = "Failed to update beacon range.";
+                            String msg = "Failed to update beacon.";
                             Log.e(msg);
                             if (isAdded()) {
                                 Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();

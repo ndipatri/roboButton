@@ -34,6 +34,7 @@ import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.Map;
 
+import retrofit2.adapter.rxjava.HttpException;
 import rx.Observable;
 import rx.Subscriber;
 import rx.android.schedulers.AndroidSchedulers;
@@ -190,6 +191,14 @@ public class ProximityBeaconHelper {
                 // Retrieve beacon using oauth token ..
                 .flatMap(googleAccountToken -> proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
 
+                .onErrorResumeNext(throwable -> {
+                    if (((HttpException)throwable).code() == 404) {
+                        return registerAndActivateBeacon(apiBeacon);
+                    } else {
+                        return Observable.error(throwable);
+                    }
+                })
+
                 // Evaluate state of beacon and provision if necessary ...
                 .flatMap(retrievedBeacon -> {
 
@@ -198,6 +207,9 @@ public class ProximityBeaconHelper {
                         return activateBeacon(apiBeacon);
 
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
+                               // at one point, the Proximity API would return a Beacon object
+                               // with NOT_FOUND status, but eventually the API began returning
+                               // 404 HTTP response.. I keep this here just in case.
                                retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
 
                         return registerAndActivateBeacon(apiBeacon);
@@ -343,17 +355,15 @@ public class ProximityBeaconHelper {
      *
      * Requires user google account to be authorized.
      *
-     * @param eddystoneBeacon
-     * @param description
+     * @param updatedBeacon
      */
-    public Observable<BeaconAttachment> updateBeaconDescription(final EddystoneBeacon eddystoneBeacon,
-                                                                final String description) {
+    public Observable<BeaconAttachment> updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        final Beacon apiBeacon = new Beacon(eddystoneBeacon);
+        final Beacon apiBeacon = new Beacon(updatedBeacon);
 
         Observable<BeaconAttachment> attachmentObservable =
                 initializeProximityAPIForBeacon(apiBeacon)
-                        .flatMap(beacon -> retrieveAttachment(eddystoneBeacon))
+                        .flatMap(beacon -> retrieveAttachment(updatedBeacon))
                         .cache();
 
         attachmentObservable.subscribe(beaconAttachment -> {
@@ -377,87 +387,28 @@ public class ProximityBeaconHelper {
                         attachment = new BeaconAttachment();
                     }
 
-                    attachment.setBeaconDescription(description);
+                    attachment.setBeaconDescription(updatedBeacon.getDescription());
+                    attachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
 
                     final BeaconAttachment attachmentToUpdate = attachment;
 
                     return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                        .flatMap(attachmentInfo -> {
+                            .flatMap(attachmentInfo -> {
 
-                            int createdAttachmentBytes = attachmentInfo.data.length();
-                            Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
+                                int createdAttachmentBytes = attachmentInfo.data.length();
+                                Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
 
-                            return Observable.just(attachmentToUpdate);
-                        });
+                                return Observable.just(attachmentToUpdate);
+                            });
                 })
         // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
         .flatMap(attachmentObservable1 -> attachmentObservable1)
         .doOnNext(updatedBeaconAttachment -> {
 
-            // We're going to make the assumption that since we got a
-            // success back, we do NOT need to retrieve this data from
-            // the very same Proximity API.. We'll assume the data exists.
-            eddystoneBeacon.setDescription(description);
-            beaconDao.putNearbyBeacon(eddystoneBeacon);
+            beaconDao.putNearbyBeacon(updatedBeacon);
             attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
 
-            bus.post(new BeaconFoundEvent(eddystoneBeacon));
-        })
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
-    }
-
-    /**
-     * This updates this beacon's range in the Google Cloud (using Proximity API)
-     * <p>
-     * Requires user google account to be authorized.
-     *
-     * @param eddystoneBeacon
-     * @param range
-     */
-    public Observable<BeaconAttachment> updateBeaconRange(final EddystoneBeacon eddystoneBeacon,
-                                                          final int range) {
-
-        final Beacon apiBeacon = new Beacon(eddystoneBeacon);
-
-        Observable<BeaconAttachment> attachmentObservable = initializeProximityAPIForBeacon(apiBeacon)
-                .flatMap(beacon -> retrieveAttachment(eddystoneBeacon));
-
-        return Observable.zip(attachmentObservable,
-                              namespaceObservable,
-
-                (attachment, namespace) -> {
-
-                    if (null == attachment) {
-                        attachment = new BeaconAttachment();
-                    }
-
-                    attachment.setBeaconRange(range);
-
-                    final BeaconAttachment attachmentToUpdate = attachment;
-
-                    return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                        .flatMap(attachmentInfo -> {
-
-                            int createdAttachmentBytes = attachmentInfo.data.length();
-                            Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
-
-                            return Observable.just(attachmentToUpdate);
-                        });
-                })
-
-        // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
-        .flatMap(attachmentObservable1 -> attachmentObservable1)
-        .doOnNext(updatedBeaconAttachment -> {
-
-            // We're going to make the assumption that since we got a
-            // success back, we do NOT need to retrieve this data from
-            // the very same Proximity API.. We'll assume the data exists.
-            eddystoneBeacon.setDistanceThreshold(range);
-            beaconDao.putNearbyBeacon(eddystoneBeacon);
-            attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
-
-            bus.post(new BeaconFoundEvent(eddystoneBeacon));
+            bus.post(new BeaconFoundEvent(updatedBeacon));
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
@@ -471,12 +422,10 @@ public class ProximityBeaconHelper {
      * Requires user google account to be authorized.
      *
      * @param eddystoneBeacon
-     * @param button
-     * @param description
+     * @param updatedButton
      */
-    public Observable<BeaconAttachment> updateButtonDescription(final EddystoneBeacon eddystoneBeacon,
-                                                                final Button button,
-                                                                final String description) {
+    public Observable<BeaconAttachment> updateButton(final EddystoneBeacon eddystoneBeacon,
+                                                     final Button updatedButton) {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
@@ -490,10 +439,10 @@ public class ProximityBeaconHelper {
 
                     if (null == attachment) {
                         attachment = new BeaconAttachment();
-                        attachment.setBeaconDescription("");
+                        attachment.setBeaconDescription(eddystoneBeacon.getDescription());
                     }
 
-                    attachment.setButtonDescription(button.getId(), description);
+                    attachment.setButtonDescription(updatedButton.getId(), updatedButton.getName());
 
                     final BeaconAttachment attachmentToUpdate = attachment;
 
@@ -511,12 +460,9 @@ public class ProximityBeaconHelper {
         .flatMap(attachmentObservable1 -> attachmentObservable1)
         .doOnNext(updatedBeaconAttachment -> {
 
-            // We update this now and save new value to our persistence layer.  Presumably, this persistence
-            // layer will be loaded with this cloud data upon initial button discovery elsewhere.
-            button.setName(description);
-            buttonDao.createOrUpdateButton(button);
+            buttonDao.createOrUpdateButton(updatedButton);
 
-            postButtonUpdatedEvent(button.getId());
+            postButtonUpdatedEvent(updatedButton.getId());
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
