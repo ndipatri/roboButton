@@ -99,5 +99,11 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".receivers.BluetoothStateChangeReceiver" >
+            <intent-filter>
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

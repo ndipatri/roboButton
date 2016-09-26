@@ -17,10 +17,12 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonD
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.stubs.GenericBeaconDiscoveryProviderStub;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
+import com.ndipatri.iot.roboButton.receivers.BluetoothStateChangeReceiver;
 import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -67,6 +69,7 @@ public interface ObjectGraph {
 
     void inject(ToggleReceiver thingy);
     void inject(EnableReceiver thingy);
+    void inject(BluetoothStateChangeReceiver thingy);
 
     void inject(LightBlueButtonCommunicatorImpl thingy);
     void inject(GenericButtonCommunicatorStub thingy);

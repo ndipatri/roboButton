@@ -13,16 +13,10 @@ import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.ParcelUuid;
-import android.util.Log;
-import android.widget.Toast;
 
-import com.google.android.gms.common.api.Status;
 import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -58,8 +52,6 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     private static final ParcelUuid EDDYSTONE_SERVICE_UUID =
             ParcelUuid.fromString("0000FEAA-0000-1000-8000-00805F9B34FB");
 
-    private BluetoothAdapter mBluetoothAdapter;
-
     private ScanCallback beaconFoundScanRunnable = getBeaconFoundScanRunnable();
     private ScanSettings beaconFoundScanSettings;
 
@@ -89,7 +81,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                             setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).
                                  build();
 
-        scanner = getBluetoothScanner();
+        bus.register(this);
     }
 
     @Override
@@ -97,13 +89,26 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         return isScanning;
     }
 
+    protected BluetoothLeScanner getBluetoothScanner() {
+
+        if (null == scanner) {
+            BluetoothManager btManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+            if (btManager != null) {
+                BluetoothAdapter btAdapter = btManager.getAdapter();
+
+                scanner = btAdapter.getBluetoothLeScanner();
+            }
+        }
+
+        return scanner;
+    }
+
     @Override
     protected void onStartBeaconDiscovery() {
 
-        if (!checkForBluetoothScanner()) {
+        if (null == getBluetoothScanner()) {
             Log.d("Bluetooth not enabled.  Cannot start beacon discovery.");
             stopBeaconDiscovery();
-            bus.post(new BluetoothDisabledEvent());
             return;
         }
 
@@ -135,27 +140,22 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
         }
     }
 
-    protected BluetoothLeScanner getBluetoothScanner() {
-        BluetoothManager mBluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
-        if (mBluetoothManager != null) {
-            mBluetoothAdapter = mBluetoothManager.getAdapter();
-        } else {
-            bus.post(new BluetoothDisabledEvent());
-        }
-
-        return mBluetoothAdapter.getBluetoothLeScanner();
-    }
-
     @Override
     protected void onStopBeaconDiscovery() {
 
         Log.d("Stopping EddystoneBeacon discovery ...");
 
-        if (!checkForBluetoothScanner()) {
-            bus.post(new BluetoothDisabledEvent());
-        } else {
-            scanner.stopScan(beaconFoundScanRunnable);
-            scanner.stopScan(beaconLostScanRunnable);
+        if (null != scanner) {
+
+            try {
+                scanner.stopScan(beaconFoundScanRunnable);
+                scanner.stopScan(beaconLostScanRunnable);
+            } catch (IllegalStateException ise) {
+                // If BT is disabled, the scanner will throw an exception here.
+                Log.e("Exception while stopping LE scan.", ise);
+            }
+
+            scanner = null;
         }
 
         isScanning = false;
@@ -163,10 +163,6 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
     protected boolean checkForFineLocationPermission() {
         return context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    protected boolean checkForBluetoothScanner() {
-        return scanner != null && mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
     }
 
     // NJD TODO - if this callback works, we shoudl use it to call

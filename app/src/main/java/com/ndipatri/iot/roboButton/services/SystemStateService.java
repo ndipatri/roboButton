@@ -14,10 +14,12 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.RBModule;
 import com.ndipatri.iot.roboButton.dagger.annotations.Named;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
+import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -44,6 +46,9 @@ public class SystemStateService extends Service {
 
     @Inject
     BeaconDao beaconDao;
+
+    @Inject
+    BluetoothProvider bluetoothProvider;
 
     @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
@@ -102,7 +107,9 @@ public class SystemStateService extends Service {
             if (isScreenOn || stillnessDetector.inMotion()) {
 
                 // and screen is on or we're moving ...
-                shouldSearchForBeacons = true;
+                if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
+                    shouldSearchForBeacons = true;
+                }
 
                 Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
                 boolean isBeaconNearby = closestBeaconOptional.isPresent();
@@ -167,6 +174,11 @@ public class SystemStateService extends Service {
 
     @Subscribe
     public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
+        configureProvidersBasedOnSystemStateChange();
+    }
+
+    @Subscribe
+    public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
         configureProvidersBasedOnSystemStateChange();
     }
 }

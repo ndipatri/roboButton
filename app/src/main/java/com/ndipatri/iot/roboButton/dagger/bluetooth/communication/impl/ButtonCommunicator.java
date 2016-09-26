@@ -12,7 +12,7 @@ import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
+import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
@@ -21,7 +21,6 @@ import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
@@ -31,8 +30,6 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
-
-import rx.functions.Action1;
 
 /**
  * This class communicates with a specific button.
@@ -143,7 +140,6 @@ public abstract class ButtonCommunicator {
             started = true;
             startCommunicating();
         } else {
-            bus.post(new BluetoothDisabledEvent());
             stop();
         }
     }
@@ -151,19 +147,16 @@ public abstract class ButtonCommunicator {
     protected void stop() {
         Log.d("stop()");
 
-        if (started) {
+        bus.post(new ButtonLostEvent(buttonId));
 
-            bus.post(new ButtonLostEvent(buttonId));
+        notificationHelper.clearNotification(getButton().get());
 
-            notificationHelper.clearNotification(getButton().get());
+        started = false;
+        stopCommunicating();
 
-            started = false;
-            stopCommunicating();
+        setLocalButtonState(ButtonState.OFFLINE);
 
-            setLocalButtonState(ButtonState.OFFLINE);
-
-            bus.unregister(busProxy);
-        }
+        bus.unregister(busProxy);
     }
 
     protected void setLocalButtonState(final ButtonState remoteState) {
@@ -295,6 +288,15 @@ public abstract class ButtonCommunicator {
                     updateButtonStateNotificationIfChanged(true);
             } else {
                 notificationHelper.clearAllNotifications();
+            }
+        }
+
+        @Subscribe
+        public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
+            Log.d("onBluetoothStateChange()");
+            if (!bluetoothProvider.isBluetoothSupported() || bluetoothProvider.isBluetoothEnabled()) {
+                Log.d("Bluetooth has been disabled.  Stopping communicating.");
+                stop();
             }
         }
     }

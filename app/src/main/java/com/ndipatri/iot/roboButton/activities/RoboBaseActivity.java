@@ -10,7 +10,7 @@ import android.widget.Toast;
 
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
-import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
+import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.GrantFineLocationAccessDialogFragment;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -38,6 +38,8 @@ public class RoboBaseActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         ((RBApplication) getApplicationContext()).getGraph().inject(this);
+
+        bus.register(ottoBusListener);
     }
 
     @Override
@@ -46,13 +48,11 @@ public class RoboBaseActivity extends Activity {
 
         promptUserForBluetoothActivationIfNecessary();
         promptUserForLocationPermissionIfNecessary();
-
-        bus.register(ottoBusListener);
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
+    protected void onDestroy() {
+        super.onDestroy();
 
         bus.unregister(ottoBusListener);
     }
@@ -62,9 +62,7 @@ public class RoboBaseActivity extends Activity {
     private Object ottoBusListener = new Object() {
 
         @Subscribe
-        public void onBluetoothDisabledEvent(BluetoothDisabledEvent bluetoothDisabledEvent) {
-            Log.d("Bluetooth disabled!");
-
+        public void onBluetoothStateChangeEvent(BluetoothStateChangeEvent event) {
             if (null != enableBluetoothDialogFragment) {
                 promptUserForBluetoothActivationIfNecessary();
             }
@@ -97,7 +95,7 @@ public class RoboBaseActivity extends Activity {
                 if (resultCode == RESULT_OK) {
                     postBluetoothConfirmationSetup();
                 } else {
-                    Toast.makeText(this, "This application cannot run without Bluetooth uiClickable!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
                     stopBluetoothMonitoringService();
                     finish();
                 }
