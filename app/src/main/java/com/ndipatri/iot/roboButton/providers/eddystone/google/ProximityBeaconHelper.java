@@ -3,7 +3,6 @@ package com.ndipatri.iot.roboButton.providers.eddystone.google;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
-import android.support.annotation.Nullable;
 import android.util.Base64;
 
 import com.google.android.gms.auth.GoogleAuthUtil;
@@ -38,9 +37,7 @@ import retrofit2.adapter.rxjava.HttpException;
 import rx.Observable;
 import rx.Subscriber;
 import rx.android.schedulers.AndroidSchedulers;
-import rx.functions.Action1;
 import rx.functions.Func1;
-import rx.functions.Func2;
 import rx.schedulers.Schedulers;
 
 /**
@@ -149,12 +146,9 @@ public class ProximityBeaconHelper {
 
     protected Observable<Beacon> activateBeacon(final Beacon apiBeacon) {
 
-        // Within this method method, we reuse this Observable without reacquiring new token...
-        final Observable<String> authTokenObservable = getOAuthToken().cache();
-
-        return authTokenObservable
+        return getOAuthToken()
                 .flatMap(googleAccountToken -> proximityBeaconProvider.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken))
-                .flatMap(aVoid -> authTokenObservable)
+                .flatMap(aVoid -> getOAuthToken())
                 .flatMap(googleAccountToken -> proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -183,10 +177,7 @@ public class ProximityBeaconHelper {
      */
     protected Observable<Beacon> initializeProximityAPIForBeacon(final Beacon apiBeacon) {
 
-        // Within this method method, we reuse this Observable without reacquiring new token...
-        final Observable<String> authTokenObservable = getOAuthToken().cache();
-
-        return authTokenObservable
+        return getOAuthToken()
 
                 // Retrieve beacon using oauth token ..
                 .flatMap(googleAccountToken -> proximityBeaconProvider.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
@@ -318,17 +309,14 @@ public class ProximityBeaconHelper {
 
         Log.d("Creating beacon attachment '" + beaconAttachment + "'.");
 
-        // Within this method method, we reuse this Observable without reacquiring new token...
-        final Observable<String> authTokenObservable = getOAuthToken().cache();
-
-        return authTokenObservable
+        return getOAuthToken()
                 .flatMap(googleAccountToken -> {
 
                     // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
                     // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
                     return proximityBeaconProvider.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
                 })
-                .flatMap(batchDeleteResponse -> authTokenObservable)
+                .flatMap(batchDeleteResponse -> getOAuthToken())
                 .flatMap(googleAccountToken -> {
 
                     // NJD TODO - Not sure how to evaluate BatchDeleteResponse? Assume if here,

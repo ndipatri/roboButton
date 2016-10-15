@@ -156,7 +156,11 @@ public abstract class ButtonCommunicator {
 
         setLocalButtonState(ButtonState.OFFLINE);
 
-        bus.unregister(busProxy);
+        try {
+            bus.unregister(busProxy);
+        } catch (IllegalArgumentException iex) {
+            Log.e("Exception while unregistering from Otto bus.", iex);
+        }
     }
 
     protected void setLocalButtonState(final ButtonState remoteState) {
@@ -285,8 +289,10 @@ public abstract class ButtonCommunicator {
         @Subscribe
         public void onApplicationFocusChanged(final ApplicationFocusChangeEvent event) {
             if (RBApplication.getInstance().isBackgrounded()) {
-                    updateButtonStateNotificationIfChanged(true);
+                Log.d("App is backgrounded.  Update notifications.");
+                updateButtonStateNotificationIfChanged(true);
             } else {
+                Log.d("App is foregrounded.  Clear notifications.");
                 notificationHelper.clearAllNotifications();
             }
         }
