@@ -12,7 +12,7 @@ import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.BluetoothDisabledEvent;
+import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
@@ -21,7 +21,6 @@ import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleAllButtonsRequest;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
@@ -141,7 +140,6 @@ public abstract class ButtonCommunicator {
             started = true;
             startCommunicating();
         } else {
-            bus.post(new BluetoothDisabledEvent());
             stop();
         }
     }
@@ -149,18 +147,19 @@ public abstract class ButtonCommunicator {
     protected void stop() {
         Log.d("stop()");
 
-        if (started) {
+        bus.post(new ButtonLostEvent(buttonId));
 
-            bus.post(new ButtonLostEvent(buttonId));
+        notificationHelper.clearNotification(getButton().get());
 
-            notificationHelper.clearNotification(getButton().get());
+        started = false;
+        stopCommunicating();
 
-            started = false;
-            stopCommunicating();
+        setLocalButtonState(ButtonState.OFFLINE);
 
-            setLocalButtonState(ButtonState.OFFLINE);
-
+        try {
             bus.unregister(busProxy);
+        } catch (IllegalArgumentException iex) {
+            Log.e("Exception while unregistering from Otto bus.", iex);
         }
     }
 
@@ -290,9 +289,20 @@ public abstract class ButtonCommunicator {
         @Subscribe
         public void onApplicationFocusChanged(final ApplicationFocusChangeEvent event) {
             if (RBApplication.getInstance().isBackgrounded()) {
-                    updateButtonStateNotificationIfChanged(true);
+                Log.d("App is backgrounded.  Update notifications.");
+                updateButtonStateNotificationIfChanged(true);
             } else {
+                Log.d("App is foregrounded.  Clear notifications.");
                 notificationHelper.clearAllNotifications();
+            }
+        }
+
+        @Subscribe
+        public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
+            Log.d("onBluetoothStateChange()");
+            if (!bluetoothProvider.isBluetoothSupported() || bluetoothProvider.isBluetoothEnabled()) {
+                Log.d("Bluetooth has been disabled.  Stopping communicating.");
+                stop();
             }
         }
     }
@@ -341,34 +351,23 @@ public abstract class ButtonCommunicator {
 
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
-            proximityBeaconHelper.retrieveAttachment(closestBeacon, new ProximityBeaconHelper.ProximityBeaconCallback<Optional<BeaconAttachment>>() {
+            proximityBeaconHelper.retrieveAttachment(closestBeacon)
+                    .subscribe(
+                            beaconAttachment -> {
+                                if (null != beaconAttachment) {
+                                    String buttonDescription = beaconAttachment.getButtonDescription(button.getId());
+                                    Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
 
-                @Override
-                public void onAuthFailure() {
-                    // This will only happen if attachment is corrupt.. so ignore this here.
-                    Log.d("Authorization required but not available.");
-                }
+                                    button.setName(buttonDescription);
+                                    buttonDao.createOrUpdateButton(button);
 
-                @Override
-                public void onFailure(Throwable t) {
-                    Log.d("No description available for nearby beacon.");
-                }
-
-                @Override
-                public void onSuccess(Optional<BeaconAttachment> beaconAttachment) {
-                    if (beaconAttachment.isPresent()) {
-                        String buttonDescription = beaconAttachment.get().getButtonDescription(button.getId());
-                        Log.d("BeaconAttachment exists for nearby beacon ('" + button + "'), attachment is ('" + beaconAttachment + "')!");
-
-                        button.setName(buttonDescription);
-                        buttonDao.createOrUpdateButton(button);
-
-                        updateButtonStateNotificationIfChanged(true);
-                    } else {
-                        Log.d("No BeaconAttachment exists for nearby beacon!");
-                    }
-                }
-            });
+                                    updateButtonStateNotificationIfChanged(true);
+                                } else {
+                                    Log.d("No BeaconAttachment exists for nearby beacon!");
+                                }
+                            }, throwable -> {
+                                Log.d("No description available for nearby beacon.");
+                            });
         }
     }
 }

@@ -4,14 +4,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -22,7 +20,6 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -96,45 +93,45 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
 
-                        final Button button = getButton().get();
-                        final String newButtonDescription = nameEditText.getText().toString();
-
                         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
 
-                        if (closestBeaconOptional.isPresent() &&
-                            (null == button.getName() || !button.getName().equals(newButtonDescription))) {
-                                updateButtonDescription(button, newButtonDescription, closestBeaconOptional.get());
+                        if (closestBeaconOptional.isPresent()) {
+
+                            final Button button = getButton().get();
+
+                            Button updatedButton = new Button(button);
+                            updatedButton.setName(nameEditText.getText().toString());
+
+                            if (!updatedButton.getName().equals(button.getName())) {
+                                updateButton(updatedButton, closestBeaconOptional.get());
+                            }
                         }
                     }
 
-                    private void updateButtonDescription(final Button button, final String newButtonDescription, EddystoneBeacon beacon) {
-                        proximityBeaconHelper.updateButtonDescription(beacon, newButtonDescription, button, new ProximityBeaconHelper.ProximityBeaconCallback<Void>() {
-                            @Override
-                            public void onFailure(Throwable t) {
-                                Log.d("No attachment available for nearby beacon.");
-                                if (isAdded()) {
-                                    nameEditText.setHint(R.string.enter_button_name);
-                                    Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
-                                }
-                            }
+                    private void updateButton(final Button updatedButton, EddystoneBeacon beacon) {
 
-                            @Override
-                            public void onAuthFailure() {
-                                if (isAdded()) {
-                                    proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
-                                }
-                            }
+                        proximityBeaconHelper.updateButton(beacon, updatedButton)
+                                .subscribe(
+                                        beaconAttachment -> {
+                                            Log.d("BeaconAttachment updated with Button description!");
+                                            if (isAdded()) {
+                                                Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
+                                            }
 
-                            @Override
-                            public void onSuccess(Void responseValue) {
-                                Log.d("BeaconAttachment updated with Button description!");
-                                if (isAdded()) {
-                                    Toast.makeText(getActivity(), "Button name has been saved to the cloud.", Toast.LENGTH_SHORT).show();
-                                }
+                                            dismiss();
+                                        },
 
-                                dismiss();
-                            }
-                        });
+                                        throwable -> {
+
+                                            // NJD TODO - need to detect auth exception...
+                                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                                            Log.d("No attachment available for nearby beacon.");
+                                            if (isAdded()) {
+                                                nameEditText.setHint(R.string.enter_button_name);
+                                                Toast.makeText(getActivity(), "Failed to save Button name.", Toast.LENGTH_SHORT).show();
+                                            }
+                                        });
                     }
                 });
 
@@ -174,21 +171,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         nameEditText.setText(existingButton.getName());
 
         autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
-        autoModeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked());
-            }
-        });
+        autoModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> buttonDao.setButtonAutoMode(getButtonId(), autoModeSwitch.isChecked()));
 
         enabledSwitch.setChecked(existingButton.isEnabled());
-        enabledSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.d("Enabled switch has been changed (" + isChecked + ").");
-                if (getButton().get().isEnabled() != isChecked) {
-                    bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
-                }
+        enabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Log.d("Enabled switch has been changed (" + isChecked + ").");
+            if (getButton().get().isEnabled() != isChecked) {
+                bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
             }
         });
     }

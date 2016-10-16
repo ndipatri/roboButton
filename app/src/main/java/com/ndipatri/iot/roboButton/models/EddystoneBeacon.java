@@ -25,6 +25,13 @@ public class EddystoneBeacon implements Comparable {
     private String description;
     private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
 
+    public EddystoneBeacon(EddystoneBeacon beacon) {
+        this.hardwareAddress = beacon.hardwareAddress;
+        this.namespaceHex = beacon.namespaceHex;
+        this.instanceHex = beacon.instanceHex;
+        this.description = beacon.description;
+    }
+
     public EddystoneBeacon(final String hardwareAddress,
                            final String namespaceHex,
                            final String instanceHex,

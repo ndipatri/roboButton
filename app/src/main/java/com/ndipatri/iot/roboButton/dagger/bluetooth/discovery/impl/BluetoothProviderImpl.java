@@ -29,18 +29,4 @@ public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger
 
         return isEnabled;
     }
-
-    @Override
-    public void startDiscovery() {
-        if (bluetoothAdapter != null && bluetoothAdapter.isEnabled()) {
-            bluetoothAdapter.startDiscovery();
-        }
-    }
-
-    @Override
-    public void cancelDiscovery() {
-        if (bluetoothAdapter != null && bluetoothAdapter.isEnabled()) {
-            bluetoothAdapter.cancelDiscovery();
-        }
-    }
 }

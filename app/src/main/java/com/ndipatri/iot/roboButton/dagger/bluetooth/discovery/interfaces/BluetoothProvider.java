@@ -6,6 +6,4 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 public interface BluetoothProvider {
     boolean isBluetoothSupported();
     boolean isBluetoothEnabled();
-    void startDiscovery();
-    void cancelDiscovery();
 }

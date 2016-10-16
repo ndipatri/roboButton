@@ -24,7 +24,6 @@ public class Beacon {
     }
 
     public Beacon(String type, byte[] rawId, String status) {
-
         this.advertisedId = new AdvertisedId(type, rawId);
         this.status = status;
         this.placeId = null;

@@ -9,6 +9,13 @@ public class Button {
 
     public Button() {}
 
+    public Button(final Button button) {
+        this.id = button.id;
+        this.name = button.name;
+        this.autoModeEnabled = button.autoModeEnabled;
+        this.state = button.state;
+    }
+
     public Button(final String id, final String name, final boolean autoModeEnabled) {
         this.id = id;
         this.name = name;

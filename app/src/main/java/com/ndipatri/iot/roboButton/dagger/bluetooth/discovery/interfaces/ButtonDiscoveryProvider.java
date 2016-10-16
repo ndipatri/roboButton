@@ -3,6 +3,7 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 import android.content.Context;
 
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -40,6 +41,14 @@ public abstract class ButtonDiscoveryProvider {
         this.context = context;
 
         RBApplication.getInstance().getGraph().inject(this);
+    }
+
+    /**
+     * Derived classes should call this
+     * @param discoveredButton
+     */
+    protected void onButtonDiscovered(Button discoveredButton) {
+
     }
 
     public void startButtonDiscovery() {

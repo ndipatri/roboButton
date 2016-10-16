@@ -20,6 +20,7 @@ import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHel
 import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconProvider;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.LocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
 
@@ -55,7 +56,7 @@ public class RBModule {
         if (RBApplication.isFlavorMocks()) {
             return mock(ProximityBeaconHelper.class);
         } else {
-            return new ProximityBeaconHelper(proximityBeaconProvider, bus, buttonDao, beaconDao);
+            return new ProximityBeaconHelper(proximityBeaconProvider, bus, buttonDao, beaconDao, context);
         }
     }
 
@@ -76,6 +77,16 @@ public class RBModule {
             return mock(NotificationHelper.class);
         } else {
             return new NotificationHelper(context);
+        }
+    }
+
+    @Provides
+    @Singleton
+    LocationHelper provideLocationHelper(BusProvider bus) {
+        if (RBApplication.isFlavorMocks()) {
+            return mock(LocationHelper.class);
+        } else {
+            return new LocationHelper(bus);
         }
     }
 
