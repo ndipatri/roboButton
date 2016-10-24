@@ -7,8 +7,8 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 // NDJ TODO - Need to set limits on text size and number of buttons to keep within 1000byte payload limit
 
@@ -22,7 +22,7 @@ public class BeaconAttachment implements Serializable {
 
     private int beaconRange;
     private String beaconDescription;
-    private Map<String, String> buttonDescriptionMap = new HashMap<>();
+    private Set<String> associatedButtons = new TreeSet<>();
 
     public int getBeaconRange() {
         return beaconRange;
@@ -40,13 +40,18 @@ public class BeaconAttachment implements Serializable {
         this.beaconDescription = beaconDescription;
     }
 
-    public String getButtonDescription(final String macAddress) {
-        return buttonDescriptionMap.get(macAddress)    ;
+    public void removeButton(final Button button) {
+        associatedButtons.remove(button.getId());
     }
 
-    public void setButtonDescription(final String macAddress, final String buttonDescription) {
-        buttonDescriptionMap.put(macAddress, buttonDescription);
+    public void addButton(final Button button) {
+        associatedButtons.add(button.getId());
     }
+
+    public boolean isAssociated(Button button) {
+        return associatedButtons.contains(button.getId());
+    }
+
 
     public byte[] convertToBytes() throws IOException {
             ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
@@ -67,7 +72,7 @@ public class BeaconAttachment implements Serializable {
     public String toString() {
         return "BeaconAttachment{" +
                 "beaconDescription='" + beaconDescription + '\'' +
-                ", buttonDescriptionMap=" + buttonDescriptionMap +
+                ", associatedButtons=" + associatedButtons +
                 ", beaconRange =" + beaconRange +
                 '}';
     }

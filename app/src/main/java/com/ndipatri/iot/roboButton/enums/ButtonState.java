@@ -3,17 +3,20 @@ package com.ndipatri.iot.roboButton.enums;
 import com.ndipatri.iot.roboButton.R;
 
 public enum ButtonState {
-    OFFLINE(R.string.offline, false, false, false, false, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    CONNECTING(R.string.is_connecting, false, false, false, false, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    CONNECTED_BUT_NO_DATA_YET(R.string.is_connecting, false, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    ON(R.string.on, true, true, true, true, R.drawable.green_button, R.drawable.green_button_small),
-    OFF(R.string.off, false, true, true, true, R.drawable.red_button, R.drawable.red_button_small),
-    ON_PENDING(R.string.is_pending_change, true, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    OFF_PENDING(R.string.is_pending_change, false, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
-    DISABLED(R.string.is_disabled, false, false, true, false, R.drawable.blue_button, R.drawable.blue_button_small)
+
+    // These are values which could be persisted remotely
+    OFFLINE("offline", false, false, false, false, R.drawable.yellow_button, R.drawable.yellow_button_small),
+    ON("on", true, true, true, true, R.drawable.green_button, R.drawable.green_button_small),
+    OFF("off", false, true, true, true, R.drawable.red_button, R.drawable.red_button_small),
+    DISABLED("disabled", false, false, true, false, R.drawable.blue_button, R.drawable.blue_button_small),
+
+    // These are transient states meant only to be valid locally in memory
+    UNKNOWN("unknown", false, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
+    ON_PENDING("on_pending", true, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
+    OFF_PENDING("off_pending", false, false, false, true, R.drawable.yellow_button, R.drawable.yellow_button_small),
     ;
 
-    public int descriptionResId;
+    public String description;
 
     public boolean value;
 
@@ -29,13 +32,23 @@ public enum ButtonState {
     public int smallDrawableResourceId;
 
 
-    ButtonState(final int descriptionResId, final boolean value, final boolean uiClickable, final boolean shouldNotify, final boolean isCommunicating, final int drawableResourceId, final int smallDrawableResourceId) {
-        this.descriptionResId = descriptionResId;
+    ButtonState(final String description, final boolean value, final boolean uiClickable, final boolean shouldNotify, final boolean isCommunicating, final int drawableResourceId, final int smallDrawableResourceId) {
+        this.description = description;
         this.value = value;
         this.uiClickable = uiClickable;
         this.shouldNotify = shouldNotify;
         this.isCommunicating = isCommunicating;
         this.drawableResourceId = drawableResourceId;
         this.smallDrawableResourceId = smallDrawableResourceId;
+    }
+
+    static ButtonState fromString(String stateString) {
+        for (ButtonState buttonState : values()) {
+            if (buttonState.description.equals(stateString)) {
+                return buttonState;
+            }
+        }
+
+        return UNKNOWN;
     }
 }

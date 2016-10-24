@@ -99,12 +99,23 @@
 -keep class org.joda.time.DateTime { *; }
 -keepclassmembers class org.joda.time.DateTime { public *; }
 
+# as per official recommendation: https://github.com/evant/gradle-retrolambda#proguard
+-dontwarn java.lang.invoke.*
 
 # Retrofit2 config
 -dontwarn retrofit2.**
 -keep class retrofit2.** { *; }
 -keepattributes Signature
 -keepattributes Exceptions
+
+# NJD TODO .. testing only
+-keepattributes *Annotation*
+-keep class retrofit.** { *; }
+-keepclasseswithmembers class * {
+@retrofit.http.* <methods>; }
+-keepattributes Signature
+#####
+
 
 -keep class com.ndipatri.iot.roboButton.RBApplication { *; }
 -keep class com.ndipatri.iot.roboButton.dagger.** { *; }

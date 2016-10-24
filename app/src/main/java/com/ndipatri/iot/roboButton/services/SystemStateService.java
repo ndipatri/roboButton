@@ -5,17 +5,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.Build;
 import android.os.IBinder;
-import android.os.PowerManager;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.dagger.RBModule;
-import com.ndipatri.iot.roboButton.dagger.annotations.Named;
+import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
@@ -25,7 +21,7 @@ import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
@@ -54,8 +50,7 @@ public class SystemStateService extends Service {
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     @Inject
-    @Named(RBModule.LIGHTBLUE_BUTTON)
-    protected ButtonDiscoveryProvider lightBlueButtonDiscoveryProvider;
+    protected ParticleCloudHelper particleCloudHelper;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -92,24 +87,22 @@ public class SystemStateService extends Service {
         boolean shouldSearchForBeacons = false;
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
 
+        if (bluetoothProvider.isBluetoothSupported() &&
+            bluetoothProvider.isBluetoothEnabled() &&
+            (isScreenOn || stillnessDetector.inMotion())) {
+
+            shouldSearchForBeacons = true;
+        }
+
         if (!RBApplication.getInstance().getProximalContextEnabled()) {
-            // When ProximalContext is disabled ...
-
             if (isScreenOn) {
-
-                // and screen is on ...
                 shouldSearchForButtons = true;
             }
         } else {
 
-            // When ProximalContext is enabled ...
-
             if (isScreenOn || stillnessDetector.inMotion()) {
 
                 // and screen is on or we're moving ...
-                if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled()) {
-                    shouldSearchForBeacons = true;
-                }
 
                 Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
                 boolean isBeaconNearby = closestBeaconOptional.isPresent();
@@ -121,9 +114,9 @@ public class SystemStateService extends Service {
         }
 
         if (shouldSearchForButtons) {
-            lightBlueButtonDiscoveryProvider.startButtonDiscovery();
+            particleCloudHelper.subscribeToCloudEvents();
         } else {
-            lightBlueButtonDiscoveryProvider.stopButtonDiscovery();
+            particleCloudHelper.unsubscribeFromCloudEvents();
         }
 
         if (shouldSearchForBeacons) {
@@ -140,8 +133,8 @@ public class SystemStateService extends Service {
         Log.d("onDestroy()");
 
         beaconDiscoveryProvider.stopBeaconDiscovery();
-        lightBlueButtonDiscoveryProvider.stopButtonDiscovery();
-        
+        particleCloudHelper.unsubscribeFromCloudEvents();
+
         bus.post(new StopAllButtonCommunicationsEvent());
         bus.unregister(this);
     }

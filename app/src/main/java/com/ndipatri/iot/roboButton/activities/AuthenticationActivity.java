@@ -15,7 +15,7 @@ import com.google.android.gms.common.AccountPicker;
 import com.google.android.gms.common.GooglePlayServicesUtil;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.GetTokenTask;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.GetTokenTask;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import butterknife.InjectView;

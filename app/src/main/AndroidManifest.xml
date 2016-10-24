@@ -77,9 +77,6 @@
         <!-- Service that provides activity recognition data. Setting the android:exported attribute
              to "false" stops other apps from starting this service, even when using an explicit
              intent. -->
-        <service
-            android:name=".services.DetectedUserActivitiesIntentService"
-            android:exported="false" />
 
         <receiver android:name=".receivers.BootReceiver" >
             <intent-filter>

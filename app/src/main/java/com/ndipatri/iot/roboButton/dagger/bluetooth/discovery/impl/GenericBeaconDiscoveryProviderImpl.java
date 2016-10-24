@@ -18,7 +18,7 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.ByteUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -65,8 +65,8 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
     public GenericBeaconDiscoveryProviderImpl(final Context context,
                                               final BusProvider bus,
                                               final BeaconDao beaconDao,
-                                              final ProximityBeaconHelper proximityBeaconHelper) {
-        super(context, bus, beaconDao, proximityBeaconHelper);
+                                              final BeaconProximityHelper beaconProximityHelper) {
+        super(context, bus, beaconDao, beaconProximityHelper);
 
         scanFilters = new ArrayList<>();
         scanFilters.add(new ScanFilter.Builder().setServiceUuid(EDDYSTONE_SERVICE_UUID).build());

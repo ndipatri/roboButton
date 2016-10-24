@@ -9,6 +9,7 @@ allprojects {
             dirs 'libs'
             dirs 'aars'
         }
+        jcenter()
     }
 }
 
