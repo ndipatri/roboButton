@@ -1,116 +1,83 @@
 package com.ndipatri.iot.roboButton.dagger.daos;
 
+import android.app.VoiceInteractor;
+import android.graphics.Path;
+
 import com.google.common.base.Optional;
-import com.j256.ormlite.dao.RuntimeExceptionDao;
-import com.j256.ormlite.stmt.PreparedQuery;
-import com.j256.ormlite.stmt.QueryBuilder;
-import com.j256.ormlite.stmt.UpdateBuilder;
-import com.j256.ormlite.stmt.Where;
-import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.database.OrmLiteDatabaseHelper;
+import com.google.common.base.Predicate;
+import com.google.common.collect.Collections2;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import java.sql.SQLException;
-import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-import javax.inject.Inject;
-
+/**
+ * Local cache of data retrieved via network calls..
+ */
 public class ButtonDao {
 
     private static RoboLogger Log = new RoboLogger(ButtonDao.class);
 
-    @Inject BusProvider bus;
+    private ImmutableMap<String, Button> allKnownButtons = ImmutableMap.of();
 
-    private RuntimeExceptionDao<Button, Long> buttonDao;
+    public void replaceButtons(final List<Button> foundButtons) {
 
-    public ButtonDao(final OrmLiteDatabaseHelper ormLiteDatabaseHelper) {
+        Map<String, Button> newMap = new HashMap<>();
 
-        RBApplication.getInstance().getGraph().inject(this);
-
-        buttonDao = ormLiteDatabaseHelper.getButtonDao();
-
-        bus.register(this);
-    }
-
-    public void createOrUpdateButton(final Button dirtyButton) {
-        buttonDao.createOrUpdate(dirtyButton);
-    }
-
-    public void clearStateOfAllButtons() {
-        UpdateBuilder<Button, Long> updateBuilder = buttonDao.updateBuilder();
-        try {
-            updateBuilder.updateColumnValue(Button.STATE_COLUMN_NAME, ButtonState.OFFLINE);
-            int clearedButtons = updateBuilder.update();
-            Log.d("Cleared state of '" + clearedButtons + "' buttons.");
-        } catch (SQLException s) {
-            Log.e("Exception while clearing state of all buttons.");
+        for (Button foundButton : foundButtons) {
+            Log.d(String.format("Adding button %s.", foundButton.getId()));
+            newMap.put(foundButton.getId(), foundButton);
         }
+
+        allKnownButtons = ImmutableMap.copyOf(newMap);
+    }
+
+    public Optional<Button> getButton(String buttonId) {
+
+        Button existingButton = allKnownButtons.get(buttonId);
+
+        if (null == existingButton) {
+            return Optional.absent();
+        }
+
+        return Optional.of(new Button(allKnownButtons.get(buttonId)));
+    }
+
+    public ImmutableList<Button> getAllConnectedButtons() {
+        return getAllConnectedButtonsForBeacon(null);
     }
 
     /**
-     * These are buttons that are not only 'connected', but that are actively
-     * sending data back (and responding to data change requests)
+     * @param nearyBeacon If null, all connected buttons are returned.
      */
-    public List<Button> getActivelyCommunicatingButtons() {
-        return getButtons(null, true);
-    }
+    private final Predicate<Button> CONNECTED_BUTTON_PREDICATE = button -> button.getState() != ButtonState.OFFLINE;
+    public ImmutableList<Button> getAllConnectedButtonsForBeacon(EddystoneBeacon nearbyBeacon) {
 
-    public Optional<Button> getButton(final String buttonId) {
-        Button button = null;
-        List<Button> buttons = getButtons(Arrays.asList(new String[] {buttonId}), false);
-        if (buttons != null && !buttons.isEmpty()) {
-            button = buttons.get(0);
-        }
+        Collection<Button> connectedButtons = Collections2.filter(allKnownButtons.values(), CONNECTED_BUTTON_PREDICATE);
 
-        return Optional.fromNullable(button);
-    }
+        Beacon apiBeacon = new Beacon(nearbyBeacon);
 
-    private List<Button> getButtons(final List<String> buttonIdList, final boolean activelyCommunicatingOnly) {
+        ImmutableList.Builder<Button> builder = ImmutableList.builder();
+        for (Button button : connectedButtons) {
 
-        List<Button> buttons;
+            String associatedBeaconId = button.getAssociatedBeaconId();
 
-        QueryBuilder<Button, Long> queryBuilder = buttonDao.queryBuilder();
-        try {
-            Where<Button, Long> where = queryBuilder.where();
-
-            if (buttonIdList != null && !buttonIdList.isEmpty()) {
-                where.in(Button.ID_COLUMN_NAME, buttonIdList);
+            if (null == nearbyBeacon || (null != associatedBeaconId && associatedBeaconId.equals(apiBeacon.getBeaconName()))) {
+                Button buttonCopy = new Button(button);
+                builder.add(buttonCopy);
             }
-
-            if (activelyCommunicatingOnly) {
-                if (buttonIdList != null && !buttonIdList.isEmpty()) {
-                    where.and();
-                }
-
-                where.or(where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF_PENDING),
-                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.OFF),
-                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON_PENDING),
-                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.DISABLED),
-                         where.eq(Button.STATE_COLUMN_NAME, ButtonState.ON));
-            }
-
-            PreparedQuery<Button> preparedQuery = queryBuilder.prepare();
-            buttons = buttonDao.query(preparedQuery);
-        } catch (SQLException s) {
-            Log.e("Exception while retrieving button.", s);
-            buttons = null;
         }
 
-        return buttons;
-    }
-
-    public void setButtonAutoMode(String buttonId, boolean enabled) {
-        Optional<Button> buttonOptional = getButton(buttonId);
-        if (buttonOptional.isPresent()) {
-            Button button = buttonOptional.get();
-
-            button.setAutoModeEnabled(enabled);
-            createOrUpdateButton(button);
-        }
+        return builder.build();
     }
 }

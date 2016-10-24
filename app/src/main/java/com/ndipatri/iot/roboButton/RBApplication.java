@@ -7,10 +7,8 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.PowerManager;
 
-import com.facebook.stetho.Stetho;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -18,7 +16,7 @@ import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
 import javax.inject.Inject;
 
@@ -44,9 +42,6 @@ public class RBApplication extends Application {
     BusProvider bus;
 
     @Inject
-    ButtonDao buttonDao;
-
-    @Inject
     NotificationHelper notificationHelper;
 
     @Override
@@ -54,11 +49,6 @@ public class RBApplication extends Application {
         super.onCreate();
 
         getGraph().inject(this);
-
-        enableStetho();
-
-        // We need to reset the monitored state of all buttons...
-        buttonDao.clearStateOfAllButtons();
 
         ActivityWatcher activityWatcher = new ActivityWatcher();
         activityWatcher.registerActivityWatcherCallbacks(new ActivityWatcher.ActivityWatcherCallbacks() {
@@ -79,18 +69,6 @@ public class RBApplication extends Application {
             }
         });
         registerActivityLifecycleCallbacks(activityWatcher);
-    }
-
-    private void enableStetho() {
-        if (isFlavorStubs()) {
-            Stetho.initialize(
-                    Stetho.newInitializerBuilder(this)
-                            .enableDumpapp(
-                                    Stetho.defaultDumperPluginsProvider(this))
-                            .enableWebKitInspector(
-                                    Stetho.defaultInspectorModulesProvider(this))
-                            .build());
-        }
     }
 
     public void setGraph(ObjectGraph graph) {
@@ -219,22 +197,7 @@ public class RBApplication extends Application {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();
     }
 
-    public static final String FLAVOR_STUBS = "emulatorStubs";
-    public static final String FLAVOR_MOCK = "emulatorMocks";
-    public static final String FLAVOR_LIVE = "live";
     public static final String FLAVOR_PREFIX_WITH_SSL_PROXY = "WithSSLProxy";
-
-    public static boolean isFlavorLive() {
-        return BuildConfig.FLAVOR.contains(FLAVOR_LIVE);
-    }
-
-    public static boolean isFlavorStubs() {
-        return BuildConfig.FLAVOR.contains(FLAVOR_STUBS);
-    }
-
-    public static boolean isFlavorMocks() {
-        return BuildConfig.FLAVOR.contains(FLAVOR_MOCK);
-    }
 
     public static boolean isFlavorTypeWithSSLProxy() {
         return BuildConfig.FLAVOR.contains(FLAVOR_PREFIX_WITH_SSL_PROXY);

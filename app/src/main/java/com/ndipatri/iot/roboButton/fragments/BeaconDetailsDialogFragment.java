@@ -1,10 +1,9 @@
 package com.ndipatri.iot.roboButton.fragments;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
-import android.content.DialogInterface;
+import android.content.Context;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -18,10 +17,9 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -30,7 +28,6 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
-import rx.functions.Action1;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
@@ -49,7 +46,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     BusProvider bus;
 
     @Inject
-    ProximityBeaconHelper proximityBeaconHelper;
+    BeaconProximityHelper beaconProximityHelper;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -126,10 +123,10 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onAttach(Activity activity) {
-        super.onAttach(activity);
+    public void onAttach(Context context) {
+        super.onAttach(context);
 
-        proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(activity);
+        beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(context);
     }
 
     protected Optional<EddystoneBeacon> getBeacon() {
@@ -182,7 +179,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        proximityBeaconHelper.updateBeacon(updatedBeacon)
+        beaconProximityHelper.updateBeacon(updatedBeacon)
                 .subscribe(
                         beaconAttachment -> {
                             dismiss();
@@ -191,7 +188,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                         throwable -> {
 
                             // NJD TODO - need to detect auth exception...
-                            //proximityBeaconHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                            //beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
                             String msg = "Failed to update beacon.";
                             Log.e(msg);

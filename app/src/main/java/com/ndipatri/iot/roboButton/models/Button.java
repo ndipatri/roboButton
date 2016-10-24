@@ -1,10 +1,7 @@
 package com.ndipatri.iot.roboButton.models;
 
-import com.j256.ormlite.field.DatabaseField;
-import com.j256.ormlite.table.DatabaseTable;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 
-@DatabaseTable(tableName = "buttons")
 public class Button {
 
     public Button() {}
@@ -14,28 +11,21 @@ public class Button {
         this.name = button.name;
         this.autoModeEnabled = button.autoModeEnabled;
         this.state = button.state;
+        this.associatedBeaconId = button.associatedBeaconId;
     }
 
-    public Button(final String id, final String name, final boolean autoModeEnabled) {
+    public Button(final String id, final String name, final boolean autoModeEnabled, final ButtonState state, final String associatedBeaconId) {
         this.id = id;
         this.name = name;
         this.autoModeEnabled = autoModeEnabled;
+        this.state = state;
+        this.associatedBeaconId = associatedBeaconId;
     }
 
-    public static final String ID_COLUMN_NAME = "id";
-    @DatabaseField(id = true, columnName = ID_COLUMN_NAME)
     private String id;
-
-    public static final String NAME_COLUMN_NAME = "name";
-    @DatabaseField(columnName = NAME_COLUMN_NAME)
     private String name;
-
-    public static final String AUTOMODEENABLED_COLUMN_NAME = "auto_mode_enabled";
-    @DatabaseField(columnName = AUTOMODEENABLED_COLUMN_NAME)
     private boolean autoModeEnabled;
-
-    public static final String STATE_COLUMN_NAME = "state";
-    @DatabaseField(columnName = STATE_COLUMN_NAME, defaultValue = "CONNECTED_BUT_NO_DATA_YET")
+    private String associatedBeaconId;
     private ButtonState state;
 
     public String getId() {
@@ -62,8 +52,20 @@ public class Button {
         return state;
     }
 
+    public String getAssociatedBeaconId() {
+        return associatedBeaconId;
+    }
+
+    public void setAssociatedBeaconId(String associatedBeaconId) {
+        this.associatedBeaconId = associatedBeaconId;
+    }
+
     public void setState(ButtonState state) {
         this.state = state;
+    }
+
+    public boolean isEnabled() {
+        return state != ButtonState.DISABLED;
     }
 
     @Override
@@ -73,7 +75,13 @@ public class Button {
 
         Button button = (Button) o;
 
-        return autoModeEnabled == button.autoModeEnabled && !(id != null ? !id.equals(button.id) : button.id != null) && (name != null ? !name.equals(button.name) : button.name != null);
+        if (autoModeEnabled != button.autoModeEnabled) return false;
+        if (id != null ? !id.equals(button.id) : button.id != null) return false;
+        if (name != null ? !name.equals(button.name) : button.name != null) return false;
+        if (associatedBeaconId != null ? !associatedBeaconId.equals(button.associatedBeaconId) : button.associatedBeaconId != null)
+            return false;
+        return state == button.state;
+
     }
 
     @Override
@@ -81,11 +89,9 @@ public class Button {
         int result = id != null ? id.hashCode() : 0;
         result = 31 * result + (name != null ? name.hashCode() : 0);
         result = 31 * result + (autoModeEnabled ? 1 : 0);
+        result = 31 * result + (associatedBeaconId != null ? associatedBeaconId.hashCode() : 0);
+        result = 31 * result + (state != null ? state.hashCode() : 0);
         return result;
-    }
-
-    public boolean isEnabled() {
-        return state != ButtonState.DISABLED;
     }
 
     @Override

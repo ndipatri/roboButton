@@ -205,8 +205,6 @@ public class ButtonFragment extends Fragment {
 
     @Subscribe
     public void onButtonUpdatedEvent(final ButtonUpdatedEvent event) {
-        if (event.getButtonId().equals(getButtonId()) && !changingState) {
-            updateButtonState(true);
-        }
+        updateButtonState(true);
     }
 }

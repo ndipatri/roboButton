@@ -7,17 +7,11 @@ import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl.ButtonCommunicator;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.impl.LightBlueButtonCommunicatorImpl;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.communication.stubs.GenericButtonCommunicatorStub;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.ButtonDiscoveryProvider;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.stubs.GenericBeaconDiscoveryProviderStub;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
@@ -37,7 +31,6 @@ import dagger.Component;
 public interface ObjectGraph {
 
     void inject(GenericBeaconDiscoveryProviderImpl thingy);
-    void inject(GenericBeaconDiscoveryProviderStub thingy);
 
     void inject(RBApplication thingy);
 
@@ -54,8 +47,6 @@ public interface ObjectGraph {
 
     void inject(SystemStateService thingy);
 
-    void inject(ButtonCommunicator thingy);
-
     void inject(MainActivity thingy);
 
     void inject(BluetoothProviderImpl thingy);
@@ -63,16 +54,11 @@ public interface ObjectGraph {
     void inject(ButtonDao thingy);
     void inject(BeaconDao thingy);
 
-    void inject(ButtonDiscoveryProvider thingy);
-
     void inject(BeaconDiscoveryProvider thingy);
 
     void inject(ToggleReceiver thingy);
     void inject(EnableReceiver thingy);
     void inject(BluetoothStateChangeReceiver thingy);
-
-    void inject(LightBlueButtonCommunicatorImpl thingy);
-    void inject(GenericButtonCommunicatorStub thingy);
 
     final class Initializer {
         public static ObjectGraph init(Context context) {

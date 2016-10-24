@@ -1,19 +1,15 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
-import android.widget.Toast;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.providers.eddystone.google.ProximityBeaconHelper;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-
-import rx.functions.Action1;
 
 /**
  * Implementations of this class are responsible for beacon scanning.
@@ -31,17 +27,17 @@ public abstract class BeaconDiscoveryProvider {
     protected final Context context;
     protected final BusProvider bus;
     protected final BeaconDao beaconDao;
-    protected final ProximityBeaconHelper proximityBeaconHelper;
+    protected final BeaconProximityHelper beaconProximityHelper;
 
     protected abstract void onStartBeaconDiscovery();
     protected abstract void onStopBeaconDiscovery();
     public abstract boolean isScanning();
 
-    public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final ProximityBeaconHelper proximityBeaconHelper) {
+    public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final BeaconProximityHelper beaconProximityHelper) {
         this.context = context;
         this.bus = bus;
         this.beaconDao = beaconDao;
-        this.proximityBeaconHelper = proximityBeaconHelper;
+        this.beaconProximityHelper = beaconProximityHelper;
 
         beaconDao.declareAllLost();
     }
@@ -84,7 +80,7 @@ public abstract class BeaconDiscoveryProvider {
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
 
-        proximityBeaconHelper.retrieveAttachment(beacon)
+        beaconProximityHelper.retrieveAttachment(beacon)
                 .subscribe(
                         beaconAttachment -> {
                             if (null != beaconAttachment) {

@@ -11,6 +11,7 @@ import android.widget.TextView;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
@@ -28,9 +29,10 @@ import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.stillness.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -67,6 +69,9 @@ public class MainActivity extends RoboBaseActivity {
 
     @Inject
     StillnessDetector stillnessDetector;
+
+    @Inject
+    ParticleCloudHelper particleCloudHelper;
 
     @Inject
     protected BeaconDiscoveryProvider beaconDiscoveryProvider;
@@ -136,21 +141,29 @@ public class MainActivity extends RoboBaseActivity {
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
-        // If there are any actively communicating buttons, show these...
-        List<Button> onlineButtons = buttonDao.getActivelyCommunicatingButtons();
-        boolean onlineButtonsExist = !onlineButtons.isEmpty();
+        Collection<Button> relevantButtons = null;
+        if (!isProximalContextEnabled) {
+            relevantButtons = buttonDao.getAllConnectedButtons();
+        } else
+        if (isBeaconNearby) {
+            relevantButtons = buttonDao.getAllConnectedButtonsForBeacon(closestBeaconOptional.get());
+        }
+        boolean onlineButtonsExist = !relevantButtons.isEmpty();
+
+
 
         // Upper part of screen
         if (onlineButtonsExist) {
-            Log.d("At least one button nearby, rendering ...");
+            Log.d("At least one relevant button, rendering ...");
 
             indeterminateProgressBar.setVisibility(View.GONE);
             scanningTextView.setVisibility(View.GONE);
 
             nearbyButtonScrollView.setVisibility(View.VISIBLE);
-            renderAnyConnectedButtons(onlineButtons);
+
+            renderButtonFragmentIfNotAlready(relevantButtons);
         } else {
-            Log.d("No buttons nearby ...");
+            Log.d("No relevant buttons ...");
             nearbyButtonScrollView.setVisibility(View.GONE);
 
             indeterminateProgressBar.setVisibility(View.VISIBLE);
@@ -249,13 +262,6 @@ public class MainActivity extends RoboBaseActivity {
 
         bus.unregister(this);
         forgetAllArduinoButtons();
-    }
-
-    protected void renderAnyConnectedButtons(List<Button> connectedButtons) {
-        for (Button communicatingButton : connectedButtons) {
-            Log.d("Rendering fragment for button '" + communicatingButton + "'.");
-            renderButtonFragmentIfNotAlready(communicatingButton.getId());
-        }
     }
 
     private String getButtonFragmentTag(String buttonId) {
@@ -387,16 +393,24 @@ public class MainActivity extends RoboBaseActivity {
 
     //endregion
 
-    private void renderButtonFragmentIfNotAlready(final String buttonId) {
-        if (!buttonsWithFragments.contains(buttonId)) {
-            Optional<Button> button = buttonDao.getButton(buttonId);
-            if (button.isPresent()) {
-                // We don't want to animate a button in a transient state...
-                if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF || button.get().getState() == ButtonState.DISABLED) {
-                    buttonsWithFragments.add(buttonId);
+    private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
 
-                    final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                    getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
+        for (Button connectedButton : connectedButtons) {
+
+            String buttonId = connectedButton.getId();
+
+            Log.d("Rendering fragment for button '" + connectedButton + "'.");
+
+            if (!buttonsWithFragments.contains(buttonId)) {
+                Optional<Button> button = buttonDao.getButton(buttonId);
+                if (button.isPresent()) {
+                    // We don't want to animate a button in a transient state...
+                    if (button.get().getState() == ButtonState.ON || button.get().getState() == ButtonState.OFF || button.get().getState() == ButtonState.DISABLED) {
+                        buttonsWithFragments.add(buttonId);
+
+                        final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
+                        getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
+                    }
                 }
             }
         }
