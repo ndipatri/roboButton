@@ -28,7 +28,7 @@ public class ButtonDao {
 
     private static RoboLogger Log = new RoboLogger(ButtonDao.class);
 
-    private ImmutableMap<String, Button> allKnownButtons = ImmutableMap.of();
+    private Map<String, Button> allKnownButtons = new HashMap<>();
 
     public void replaceButtons(final List<Button> foundButtons) {
 
@@ -37,6 +37,19 @@ public class ButtonDao {
         for (Button foundButton : foundButtons) {
             Log.d(String.format("Adding button %s.", foundButton.getId()));
             newMap.put(foundButton.getId(), foundButton);
+        }
+
+        allKnownButtons = ImmutableMap.copyOf(newMap);
+    }
+
+    public void replaceButton(final Button updatedButton) {
+
+        Log.d(String.format("Updating button %s.", updatedButton.getId()));
+
+        Map<String, Button> newMap = new HashMap<>(allKnownButtons);
+
+        if (newMap.containsKey(updatedButton.getId())) {
+            newMap.put(updatedButton.getId(), updatedButton);
         }
 
         allKnownButtons = ImmutableMap.copyOf(newMap);
@@ -65,14 +78,17 @@ public class ButtonDao {
 
         Collection<Button> connectedButtons = Collections2.filter(allKnownButtons.values(), CONNECTED_BUTTON_PREDICATE);
 
-        Beacon apiBeacon = new Beacon(nearbyBeacon);
+        Beacon apiBeacon = null;
+        if (null != nearbyBeacon) {
+            apiBeacon = new Beacon(nearbyBeacon);
+        }
 
         ImmutableList.Builder<Button> builder = ImmutableList.builder();
         for (Button button : connectedButtons) {
 
             String associatedBeaconId = button.getAssociatedBeaconId();
 
-            if (null == nearbyBeacon || (null != associatedBeaconId && associatedBeaconId.equals(apiBeacon.getBeaconName()))) {
+            if (null == apiBeacon || (null != associatedBeaconId && associatedBeaconId.equals(apiBeacon.getBeaconName()))) {
                 Button buttonCopy = new Button(button);
                 builder.add(buttonCopy);
             }

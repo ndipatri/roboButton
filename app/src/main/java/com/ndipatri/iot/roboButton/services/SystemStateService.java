@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.IBinder;
+import android.widget.Toast;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -13,11 +14,17 @@ import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
+import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
+import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
+import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -42,6 +49,9 @@ public class SystemStateService extends Service {
 
     @Inject
     BeaconDao beaconDao;
+
+    @Inject
+    ButtonDao buttonDao;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -173,5 +183,72 @@ public class SystemStateService extends Service {
     @Subscribe
     public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
         configureProvidersBasedOnSystemStateChange();
+    }
+
+
+    @Subscribe
+    public void onToggleButtonStateRequest(ToggleButtonStateRequest toggleButtonStateRequest) {
+
+        Optional<Button> buttonOptional = buttonDao.getButton(toggleButtonStateRequest.buttonId);
+        if (buttonOptional.isPresent()) {
+
+            final Button button = buttonOptional.get();
+            if (button.isEnabled()) {
+
+                Button pendingButton = new Button(button);
+                ButtonState desiredState;
+                ButtonState pendingState;
+                if (pendingButton.getState().equals(ButtonState.ON)) {
+                    desiredState = ButtonState.OFF;
+                    pendingState = ButtonState.OFF_PENDING;
+                } else {
+                    desiredState = ButtonState.ON;
+                    pendingState = ButtonState.ON_PENDING;
+                }
+                pendingButton.setState(pendingState);
+                buttonDao.replaceButton(pendingButton);
+
+                // This notifies local listeners that this button is in pending state
+                bus.post(new ButtonUpdatedEvent());
+
+                Button desiredButton = new Button(button);
+                desiredButton.setState(desiredState);
+
+                particleCloudHelper.updateButton(desiredButton).subscribe(
+                        aVoid -> {},
+                        throwable -> {
+                            String msg = "Failed to update button state.";
+                            Log.e(msg, throwable);
+                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                        }
+                );
+            }
+        }
+    }
+
+    @Subscribe
+    public void onButtonEnabledStateRequest(ButtonEnabledStateRequest buttonEnabledStateRequest) {
+
+        Optional<Button> buttonOptional = buttonDao.getButton(buttonEnabledStateRequest.buttonId);
+        if (buttonOptional.isPresent()) {
+
+            final Button button = buttonOptional.get();
+
+            Button updatedButton = new Button(button);
+            if (!button.isEnabled() && buttonEnabledStateRequest.enabled) {
+                updatedButton.setState(ButtonState.OFF_PENDING);
+            } else if (button.isEnabled() && !buttonEnabledStateRequest.enabled) {
+                updatedButton.setState(ButtonState.DISABLED);
+            }
+
+            particleCloudHelper.updateButton(updatedButton).subscribe(
+                    aVoid -> {
+                        Toast.makeText(SystemStateService.this, "Updated 'enabled' button tate.", Toast.LENGTH_SHORT).show();
+                    },
+                    throwable -> {
+                        Toast.makeText(SystemStateService.this, "Failed to update 'enabled' button state.", Toast.LENGTH_SHORT).show();
+                    }
+            );
+        }
     }
 }

@@ -2,14 +2,20 @@ package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
 import android.support.annotation.WorkerThread;
+import android.widget.Toast;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
+import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.squareup.otto.Subscribe;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -33,20 +39,18 @@ public class ParticleCloudHelper {
 
     private Context context;
 
-    private BeaconDao beaconDao;
-
     private ButtonDao buttonDao;
 
     private Long cloudSubscription = null;
 
     public ParticleCloudHelper(final BusProvider bus,
-                               final BeaconDao beaconDao,
                                final ButtonDao buttonDao,
                                final Context context) {
         this.bus = bus;
-        this.beaconDao = beaconDao;
         this.buttonDao = buttonDao;
         this.context = context;
+
+        bus.register(this);
     }
 
     private Observable<Void> initParticleCloud() {
@@ -165,9 +169,9 @@ public class ParticleCloudHelper {
                         subscriber.onError(new Exception("Function 'setState' was unsuccessful."));
                     }
 
-                    success = particleDevice.callFunction("setAutoModeEnabled", Arrays.asList(button.isAutoModeEnabled() ? "true" : "false"));
+                    success = particleDevice.callFunction("setAutoMode", Arrays.asList(button.isAutoModeEnabled() ? "true" : "false"));
                     if (success != 1) {
-                        subscriber.onError(new Exception("Function 'setAutoModeEnabled' was unsuccessful."));
+                        subscriber.onError(new Exception("Function 'setAutoMode' was unsuccessful."));
                     }
 
                     success = particleDevice.callFunction("setName", Arrays.asList(button.getName()));
@@ -175,7 +179,7 @@ public class ParticleCloudHelper {
                         subscriber.onError(new Exception("Function 'setName' was unsuccessful."));
                     }
 
-                    success = particleDevice.callFunction("setAssociatedBeaconId", Arrays.asList(button.getAssociatedBeaconId()));
+                    success = particleDevice.callFunction("setBeaconId", Arrays.asList(button.getAssociatedBeaconId()));
                     if (success != 1) {
                         subscriber.onError(new Exception("Function 'setBeaconId' was unsuccessful."));
                     }
@@ -221,7 +225,7 @@ public class ParticleCloudHelper {
                     Long subscriptionId = null;
                     try {
                         // NJD TODO 'null' gives us ALL events. this might be too much.. not sure.
-                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
+                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents("rb", handler);
                     } catch (IOException e) {
                         subscriber.onError(e);
                     }
@@ -306,20 +310,20 @@ public class ParticleCloudHelper {
 
                 boolean autoModeEnabled = false;
                 try {
-                    autoModeEnabled = particleDevice.getIntVariable("autoModeEnable") > 0;
+                    autoModeEnabled = particleDevice.getIntVariable("autoMode") > 0;
                 } catch (ParticleDevice.VariableDoesNotExistException e) {
-                    Log.e("Photon does not have 'autoModeEnable' variable.  Assuming 'false' value.", e);
+                    Log.e("Photon does not have 'autoMode' variable.  Assuming 'false' value.", e);
                 } catch (Exception e) {
-                    Log.e("Exception retrieving 'autoModeEnabled' variable for Photon. Assuming 'false' value.", e);
+                    Log.e("Exception retrieving 'autoMode' variable for Photon. Assuming 'false' value.", e);
                 }
 
                 String associatedBeaconId = null;
                 try {
-                    associatedBeaconId = particleDevice.getStringVariable("associatedBeaconId");
+                    associatedBeaconId = particleDevice.getStringVariable("beaconId");
                 } catch (ParticleDevice.VariableDoesNotExistException e) {
-                    Log.e("Photon does not have 'associatedBeaconId' variable.  Assuming null value.", e);
+                    Log.e("Photon does not have 'beaconId' variable.  Assuming null value.", e);
                 } catch (Exception e) {
-                    Log.e("Exception retrieving 'associatedBeaconId' variable.  Assuming null value.", e);
+                    Log.e("Exception retrieving 'beaconId' variable.  Assuming null value.", e);
                 }
 
                 ButtonState state = ButtonState.OFFLINE;
@@ -331,7 +335,7 @@ public class ParticleCloudHelper {
                     try {
                         String buttonStateString = particleDevice.getStringVariable("state");
 
-                        state = ButtonState.valueOf(buttonStateString);
+                        state = ButtonState.fromString(buttonStateString);
                     } catch (ParticleDevice.VariableDoesNotExistException e) {
                         Log.e("Photon does not have 'state' variable.  Assuming 'UNKNOWN' value.", e);
                     } catch (Exception e) {

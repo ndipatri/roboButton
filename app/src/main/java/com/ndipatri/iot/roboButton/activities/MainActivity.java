@@ -148,9 +148,7 @@ public class MainActivity extends RoboBaseActivity {
         if (isBeaconNearby) {
             relevantButtons = buttonDao.getAllConnectedButtonsForBeacon(closestBeaconOptional.get());
         }
-        boolean onlineButtonsExist = !relevantButtons.isEmpty();
-
-
+        boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
 
         // Upper part of screen
         if (onlineButtonsExist) {
