@@ -8,15 +8,12 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import butterknife.Views;
-
 import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
+import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -26,6 +23,7 @@ import com.squareup.otto.Subscribe;
 import javax.inject.Inject;
 
 import butterknife.InjectView;
+import butterknife.Views;
 
 /**
  * It is assumed that this Fragment is created with the 'buttonId' of a button that is currently
@@ -62,8 +60,6 @@ public class ButtonFragment extends Fragment {
     protected @InjectView(R.id.progressView) ProgressView progressView;
     protected @InjectView(R.id.buttonLabelTextView) TextView buttonLabelTextView;
 
-    boolean changingState = false;
-
     public ButtonFragment() {
         RBApplication.getInstance().getGraph().inject(this);
     }
@@ -86,18 +82,14 @@ public class ButtonFragment extends Fragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, rootView);
 
-        rootView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (!changingState) {
-                    Optional<Button> button = getButton();
-                    if (button.isPresent()) {
-                        ButtonState buttonState = button.get().getState();
-                        if (buttonState.uiClickable) {
-                            Log.d("Button Pressed!");
-                            toggleButtonState();
-                        }
-                    }
+        rootView.setOnClickListener(v -> {
+            Optional<Button> buttonOptional = getButton();
+            if (buttonOptional.isPresent()) {
+
+                Button button = buttonOptional.get();
+                if (button.getState().uiClickable) {
+                    Log.d("Button Pressed!");
+                    bus.post(new ToggleButtonStateRequest(getButtonId()));
                 }
             }
         });
@@ -116,32 +108,13 @@ public class ButtonFragment extends Fragment {
         return rootView;
     }
 
-    // This sets a pending local state then requests a remote state change...
-    public void toggleButtonState() {
-
-        // We immediately change local state to pending...
-        Optional<Button> button = getButton();
-        if (button.isPresent()) {
-            ButtonState currentButtonState = button.get().getState();
-            ButtonState proposedButtonState;
-            if (currentButtonState.value) {
-                proposedButtonState = ButtonState.OFF_PENDING;
-            } else {
-                proposedButtonState = ButtonState.ON_PENDING;
-            }
-
-            updateButtonState(proposedButtonState, true);
-            bus.post(new ButtonStateChangeRequest(getButtonId(), proposedButtonState));
-        }
-    }
-
     @Override
     public void onResume() {
         super.onResume();
 
         bus.register(this);
 
-        updateButtonState(false);
+        updateButtonVisualState();
     }
 
     @Override
@@ -163,48 +136,27 @@ public class ButtonFragment extends Fragment {
         getArguments().putString("buttonId", buttonId);
     }
 
-    private void updateButtonState(boolean shouldAnimate) {
-        Optional<Button> button = getButton();
+    private void updateButtonVisualState() {
+        Optional<Button> buttonOptional = getButton();
+        if (buttonOptional.isPresent()) {
 
-        // If communications is just starting with the button, it might not be created yet and
-        // we're just waiting
-        if (button.isPresent()) {
-            updateButtonState(button.get().getState(), shouldAnimate);
+            Button button = buttonOptional.get();
 
-            if (RBApplication.getInstance().getProximalContextEnabled()) {
-                buttonLabelTextView.setVisibility(View.VISIBLE);
-                buttonLabelTextView.setText(button.get().getName());
+            imageView.setImageResource(button.getState().drawableResourceId);
+            buttonLabelTextView.setText(button.getName());
+
+            if (button.getState().uiClickable) {
+                progressView.setVisibility(View.INVISIBLE);
+                progressView.stop();
             } else {
-                buttonLabelTextView.setVisibility(View.INVISIBLE);
-            }
-        }
-    }
-
-    /**
-     * Use this when we want to force a local button state representation regardless of reality
-     */
-    private void updateButtonState(final ButtonState buttonState, boolean shouldAnimate) {
-        Optional<Button> button = getButton();
-        if (button.isPresent()) {
-            imageView.setImageResource(buttonState.drawableResourceId);
-
-            if (shouldAnimate) {
-                changingState = true;
-                progressView.render(buttonState, new ProgressView.AnimationEndListener() {
-                    @Override
-                    public void animationEnded() {
-                        // Just make sure state hasn't changed while we were
-                        // animating...
-                        changingState = false;
-                        updateButtonState(false);
-                    }
-                });
+                progressView.setVisibility(View.VISIBLE);
+                progressView.start(button.getState());
             }
         }
     }
 
     @Subscribe
     public void onButtonUpdatedEvent(final ButtonUpdatedEvent event) {
-        updateButtonState(true);
+        updateButtonVisualState();
     }
 }

@@ -1,7 +1,7 @@
 package com.ndipatri.iot.roboButton.views;
 
-import android.animation.Animator;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -10,7 +10,6 @@ import android.graphics.Paint.Style;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
@@ -83,7 +82,7 @@ public class ProgressView extends View {
         setVisibility(View.GONE);
     }
 
-    public void render(final ButtonState buttonState, final AnimationEndListener listener) {
+    public void start(final ButtonState buttonState) {
 
         setVisibility(View.VISIBLE);
 
@@ -95,32 +94,19 @@ public class ProgressView extends View {
         }
 
         arcAnimator = ObjectAnimator.ofInt(this, "currentValue", 0, 100);
-        arcAnimator.setRepeatCount(0); // execute only once
+        arcAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        arcAnimator.setRepeatMode(ValueAnimator.RESTART);
         arcAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
         arcAnimator.setDuration(animationDurationMillis);
         arcAnimator.setStartDelay(0);
-        arcAnimator.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(Animator animation) {
-            }
 
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                setVisibility(GONE);
-                listener.animationEnded();
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-
-            }
-
-            @Override
-            public void onAnimationRepeat(Animator animation) {
-
-            }
-        });
         arcAnimator.start();
+    }
+
+    public void stop() {
+        if (null != arcAnimator){
+            arcAnimator.cancel();
+        }
     }
 
     protected Paint getPaint(final ButtonState buttonState) {
@@ -176,13 +162,9 @@ public class ProgressView extends View {
                 width - strokeWidth - getPaddingRight(),
                 height - strokeWidth - getPaddingBottom());
 
-        path.addArc(boundingRectangle, -90, 360 * percentage / 100);
+        path.addArc(boundingRectangle, -90 + 360 * percentage / 100, 45);
 
         return path;
-    }
-
-    public interface AnimationEndListener {
-        void animationEnded();
     }
 
     @Override

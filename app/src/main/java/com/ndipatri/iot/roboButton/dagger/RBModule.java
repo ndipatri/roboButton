@@ -53,9 +53,8 @@ public class RBModule {
     @Provides
     @Singleton
     ParticleCloudHelper provideParticleCloudHelper(BusProvider bus,
-                                                   BeaconDao beaconDao,
                                                    ButtonDao buttonDao) {
-            return new ParticleCloudHelper(bus, beaconDao, buttonDao, context);
+            return new ParticleCloudHelper(bus, buttonDao, context);
     }
 
     @Provides
