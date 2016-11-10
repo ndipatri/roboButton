@@ -111,12 +111,12 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         updatedButton.setName(nameEditText.getText().toString());
 
                         if (!updatedButton.getName().equals(button.getName())) {
-                            particleCloudHelper.updateButton(updatedButton).subscribe(
+                            particleCloudHelper.updateButton(button, updatedButton).subscribe(
                                     aVoid -> {
-                                        Toast.makeText(getActivity(), "Updated button name.", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(RBApplication.getInstance(), "Updated button name.", Toast.LENGTH_SHORT).show();
                                     },
                                     throwable -> {
-                                        Toast.makeText(getActivity(), "Failed to update button name.", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(RBApplication.getInstance(), "Failed to update button name.", Toast.LENGTH_SHORT).show();
                                     }
                             );
                         }
@@ -166,7 +166,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                 Button updatedButton = buttonOptional.get();
                 updatedButton.setAutoModeEnabled(autoModeSwitch.isEnabled());
 
-                particleCloudHelper.updateButton(updatedButton).subscribe(
+                particleCloudHelper.updateButton(existingButton, updatedButton).subscribe(
                         aVoid -> {
                             Toast.makeText(getActivity(), "Set AutoMode to '" + autoModeSwitch.isEnabled() + "'.", Toast.LENGTH_SHORT).show();
                         },
@@ -211,7 +211,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         }
                     }
 
-                    particleCloudHelper.updateButton(updatedButton).subscribe(
+                    particleCloudHelper.updateButton(button, updatedButton).subscribe(
                             aVoid -> {
                                 Toast.makeText(getActivity(), "Associated button with nearby beacon.", Toast.LENGTH_SHORT).show();
                             },

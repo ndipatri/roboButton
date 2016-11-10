@@ -115,10 +115,10 @@ public class ProgressView extends View {
         // Currently we only paint if in pending state...
 
         switch (buttonState) {
-            case ON_PENDING:
+            case on_pending:
                 paint = greenPaint;
                 break;
-            case OFF_PENDING:
+            case off_pending:
                 paint = redPaint;
                 break;
             default:

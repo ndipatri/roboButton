@@ -198,12 +198,12 @@ public class SystemStateService extends Service {
                 Button pendingButton = new Button(button);
                 ButtonState desiredState;
                 ButtonState pendingState;
-                if (pendingButton.getState().equals(ButtonState.ON)) {
-                    desiredState = ButtonState.OFF;
-                    pendingState = ButtonState.OFF_PENDING;
+                if (pendingButton.getState().equals(ButtonState.on)) {
+                    desiredState = ButtonState.off;
+                    pendingState = ButtonState.off_pending;
                 } else {
-                    desiredState = ButtonState.ON;
-                    pendingState = ButtonState.ON_PENDING;
+                    desiredState = ButtonState.on;
+                    pendingState = ButtonState.on_pending;
                 }
                 pendingButton.setState(pendingState);
                 buttonDao.replaceButton(pendingButton);
@@ -214,7 +214,7 @@ public class SystemStateService extends Service {
                 Button desiredButton = new Button(button);
                 desiredButton.setState(desiredState);
 
-                particleCloudHelper.updateButton(desiredButton).subscribe(
+                particleCloudHelper.updateButton(button, desiredButton).subscribe(
                         aVoid -> {},
                         throwable -> {
                             String msg = "Failed to update button state.";
@@ -236,12 +236,12 @@ public class SystemStateService extends Service {
 
             Button updatedButton = new Button(button);
             if (!button.isEnabled() && buttonEnabledStateRequest.enabled) {
-                updatedButton.setState(ButtonState.OFF_PENDING);
+                updatedButton.setState(ButtonState.off_pending);
             } else if (button.isEnabled() && !buttonEnabledStateRequest.enabled) {
-                updatedButton.setState(ButtonState.DISABLED);
+                updatedButton.setState(ButtonState.disabled);
             }
 
-            particleCloudHelper.updateButton(updatedButton).subscribe(
+            particleCloudHelper.updateButton(button, updatedButton).subscribe(
                     aVoid -> {
                         Toast.makeText(SystemStateService.this, "Updated 'enabled' button tate.", Toast.LENGTH_SHORT).show();
                     },

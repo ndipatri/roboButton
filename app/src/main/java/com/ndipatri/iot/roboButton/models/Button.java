@@ -32,6 +32,10 @@ public class Button {
         return id;
     }
 
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public String getName() {
         return name;
     }
@@ -65,7 +69,7 @@ public class Button {
     }
 
     public boolean isEnabled() {
-        return state != ButtonState.DISABLED;
+        return state != ButtonState.disabled;
     }
 
     @Override

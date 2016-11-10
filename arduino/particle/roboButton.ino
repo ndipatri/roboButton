@@ -2,16 +2,13 @@ int BUTTON = D0;
 int RELAY = D1;
 int LED = D7;
 
-int autoModeEnabled;
-String associatedBeaconId;
-
+// valid state values
 String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
 String BUTTON_STATE_DISABLED = "disabled";
 
-String state = BUTTON_STATE_OFF;
-
-String name = "a roboButton";
+// :: <autoMode> :: <associatedBeaconId> :: <state> ::
+String compositeState = "::false::::off::";
 
 // Records actual toggle button position (HIGH or LOW);
 // Note this is different that the current state of
@@ -24,21 +21,17 @@ void setup() {
     pinMode(RELAY, OUTPUT);               // sets pin as output
     pinMode(BUTTON, INPUT_PULLDOWN);      // sets pin as input
 
-    Particle.variable("autoMode", autoModeEnabled);
-    Particle.variable("beaconId", associatedBeaconId);
-    Particle.variable("state", state);
-    Particle.variable("name", name);
+    Particle.variable("state", compositeState);
+    Particle.function("updateState", updateCompositeState);
 
-    Particle.function("setAutoMode", setAutoMode);
-    Particle.function("setBeaconId", setBeaconId);
-    Particle.function("setState", setState);
-    Particle.function("setName", setName);
-
-    Particle.publish("rbStartup", NULL, 60, PRIVATE);
+    // A new particle is coming online, time for clients to
+    // re-up!
+    Particle.publish("rbSOTW", "rbSOTW", 60, PUBLIC);
 }
 
-
 void loop() {
+
+    String state = getState();
 
     // Process local input
     if (!state.equals(BUTTON_STATE_DISABLED)) {
@@ -51,23 +44,46 @@ void loop() {
         previousButtonPosition = currentButtonPosition;
     }
 
-    delay(200); // save power
+    delay(200); // save some trees
 }
 
+int updateCompositeState(String _compositeState) {
+
+    compositeState = _compositeState;
+
+    publishCompositeStateEvent();
+    updateRelayState();
+
+    return 1;
+}
+
+// assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
 void toggleState() {
+
+    String state = getState();
+
     if (state.equals(BUTTON_STATE_ON)) {
-        state = BUTTON_STATE_OFF;
-        updateRelayState();
-    } else
-    if (state.equals(BUTTON_STATE_OFF)) {
-        state = BUTTON_STATE_ON;
-        updateRelayState();
+        setState(BUTTON_STATE_OFF);
+    } else {
+        setState(BUTTON_STATE_ON);
     }
 
-    Particle.publish("rbState", NULL, 60, PRIVATE);
+    publishCompositeStateEvent();
+}
+
+void publishCompositeStateEvent() {
+    // clients need to update their state representation
+    // for this particle!
+    Particle.publish("rbState",
+                     "rbState" + compositeState,
+                     60,
+                     PUBLIC);
 }
 
 void updateRelayState() {
+
+    String state = getState();
+
     if (state.equals(BUTTON_STATE_ON)) {
         digitalWrite(RELAY, HIGH);
         digitalWrite(LED, HIGH);
@@ -77,40 +93,40 @@ void updateRelayState() {
     }
 }
 
-int setAutoMode(String enabledString) {
-    if (enabledString.equals("true")) {
-        autoModeEnabled = true;
-    } else {
-        autoModeEnabled = false;
+String getState() {
+  return getCompositeValue(3);
+}
+
+void setState(String _state) {
+  return setCompositeValue(3, _state);
+}
+
+// 1 yields first value, etc.
+// we're parsing :: <autoMode> :: <associatedBeaconId> :: <state> ::
+String getCompositeValue(int valueIndex) {
+
+    int startIndex = 0;
+    int endIndex = 0;
+    for (int index=0; index<valueIndex; index++) {
+        startIndex = endIndex+2;
+        endIndex = compositeState.indexOf("::", startIndex);
     }
 
-    Particle.publish("rbAutoMode", NULL, 60, PRIVATE);
-    return 1;
+    return compositeState.substring(startIndex, endIndex);
 }
 
-int setBeaconId(String _associatedBeaconId) {
-    associatedBeaconId = _associatedBeaconId;
+// 1 yields insert into first value, etc.
+// we're inserting within :: <autoMode> :: <associatedBeaconId> :: <state> ::
+void setCompositeValue(int valueIndex, String newValue) {
 
-    Particle.publish("rbAssociatedBeaconId", NULL, 60, PRIVATE);
-    return 1;
-}
-
-int setName(String _name) {
-    name = _name;
-
-    Particle.publish("rbName", NULL, 60, PRIVATE);
-    return 1;
-}
-
-int setState(String desiredState) {
-    if (desiredState.equals(BUTTON_STATE_ON) || desiredState.equals(BUTTON_STATE_OFF) || desiredState.equals(BUTTON_STATE_DISABLED)) {
-        state = desiredState;
-        updateRelayState();
-
-        Particle.publish("rbState", NULL, 60, PRIVATE);
-
-        return 1;
-    } else {
-        return 0;
+    int startIndex = 0;
+    int endIndex = 0;
+    for (int index=0; index<valueIndex; index++) {
+        startIndex = endIndex+2;
+        endIndex = compositeState.indexOf("::", startIndex);
     }
+
+    compositeState = compositeState.substring(0, startIndex) +
+                     newValue +
+                     compositeState.substring(endIndex);
 }
