@@ -46,11 +46,11 @@ public class NotificationHelper {
 
         StringBuilder sbuf = new StringBuilder("");
 
-        if (button.getState() == ButtonState.DISABLED) {
+        if (button.getState() == ButtonState.disabled) {
             sbuf.append(" enable ");
         } else {
             sbuf.append("Turn");
-            sbuf.append(ButtonState.OFF == button.getState() ? " on " : " off ");
+            sbuf.append(ButtonState.off == button.getState() ? " on " : " off ");
         }
 
         sbuf.append(button.getName()).append(" near ");
@@ -79,7 +79,7 @@ public class NotificationHelper {
         contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
         notification.contentView = contentView;
 
-        if (button.getState() == ButtonState.DISABLED) {
+        if (button.getState() == ButtonState.disabled) {
             Intent enableIntent = new Intent(context, EnableReceiver.class);
             enableIntent.putExtra(EnableReceiver.BUTTON_ID, button.getId());
             enableIntent.setAction(EnableReceiver.ENABLE_ACTION);

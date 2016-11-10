@@ -1,21 +1,14 @@
 package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
-import android.support.annotation.WorkerThread;
-import android.widget.Toast;
 
 import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
-import com.ndipatri.iot.roboButton.events.ButtonStateChangeRequest;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
-import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.squareup.otto.Subscribe;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -69,9 +62,9 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-        .cache()
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+                .cache()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     // Idempotent
@@ -79,17 +72,29 @@ public class ParticleCloudHelper {
 
         if (null == cloudSubscription) {
 
-            // NJD TODO - For now assume these callbacks are NOT done on UI THread..
-            // need to test this assertion.
             getSubscriptionToCloudEvents(new ParticleEventHandler() {
                 @Override
                 public void onEvent(String eventName, ParticleEvent particleEvent) {
-                    Log.d(String.format("onEvent(): %s", particleEvent));
 
-                    // NJD TODO - For now, use any event as an excuse to reload ParticleDevices
-                    // into our local ButtonDao.....  Obviously, this will be too noisy for
-                    // real purposes... but ok for now...
-                    refreshLocalCacheWithCloudData().subscribe(aVoid -> {
+                    String dataPayload = particleEvent.dataPayload;
+
+                    // NJD TODO - This is a hack as we need to embed the 'eventName'
+                    // in the payload.. 'eventName' is always coming back as 'message'...
+                    if (null != dataPayload) {
+                        int firstDelimIndex = dataPayload.indexOf("::");
+
+                        eventName = dataPayload.substring(0, firstDelimIndex);
+                        String adjustedDataPayload = dataPayload.substring(firstDelimIndex);
+
+                        particleEvent = new ParticleEvent(particleEvent.deviceId,
+                                adjustedDataPayload,
+                                particleEvent.publishedAt,
+                                particleEvent.timeToLive);
+                    }
+
+                    Log.d(String.format("New Event: '%s' with data '%s'.", eventName, dataPayload));
+
+                    refreshLocalCacheWithFromCloudEvent(CloudEventType.fromString(eventName), particleEvent).subscribe(aVoid -> {
                         bus.post(new ButtonUpdatedEvent());
                     });
                 }
@@ -100,24 +105,24 @@ public class ParticleCloudHelper {
                 }
             })
 
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
 
-            .subscribe(
+                    .subscribe(
 
-                cloudSubscription -> {
-                    this.cloudSubscription = cloudSubscription;
-                    Log.d("Successfully registered for Particle Cloud events (" + cloudSubscription + "').");
+                            cloudSubscription -> {
+                                this.cloudSubscription = cloudSubscription;
+                                Log.d("Successfully registered for Particle Cloud events ('" + cloudSubscription + "').");
 
-                    Log.d("Retrieving 'state-of-the-world'.");
-                    refreshLocalCacheWithCloudData().subscribe(aVoid -> {
-                        bus.post(new ButtonUpdatedEvent());
-                    });
-                },
+                                Log.d("Retrieving 'state-of-the-world'.");
+                                refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(aVoid -> {
+                                    bus.post(new ButtonUpdatedEvent());
+                                });
+                            },
 
-                throwable -> {
-                    Log.d("Unsuccessfully registered for Particle Cloud events (" + cloudSubscription + "').");
-                });
+                            throwable -> {
+                                Log.d("Unsuccessfully registered for Particle Cloud events (" + cloudSubscription + "').");
+                            });
         }
     }
 
@@ -127,79 +132,122 @@ public class ParticleCloudHelper {
         if (null != cloudSubscription) {
 
             initParticleCloud()
-                .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+                    .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
-                    if (cloudSubscription == null) {
-                        Log.d("Already unsubscribed from Particle Cloud.");
-                    } else {
+                        if (cloudSubscription == null) {
+                            Log.d("Already unsubscribed from Particle Cloud.");
+                        } else {
+
+                            try {
+                                ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
+                            } catch (ParticleCloudException e) {
+                                subscriber.onError(e);
+                            }
+                            cloudSubscription = null;
+                        }
+
+                        subscriber.onNext(null);
+                        subscriber.onCompleted();
+                    })
+
+                            .subscribeOn(Schedulers.io())
+                            .observeOn(AndroidSchedulers.mainThread()))
+
+                    .subscribe(
+                            aVoid -> {
+                                Log.d("Successfully unsubscribed from Particle Cloud.");
+                            },
+
+                            throwable -> {
+                                Log.d("Unsuccessfully unsubscribed from Particle Cloud.");
+                            });
+        }
+    }
+
+    public Observable<Void> updateButton(final Button oldButton, final Button updatedButton) {
+        return getDevice(updatedButton.getId())
+                .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+
+                    if (!oldButton.getName().equals(updatedButton.getName())) {
+                        // we don't want a name change failure to interrupt our state change
+                        // operation below.. so only do this when necessary!
 
                         try {
-                            ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
+                            // The 'setName' particleDevice function is purely a cloud function, so if
+                            // it succeeds we can assume this new value immediately.
+                            particleDevice.setName(updatedButton.getName());
+
+                            Button updatedNameButton = new Button(oldButton);
+                            updatedNameButton.setName(updatedNameButton.getName());
+                            buttonDao.replaceButton(updatedButton);
+
                         } catch (ParticleCloudException e) {
                             subscriber.onError(e);
                         }
-                        cloudSubscription = null;
                     }
+
+                    try {
+                        String buttonUpdateString = renderPayloadFromButton(updatedButton);
+
+                        // We send a request to update button state, but we don't update this
+                        // state locally... we wait for an update event back from the button
+                        // itself, confirming the state change.
+                        int success = particleDevice.callFunction("updateState", Arrays.asList(buttonUpdateString));
+                        if (success != 1) {
+                            subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                        }
+                    } catch (ParticleCloudException e) {
+                        subscriber.onError(e);
+                    } catch (IOException e) {
+                        subscriber.onError(e);
+                    } catch (ParticleDevice.FunctionDoesNotExistException e) {
+                        subscriber.onError(e);
+                    }
+
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
                 })
 
                 .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread()))
-
-                .subscribe(
-                    aVoid -> {
-                        Log.d("Successfully unsubscribed from Particle Cloud.");
-                    },
-
-                    throwable -> {
-                        Log.d("Unsuccessfully unsubscribed from Particle Cloud.");
-                    });
-        }
+                .observeOn(AndroidSchedulers.mainThread()));
     }
 
-    public Observable<Void> updateButton(final Button button) {
-        return getDevice(button.getId())
-            .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+    private Observable<Void> refreshLocalCacheWithFromCloudEvent(final CloudEventType cloudEventType, final ParticleEvent particleEvent) {
 
-                try {
-                    int success = particleDevice.callFunction("setState", Arrays.asList(button.getState().description));
-                    if (success != 1) {
-                        subscriber.onError(new Exception("Function 'setState' was unsuccessful."));
-                    }
+        // By default, we are going to communicate back to the cloud to retrieve ALL buttons
+        // and refresh our local cache...
+        Observable<Void> refreshObservable = refreshStateOfTheWorld();
 
-                    success = particleDevice.callFunction("setAutoMode", Arrays.asList(button.isAutoModeEnabled() ? "true" : "false"));
-                    if (success != 1) {
-                        subscriber.onError(new Exception("Function 'setAutoMode' was unsuccessful."));
-                    }
+        if (cloudEventType == CloudEventType.rbState) {
 
-                    success = particleDevice.callFunction("setName", Arrays.asList(button.getName()));
-                    if (success != 1) {
-                        subscriber.onError(new Exception("Function 'setName' was unsuccessful."));
-                    }
+            // Instead our cloud event is specific enough that we can simply update our local cache
+            // directly.
+            final Optional<Button> originalButtonOptional = buttonDao.getButton(particleEvent.deviceId);
+            if (originalButtonOptional.isPresent()) {
+                refreshObservable = Observable.create(subscriber -> {
 
-                    success = particleDevice.callFunction("setBeaconId", Arrays.asList(button.getAssociatedBeaconId()));
-                    if (success != 1) {
-                        subscriber.onError(new Exception("Function 'setBeaconId' was unsuccessful."));
-                    }
+                    Button updatedButton = new Button(originalButtonOptional.get());
+
+                    updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
+
+                    buttonDao.replaceButton(updatedButton);
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
-                } catch (ParticleCloudException e) {
-                    subscriber.onError(e);
-                } catch (IOException e) {
-                    subscriber.onError(e);
-                } catch (ParticleDevice.FunctionDoesNotExistException e) {
-                    subscriber.onError(e);
-                }
-            })
+                });
+            } else {
+                Log.d("Received update for unknown button.  Refreshing state of the world...");
+                refreshObservable = refreshStateOfTheWorld();
+            }
+        }
 
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread()));
+        return refreshObservable
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
-    private Observable<Void> refreshLocalCacheWithCloudData() {
+    protected Observable<Void> refreshStateOfTheWorld() {
 
         return getButtonsFromCloud()
 
@@ -212,10 +260,9 @@ public class ParticleCloudHelper {
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
-                })
-
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread()));
+                }))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<Long> getSubscriptionToCloudEvents(final ParticleEventHandler handler) {
@@ -224,8 +271,8 @@ public class ParticleCloudHelper {
 
                     Long subscriptionId = null;
                     try {
-                        // NJD TODO 'null' gives us ALL events. this might be too much.. not sure.
-                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents("rb", handler);
+                        // All events starting with "rb"
+                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToAllEvents("rb", handler);
                     } catch (IOException e) {
                         subscriber.onError(e);
                     }
@@ -233,26 +280,8 @@ public class ParticleCloudHelper {
                     subscriber.onCompleted();
                 })
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread()));
-    }
-
-    private void updateLocalCacheWithLatestParticleDevices() {
-
-        getButtonsFromCloud()
-
-            // collect stream of cloud buttons into single list...
-            .collect(() -> new ArrayList<Button>(),
-                           (listOfParticleButtons, button) -> listOfParticleButtons.add(button))
-
-              .subscribe(
-                    buttonsFromCloud -> {
-                        buttonDao.replaceButtons(buttonsFromCloud);
-                    },
-
-                    throwable -> {
-                        Log.e("Exception retrieving latest particles devices from cloud.", throwable);
-                    });
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread()));
     }
 
     private Observable<Button> getButtonsFromCloud() {
@@ -282,8 +311,8 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<ParticleDevice> getDevice(String deviceId) {
@@ -300,54 +329,78 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<Button> renderButton(final ParticleDevice particleDevice) {
 
         return Observable.create((Observable.OnSubscribe<Button>) subscriber -> {
 
-                boolean autoModeEnabled = false;
-                try {
-                    autoModeEnabled = particleDevice.getIntVariable("autoMode") > 0;
-                } catch (ParticleDevice.VariableDoesNotExistException e) {
-                    Log.e("Photon does not have 'autoMode' variable.  Assuming 'false' value.", e);
-                } catch (Exception e) {
-                    Log.e("Exception retrieving 'autoMode' variable for Photon. Assuming 'false' value.", e);
-                }
+            try {
+                String compositeState = particleDevice.getStringVariable("state");
+                String deviceName = particleDevice.getName();
 
-                String associatedBeaconId = null;
-                try {
-                    associatedBeaconId = particleDevice.getStringVariable("beaconId");
-                } catch (ParticleDevice.VariableDoesNotExistException e) {
-                    Log.e("Photon does not have 'beaconId' variable.  Assuming null value.", e);
-                } catch (Exception e) {
-                    Log.e("Exception retrieving 'beaconId' variable.  Assuming null value.", e);
-                }
-
-                ButtonState state = ButtonState.OFFLINE;
+                Button renderedButton = new Button();
+                renderedButton.setId(particleDevice.getID());
+                renderedButton.setName(deviceName);
+                updateButtonWithCompositeState(renderedButton, compositeState);
 
                 boolean particleConnected = particleDevice.isConnected();
-                if (particleConnected) {
-
-                    state = ButtonState.UNKNOWN;
-                    try {
-                        String buttonStateString = particleDevice.getStringVariable("state");
-
-                        state = ButtonState.fromString(buttonStateString);
-                    } catch (ParticleDevice.VariableDoesNotExistException e) {
-                        Log.e("Photon does not have 'state' variable.  Assuming 'UNKNOWN' value.", e);
-                    } catch (Exception e) {
-                        Log.e("Exception retrieving 'autoModeEnabled' variable for Photon. Assuming 'false' value.", e);
-                    }
+                if (!particleConnected) {
+                    renderedButton.setState(ButtonState.unknown);
                 }
 
-                subscriber.onNext(new Button(particleDevice.getID(), particleDevice.getName(), autoModeEnabled, state, associatedBeaconId));
+                subscriber.onNext(renderedButton);
                 subscriber.onCompleted();
+
+            } catch (ParticleDevice.VariableDoesNotExistException e) {
+                subscriber.onError(new Exception("Photo does not have 'state' variable."));
+            } catch (Exception e) {
+                subscriber.onError(new Exception("Exception retrieving 'state' variable."));
+            }
         })
 
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
+    }
+
+    // Composite state looks like:
+    // :: <autoModeEnabled> :: <associatedBeaconId> :: <state> ::
+
+    private void updateButtonWithCompositeState(Button button, String compositeState) {
+
+        String[] payloadArray = compositeState.split("::");
+        button.setAutoModeEnabled(Boolean.parseBoolean(payloadArray[1]));
+        button.setAssociatedBeaconId(payloadArray[2]);
+        button.setState(ButtonState.valueOf(payloadArray[3]));
+    }
+
+    private String renderPayloadFromButton(Button button) {
+
+        String autoModeEnabledString = button.isAutoModeEnabled() ? "true" : "false";
+        String associatedBeaconIdString = button.getAssociatedBeaconId();
+        String stateString = button.getState().name();
+
+        return  "::" +
+                autoModeEnabledString + "::" +
+                associatedBeaconIdString + "::" +
+                stateString + "::";
+    }
+
+    public enum CloudEventType {
+        rbSOTW,
+        rbState,
+        ;
+
+        public static CloudEventType fromString(String eventName) {
+            for (CloudEventType cloudEvent : values()) {
+                if (eventName.equals(cloudEvent.name())) {
+                    return cloudEvent;
+                }
+            }
+
+            return rbSOTW;
+        }
     }
 }

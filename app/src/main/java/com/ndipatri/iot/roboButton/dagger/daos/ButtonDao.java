@@ -73,7 +73,7 @@ public class ButtonDao {
     /**
      * @param nearyBeacon If null, all connected buttons are returned.
      */
-    private final Predicate<Button> CONNECTED_BUTTON_PREDICATE = button -> button.getState() != ButtonState.OFFLINE;
+    private final Predicate<Button> CONNECTED_BUTTON_PREDICATE = button -> button.getState() != ButtonState.offline;
     public ImmutableList<Button> getAllConnectedButtonsForBeacon(EddystoneBeacon nearbyBeacon) {
 
         Collection<Button> connectedButtons = Collections2.filter(allKnownButtons.values(), CONNECTED_BUTTON_PREDICATE);
