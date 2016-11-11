@@ -82,14 +82,15 @@ public class ParticleCloudHelper {
                     // in the payload.. 'eventName' is always coming back as 'message'...
                     if (null != dataPayload) {
                         int firstDelimIndex = dataPayload.indexOf("::");
+                        if (firstDelimIndex > 0) {
+                            eventName = dataPayload.substring(0, firstDelimIndex);
+                            String adjustedDataPayload = dataPayload.substring(firstDelimIndex);
 
-                        eventName = dataPayload.substring(0, firstDelimIndex);
-                        String adjustedDataPayload = dataPayload.substring(firstDelimIndex);
-
-                        particleEvent = new ParticleEvent(particleEvent.deviceId,
-                                adjustedDataPayload,
-                                particleEvent.publishedAt,
-                                particleEvent.timeToLive);
+                            particleEvent = new ParticleEvent(particleEvent.deviceId,
+                                    adjustedDataPayload,
+                                    particleEvent.publishedAt,
+                                    particleEvent.timeToLive);
+                        }
                     }
 
                     Log.d(String.format("New Event: '%s' with data '%s'.", eventName, dataPayload));
@@ -271,8 +272,8 @@ public class ParticleCloudHelper {
 
                     Long subscriptionId = null;
                     try {
-                        // All events starting with "rb"
-                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToAllEvents("rb", handler);
+                        //subscriptionId = ParticleCloudSDK.getCloud().subscribeToAllEvents("rb", handler);
+                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
                     } catch (IOException e) {
                         subscriber.onError(e);
                     }
@@ -338,24 +339,24 @@ public class ParticleCloudHelper {
         return Observable.create((Observable.OnSubscribe<Button>) subscriber -> {
 
             try {
-                String compositeState = particleDevice.getStringVariable("state");
                 String deviceName = particleDevice.getName();
 
                 Button renderedButton = new Button();
                 renderedButton.setId(particleDevice.getID());
                 renderedButton.setName(deviceName);
-                updateButtonWithCompositeState(renderedButton, compositeState);
 
-                boolean particleConnected = particleDevice.isConnected();
-                if (!particleConnected) {
-                    renderedButton.setState(ButtonState.unknown);
+                if (particleDevice.isConnected()) {
+                    String compositeState = particleDevice.getStringVariable("state");
+                    updateButtonWithCompositeState(renderedButton, compositeState);
+                } else {
+                    renderedButton.setState(ButtonState.offline);
                 }
 
                 subscriber.onNext(renderedButton);
                 subscriber.onCompleted();
 
             } catch (ParticleDevice.VariableDoesNotExistException e) {
-                subscriber.onError(new Exception("Photo does not have 'state' variable."));
+                subscriber.onError(new Exception("Photon does not have 'state' variable."));
             } catch (Exception e) {
                 subscriber.onError(new Exception("Exception retrieving 'state' variable."));
             }
@@ -376,6 +377,9 @@ public class ParticleCloudHelper {
         button.setState(ButtonState.valueOf(payloadArray[3]));
     }
 
+    // Keep in mind this payload is limited by the Particle Cloud API to be 63 characters
+    // in length...
+    // NJD TODO - need to truncate something to maintain this limit..
     private String renderPayloadFromButton(Button button) {
 
         String autoModeEnabledString = button.isAutoModeEnabled() ? "true" : "false";
