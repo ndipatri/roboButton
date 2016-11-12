@@ -77,6 +77,7 @@ public class ParticleCloudHelper {
                 public void onEvent(String eventName, ParticleEvent particleEvent) {
 
                     String dataPayload = particleEvent.dataPayload;
+                    Log.d(String.format("New Event: Raw payload is '%s'.", dataPayload));
 
                     // NJD TODO - This is a hack as we need to embed the 'eventName'
                     // in the payload.. 'eventName' is always coming back as 'message'...
@@ -169,6 +170,30 @@ public class ParticleCloudHelper {
         return getDevice(updatedButton.getId())
                 .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
+                    boolean stateChanged = false;
+                    try {
+                        String updatedButtonStateString = renderPayloadFromButton(updatedButton);
+                        String oldButtonStateString = renderPayloadFromButton(oldButton);
+                        if (!updatedButtonStateString.equals(oldButtonStateString)) {
+
+                            // We send a request to update button state, but we don't update this
+                            // state locally... we wait for an update event back from the button
+                            // itself, confirming the state change.
+                            int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
+                            if (success != 1) {
+                                subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                            } else {
+                                stateChanged = true;
+                            }
+                        }
+                    } catch (ParticleCloudException e) {
+                        subscriber.onError(e);
+                    } catch (IOException e) {
+                        subscriber.onError(e);
+                    } catch (ParticleDevice.FunctionDoesNotExistException e) {
+                        subscriber.onError(e);
+                    }
+
                     if (!oldButton.getName().equals(updatedButton.getName())) {
                         // we don't want a name change failure to interrupt our state change
                         // operation below.. so only do this when necessary!
@@ -182,29 +207,17 @@ public class ParticleCloudHelper {
                             updatedNameButton.setName(updatedNameButton.getName());
                             buttonDao.replaceButton(updatedButton);
 
+                            if (!stateChanged) {
+                                // we've updated the name of our button, but since we also
+                                // didn't change state, we can't expect an event back from
+                                // the particle cloud, so we should create local event...
+                                bus.post(new ButtonUpdatedEvent());
+                            }
+
                         } catch (ParticleCloudException e) {
                             subscriber.onError(e);
                         }
                     }
-
-                    try {
-                        String buttonUpdateString = renderPayloadFromButton(updatedButton);
-
-                        // We send a request to update button state, but we don't update this
-                        // state locally... we wait for an update event back from the button
-                        // itself, confirming the state change.
-                        int success = particleDevice.callFunction("updateState", Arrays.asList(buttonUpdateString));
-                        if (success != 1) {
-                            subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
-                        }
-                    } catch (ParticleCloudException e) {
-                        subscriber.onError(e);
-                    } catch (IOException e) {
-                        subscriber.onError(e);
-                    } catch (ParticleDevice.FunctionDoesNotExistException e) {
-                        subscriber.onError(e);
-                    }
-
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
@@ -272,7 +285,6 @@ public class ParticleCloudHelper {
 
                     Long subscriptionId = null;
                     try {
-                        //subscriptionId = ParticleCloudSDK.getCloud().subscribeToAllEvents("rb", handler);
                         subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
                     } catch (IOException e) {
                         subscriber.onError(e);
@@ -281,8 +293,8 @@ public class ParticleCloudHelper {
                     subscriber.onCompleted();
                 })
 
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread()));
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread()));
     }
 
     private Observable<Button> getButtonsFromCloud() {
@@ -362,8 +374,8 @@ public class ParticleCloudHelper {
             }
         })
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     // Composite state looks like:
@@ -373,7 +385,13 @@ public class ParticleCloudHelper {
 
         String[] payloadArray = compositeState.split("::");
         button.setAutoModeEnabled(Boolean.parseBoolean(payloadArray[1]));
-        button.setAssociatedBeaconId(payloadArray[2]);
+
+        String associatedBeaconIdString = payloadArray[2];
+        if (associatedBeaconIdString.equals("null")) {
+            button.setAssociatedBeaconId(null);
+        } else {
+            button.setAssociatedBeaconId(associatedBeaconIdString);
+        }
         button.setState(ButtonState.valueOf(payloadArray[3]));
     }
 

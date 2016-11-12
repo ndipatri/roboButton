@@ -235,11 +235,7 @@ public class SystemStateService extends Service {
             final Button button = buttonOptional.get();
 
             Button updatedButton = new Button(button);
-            if (!button.isEnabled() && buttonEnabledStateRequest.enabled) {
-                updatedButton.setState(ButtonState.off_pending);
-            } else if (button.isEnabled() && !buttonEnabledStateRequest.enabled) {
-                updatedButton.setState(ButtonState.disabled);
-            }
+            updatedButton.enableButton(buttonEnabledStateRequest.enabled);
 
             particleCloudHelper.updateButton(button, updatedButton).subscribe(
                     aVoid -> {

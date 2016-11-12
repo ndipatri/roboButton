@@ -152,8 +152,6 @@ public class MainActivity extends RoboBaseActivity {
 
         // Upper part of screen
         if (onlineButtonsExist) {
-            Log.d("At least one relevant button, rendering ...");
-
             indeterminateProgressBar.setVisibility(View.GONE);
             scanningTextView.setVisibility(View.GONE);
 
@@ -397,9 +395,9 @@ public class MainActivity extends RoboBaseActivity {
 
             String buttonId = connectedButton.getId();
 
-            Log.d("Rendering fragment for button '" + connectedButton + "'.");
-
             if (!buttonsWithFragments.contains(buttonId)) {
+                Log.d("Rendering fragment for button '" + connectedButton + "'.");
+
                 Optional<Button> button = buttonDao.getButton(buttonId);
                 if (button.isPresent()) {
                     // We don't want to animate a button in a transient state...
