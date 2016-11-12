@@ -68,6 +68,14 @@ public class Button {
         this.state = state;
     }
 
+    public void enableButton(boolean enable) {
+        if (!isEnabled() && enable) {
+            setState(ButtonState.off_pending);
+        } else if (isEnabled() && !enable) {
+            setState(ButtonState.disabled);
+        }
+    }
+
     public boolean isEnabled() {
         return state != ButtonState.disabled;
     }

@@ -22,14 +22,10 @@ import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
@@ -56,6 +52,10 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     @Inject
     BusProvider bus;
+
+    // This is our local 'copy' of our button.  This will not change until either
+    // this fragment is re-created or the user clicks 'Done'.
+    protected Button buttonToUpdate;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -100,27 +100,44 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
+        Optional<Button> buttonOptional = buttonDao.getButton(getButtonId());
+        if (buttonOptional.isPresent()) {
+            this.buttonToUpdate = buttonOptional.get();
+        } else {
+            Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
+            dismiss();
+
+            return null;
+        }
+
         builder.setTitle(dialogTitle)
                 .setView(dialogView)
                 .setNeutralButton("Done", (dialog, which) -> {
 
-                    if (getButton().isPresent()) {
-                        final Button button = getButton().get();
+                    Button updatedButton = new Button(buttonToUpdate);
 
-                        Button updatedButton = new Button(button);
-                        updatedButton.setName(nameEditText.getText().toString());
+                    updatedButton.setName(nameEditText.getText().toString());
+                    updatedButton.setAutoModeEnabled(autoModeSwitch.isChecked());
+                    updatedButton.enableButton(enabledSwitch.isChecked());
 
-                        if (!updatedButton.getName().equals(button.getName())) {
-                            particleCloudHelper.updateButton(button, updatedButton).subscribe(
-                                    aVoid -> {
-                                        Toast.makeText(RBApplication.getInstance(), "Updated button name.", Toast.LENGTH_SHORT).show();
-                                    },
-                                    throwable -> {
-                                        Toast.makeText(RBApplication.getInstance(), "Failed to update button name.", Toast.LENGTH_SHORT).show();
-                                    }
-                            );
+                    if (attachedSwitch.getVisibility() == View.VISIBLE) {
+                        if (!attachedSwitch.isChecked()) {
+                            updatedButton.setAssociatedBeaconId(null);
+                        } else {
+                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+                            if (closestBeaconOptional.isPresent()) {
+                                Beacon beacon = new Beacon(closestBeaconOptional.get());
+                                updatedButton.setAssociatedBeaconId(beacon.getBeaconName());
+                            }
                         }
                     }
+
+                    particleCloudHelper.updateButton(buttonToUpdate, updatedButton).subscribe(
+                            aVoid -> {},
+                            throwable -> {
+                                Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to update Button.", Toast.LENGTH_SHORT).show();
+                            }
+                    );
                 });
 
         Dialog dialog = builder.create();
@@ -148,79 +165,26 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         bus.unregister(this);
     }
 
-    protected Optional<Button> getButton() {
-        return buttonDao.getButton(getButtonId());
-    }
-
     protected void setupViews() {
 
-        final Button existingButton = getButton().get();
+        nameEditText.setText(buttonToUpdate.getName());
 
-        nameEditText.setText(existingButton.getName());
+        autoModeSwitch.setChecked(buttonToUpdate.isAutoModeEnabled());
+        enabledSwitch.setChecked(buttonToUpdate.isEnabled());
 
-        autoModeSwitch.setChecked(existingButton.isAutoModeEnabled());
-        autoModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        if (null == buttonToUpdate.getAssociatedBeaconId()) {
+            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
 
-            Optional<Button> buttonOptional = getButton();
-            if (buttonOptional.isPresent()) {
-                Button updatedButton = buttonOptional.get();
-                updatedButton.setAutoModeEnabled(autoModeSwitch.isEnabled());
-
-                particleCloudHelper.updateButton(existingButton, updatedButton).subscribe(
-                        aVoid -> {
-                            Toast.makeText(getActivity(), "Set AutoMode to '" + autoModeSwitch.isEnabled() + "'.", Toast.LENGTH_SHORT).show();
-                        },
-                        throwable -> {
-                            Toast.makeText(getActivity(), "Failed to update autoMode.", Toast.LENGTH_SHORT).show();
-                        }
-                );
+            if (!closestBeaconOptional.isPresent()) {
+                attachedSwitch.setVisibility(View.GONE);
+            } else {
+                attachedSwitch.setVisibility(View.VISIBLE);
+                attachedSwitch.setChecked(false);
             }
-        });
-
-        enabledSwitch.setChecked(existingButton.isEnabled());
-        enabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            Log.d("Enabled switch has been changed (" + isChecked + ").");
-            if (getButton().get().isEnabled() != isChecked) {
-                bus.post(new ButtonEnabledStateRequest(getButtonId(), enabledSwitch.isChecked()));
-            }
-        });
-
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-        if (!closestBeaconOptional.isPresent()) {
-            attachedSwitch.setVisibility(View.GONE);
-            attachedSwitch.setOnCheckedChangeListener(null);
         } else {
+            // If the button is already attached, it doesn't matter what beacons are nearby...
             attachedSwitch.setVisibility(View.VISIBLE);
-
-            attachedSwitch.setChecked(existingButton.getAssociatedBeaconId() != null);
-            attachedSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                Log.d("Attach switch has been changed (" + isChecked + ").");
-
-                if (getButton().isPresent()) {
-                    final Button button = getButton().get();
-
-                    Button updatedButton = new Button(button);
-
-                    if (!attachedSwitch.isEnabled()) {
-                        updatedButton.setAssociatedBeaconId(null);
-                    } else {
-                        final Optional<EddystoneBeacon> closestBeacon = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-                        if (closestBeacon.isPresent()) {
-                            Beacon beacon = new Beacon(closestBeaconOptional.get());
-                            updatedButton.setAssociatedBeaconId(beacon.getBeaconName());
-                        }
-                    }
-
-                    particleCloudHelper.updateButton(button, updatedButton).subscribe(
-                            aVoid -> {
-                                Toast.makeText(getActivity(), "Associated button with nearby beacon.", Toast.LENGTH_SHORT).show();
-                            },
-                            throwable -> {
-                                Toast.makeText(getActivity(), "Failed to associated button with nearby beacon.", Toast.LENGTH_SHORT).show();
-                            }
-                    );
-                }
-            });
+            attachedSwitch.setChecked(true);
         }
     }
 
@@ -232,6 +196,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         getArguments().putString("buttonId", buttonId);
     }
 
+    /**
     @Subscribe
     public void onButtonUpdateEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
         setupViews();
@@ -241,5 +206,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
         setupViews();
     }
+    **/
 }
 
