@@ -225,6 +225,7 @@ public class BeaconProximityHelper {
 
         if (cachedAttachment.isPresent()) {
 
+            Log.d("Using cached attachment data.");
             return Observable.just(cachedAttachment.get());
 
         } else {

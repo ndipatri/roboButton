@@ -66,9 +66,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     @Inject
     protected ParticleCloudHelper particleCloudHelper;
 
-    @Inject
-    protected BeaconProximityHelper beaconProximityHelper;
-
     public static ButtonDetailsDialogFragment newInstance(String buttonId) {
 
         ButtonDetailsDialogFragment fragment = new ButtonDetailsDialogFragment();
@@ -155,7 +152,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         super.onAttach(context);
 
         bus.register(this);
-        beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(context);
     }
 
     @Override
@@ -195,17 +191,5 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     private synchronized void setButtonId(String buttonId) {
         getArguments().putString("buttonId", buttonId);
     }
-
-    /**
-    @Subscribe
-    public void onButtonUpdateEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
-        setupViews();
-    }
-
-    @Subscribe
-    public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        setupViews();
-    }
-    **/
 }
 

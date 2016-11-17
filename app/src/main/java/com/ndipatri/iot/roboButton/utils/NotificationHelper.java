@@ -46,11 +46,11 @@ public class NotificationHelper {
 
         StringBuilder sbuf = new StringBuilder("");
 
-        if (button.getState() == ButtonState.disabled) {
+        if (button.getState().equals(ButtonState.disabled.name())) {
             sbuf.append(" enable ");
         } else {
             sbuf.append("Turn");
-            sbuf.append(ButtonState.off == button.getState() ? " on " : " off ");
+            sbuf.append(button.getState().equals(ButtonState.off.name()) ? " on " : " off ");
         }
 
         sbuf.append(button.getName()).append(" near ");
@@ -63,7 +63,7 @@ public class NotificationHelper {
         // construct the Notification object.
         Notification.Builder builder = new Notification.Builder(context);
         builder.setWhen(System.currentTimeMillis());
-        builder.setSmallIcon(button.getState().smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
+        builder.setSmallIcon(ButtonState.valueOf(button.getState()).smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
         builder.setAutoCancel(true);
         builder.setOnlyAlertOnce(true);
         builder.setVibrate(new long[]{0,     // start immediately
@@ -75,11 +75,11 @@ public class NotificationHelper {
         Notification notification = builder.build();
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
-        contentView.setImageViewResource(R.id.buttonImageView, button.getState().smallDrawableResourceId);
+        contentView.setImageViewResource(R.id.buttonImageView, ButtonState.valueOf(button.getState()).smallDrawableResourceId);
         contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
         notification.contentView = contentView;
 
-        if (button.getState() == ButtonState.disabled) {
+        if (button.getState().equals(ButtonState.disabled.name())) {
             Intent enableIntent = new Intent(context, EnableReceiver.class);
             enableIntent.putExtra(EnableReceiver.BUTTON_ID, button.getId());
             enableIntent.setAction(EnableReceiver.ENABLE_ACTION);

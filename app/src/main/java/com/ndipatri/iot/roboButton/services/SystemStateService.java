@@ -31,6 +31,10 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
 import javax.inject.Inject;
 
 /**
@@ -98,8 +102,8 @@ public class SystemStateService extends Service {
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
 
         if (bluetoothProvider.isBluetoothSupported() &&
-            bluetoothProvider.isBluetoothEnabled() &&
-            (isScreenOn || stillnessDetector.inMotion())) {
+                bluetoothProvider.isBluetoothEnabled() &&
+                (isScreenOn || stillnessDetector.inMotion())) {
 
             shouldSearchForBeacons = true;
         }
@@ -205,17 +209,18 @@ public class SystemStateService extends Service {
                     desiredState = ButtonState.on;
                     pendingState = ButtonState.on_pending;
                 }
-                pendingButton.setState(pendingState);
+                pendingButton.setState(pendingState.name());
                 buttonDao.replaceButton(pendingButton);
 
                 // This notifies local listeners that this button is in pending state
                 bus.post(new ButtonUpdatedEvent());
 
                 Button desiredButton = new Button(button);
-                desiredButton.setState(desiredState);
+                desiredButton.setState(desiredState.name());
 
                 particleCloudHelper.updateButton(button, desiredButton).subscribe(
-                        aVoid -> {},
+                        aVoid -> {
+                        },
                         throwable -> {
                             String msg = "Failed to update button state.";
                             Log.e(msg, throwable);
@@ -245,6 +250,94 @@ public class SystemStateService extends Service {
                         Toast.makeText(SystemStateService.this, "Failed to update 'enabled' button state.", Toast.LENGTH_SHORT).show();
                     }
             );
+        }
+    }
+
+    @Subscribe
+    public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
+        updateAutoStateOfAllButtons();
+    }
+
+    @Subscribe
+    public void onBeaconLostEvent(BeaconLostEvent beaconLostEvent) {
+        updateAutoStateOfAllButtons();
+    }
+
+    // Unfortunately, we need to keep state of for buttons that are currently
+    // in range.. so we can detect when a button has only just moved out of
+    // or into range... (our button persistence layer only indicates 'current' state)
+    // Thus, we need our own local hysterisis.
+    Set<Button> inRangeButtons = new HashSet<>();
+
+    private void updateAutoStateOfAllButtons() {
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        if (closestBeaconOptional.isPresent()) {
+
+            EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+
+            Log.d("Beacon '" + closestBeacon + "' is in range.");
+
+            Collection<Button> relevantButtons = buttonDao.getAllConnectedButtonsForBeacon(closestBeacon);
+            Set<Button> newInRangeButtons = new HashSet<>();
+
+            for (Button originalButton : relevantButtons) {
+                newInRangeButtons.add(originalButton);
+
+                if (RBApplication.getInstance().getProximalContextEnabled() &&
+                    RBApplication.getInstance().getAutoModeEnabled() &&
+                    originalButton.isAutoModeEnabled() &&
+                    originalButton.getState().equals(ButtonState.off.name())) {
+
+                    Button updatedButton = new Button(originalButton);
+                    updatedButton.setState(ButtonState.on.name());
+
+                    particleCloudHelper.updateButton(originalButton, updatedButton).subscribe(
+                            aVoid -> {
+                            },
+                            throwable -> {
+                                Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                        "Failed to 'auto-on' button '" + originalButton.getName() + "'.",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                    );
+                }
+            }
+
+            // Now process any buttons that have gone out of range of the current beacon
+            Set<Button> outOfRangeButtons = new HashSet<>(inRangeButtons);
+            outOfRangeButtons.removeAll(newInRangeButtons);
+
+            inRangeButtons = newInRangeButtons;
+
+            updateAutoStateOfOutOfRangeButtons(outOfRangeButtons);
+        } else {
+            Log.d("No Beacons are in range.");
+
+            updateAutoStateOfOutOfRangeButtons(new HashSet<>(inRangeButtons));
+            inRangeButtons.clear();
+        }
+    }
+
+    private void updateAutoStateOfOutOfRangeButtons(Set<Button> outOfRangeButtons) {
+        for (Button noLongerInRangeButton : outOfRangeButtons) {
+            if (RBApplication.getInstance().getProximalContextEnabled() &&
+                RBApplication.getInstance().getAutoModeEnabled() &&
+                noLongerInRangeButton.isAutoModeEnabled() &&
+                noLongerInRangeButton.getState().equals(ButtonState.on.name())) {
+
+                Button updatedButton = new Button(noLongerInRangeButton);
+                updatedButton.setState(ButtonState.off.name());
+
+                particleCloudHelper.updateButton(noLongerInRangeButton, updatedButton).subscribe(
+                        aVoid -> {
+                        },
+                        throwable -> {
+                            Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                    "Failed to 'auto-off' button '" + noLongerInRangeButton.getName() + "'.",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                );
+            }
         }
     }
 }

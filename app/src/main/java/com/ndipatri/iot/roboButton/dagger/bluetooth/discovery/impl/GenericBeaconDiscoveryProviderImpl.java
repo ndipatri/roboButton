@@ -73,11 +73,11 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
         beaconFoundScanSettings =
                 new ScanSettings.Builder().
-                            setScanMode(ScanSettings.SCAN_MODE_BALANCED).
+                            setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).
                                  build();
         beaconLostScanSettings =
                 new ScanSettings.Builder().
-                            setScanMode(ScanSettings.SCAN_MODE_BALANCED).
+                            setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).
                             setCallbackType(ScanSettings.CALLBACK_TYPE_MATCH_LOST).
                                  build();
 
@@ -285,7 +285,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
 
                 discoveredEddystoneBeacon.setCurrentDistance(currentDistance);
 
-                Log.d("EddystoneBeacon detected at distance '" + currentDistance + "', (" + discoveredEddystoneBeacon + ")'!");
+                Log.d("EddystoneBeacon detected at distance '" + currentDistance + "', (" + discoveredEddystoneBeacon + "), (rssi='" + rssi + "')!");
 
                 processBeaconFound(discoveredEddystoneBeacon);
             }

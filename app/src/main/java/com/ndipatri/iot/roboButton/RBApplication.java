@@ -20,6 +20,8 @@ import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
 import javax.inject.Inject;
 
+import io.realm.Realm;
+
 public class RBApplication extends Application {
 
     private static RoboLogger Log = new RoboLogger(RBApplication.class);
@@ -49,6 +51,8 @@ public class RBApplication extends Application {
         super.onCreate();
 
         getGraph().inject(this);
+
+        Realm.init(this);
 
         ActivityWatcher activityWatcher = new ActivityWatcher();
         activityWatcher.registerActivityWatcherCallbacks(new ActivityWatcher.ActivityWatcherCallbacks() {

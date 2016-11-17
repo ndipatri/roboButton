@@ -12,6 +12,7 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -87,7 +88,7 @@ public class ButtonFragment extends Fragment {
             if (buttonOptional.isPresent()) {
 
                 Button button = buttonOptional.get();
-                if (button.getState().uiClickable) {
+                if (ButtonState.valueOf(button.getState()).uiClickable) {
                     Log.d("Button Pressed!");
                     bus.post(new ToggleButtonStateRequest(getButtonId()));
                 }
@@ -142,15 +143,15 @@ public class ButtonFragment extends Fragment {
 
             Button button = buttonOptional.get();
 
-            imageView.setImageResource(button.getState().drawableResourceId);
+            imageView.setImageResource(ButtonState.valueOf(button.getState()).drawableResourceId);
             buttonLabelTextView.setText(button.getName());
 
-            if (button.getState().uiClickable) {
+            if (ButtonState.valueOf(button.getState()).uiClickable) {
                 progressView.setVisibility(View.INVISIBLE);
                 progressView.stop();
             } else {
                 progressView.setVisibility(View.VISIBLE);
-                progressView.start(button.getState());
+                progressView.start(ButtonState.valueOf(button.getState()));
             }
         }
     }
