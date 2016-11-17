@@ -172,6 +172,13 @@ public class ParticleCloudHelper {
 
                     boolean stateChanged = false;
                     try {
+                        // First we update information locally persisted
+                        oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
+                        oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
+                        buttonDao.replaceButton(oldButton);
+
+                        // Information persisted remotely must first be changed successfully
+                        // before our local persistence can be updated...
                         String updatedButtonStateString = renderPayloadFromButton(updatedButton);
                         String oldButtonStateString = renderPayloadFromButton(oldButton);
                         if (!updatedButtonStateString.equals(oldButtonStateString)) {
@@ -196,7 +203,7 @@ public class ParticleCloudHelper {
 
                     if (!oldButton.getName().equals(updatedButton.getName())) {
                         // we don't want a name change failure to interrupt our state change
-                        // operation below.. so only do this when necessary!
+                        // operation .. so only do this when necessary!
 
                         try {
                             // The 'setName' particleDevice function is purely a cloud function, so if
@@ -235,7 +242,7 @@ public class ParticleCloudHelper {
 
         if (cloudEventType == CloudEventType.rbState) {
 
-            // Instead our cloud event is specific enough that we can simply update our local cache
+            // Our cloud event is specific enough that we can simply update our local cache
             // directly.
             final Optional<Button> originalButtonOptional = buttonDao.getButton(particleEvent.deviceId);
             if (originalButtonOptional.isPresent()) {
@@ -270,6 +277,19 @@ public class ParticleCloudHelper {
                         (listOfParticleButtons, button) -> listOfParticleButtons.add(button))
 
                 .flatMap(renderedButtons -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+
+                    // We need to copy over all locally persisted information onto new set
+                    // of buttons from cloud..
+                    for (Button cloudButton : renderedButtons) {
+                        Optional<Button> localButtonOptional = buttonDao.getButton(cloudButton.getId());
+                        if (localButtonOptional.isPresent()) {
+                            Button localButton = localButtonOptional.get();
+
+                            cloudButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
+                            cloudButton.setAutoModeEnabled(localButton.isAutoModeEnabled());
+                        }
+                    }
+
                     buttonDao.replaceButtons(renderedButtons);
 
                     subscriber.onNext(null);
@@ -361,7 +381,7 @@ public class ParticleCloudHelper {
                     String compositeState = particleDevice.getStringVariable("state");
                     updateButtonWithCompositeState(renderedButton, compositeState);
                 } else {
-                    renderedButton.setState(ButtonState.offline);
+                    renderedButton.setState(ButtonState.offline.name());
                 }
 
                 subscriber.onNext(renderedButton);
@@ -379,35 +399,23 @@ public class ParticleCloudHelper {
     }
 
     // Composite state looks like:
-    // :: <autoModeEnabled> :: <associatedBeaconId> :: <state> ::
+    // :: <state1> :: <state2> ::
 
     private void updateButtonWithCompositeState(Button button, String compositeState) {
 
         String[] payloadArray = compositeState.split("::");
-        button.setAutoModeEnabled(Boolean.parseBoolean(payloadArray[1]));
-
-        String associatedBeaconIdString = payloadArray[2];
-        if (associatedBeaconIdString.equals("null")) {
-            button.setAssociatedBeaconId(null);
-        } else {
-            button.setAssociatedBeaconId(associatedBeaconIdString);
-        }
-        button.setState(ButtonState.valueOf(payloadArray[3]));
+        button.setState(payloadArray[1]);
     }
 
     // Keep in mind this payload is limited by the Particle Cloud API to be 63 characters
     // in length...
-    // NJD TODO - need to truncate something to maintain this limit..
     private String renderPayloadFromButton(Button button) {
 
-        String autoModeEnabledString = button.isAutoModeEnabled() ? "true" : "false";
-        String associatedBeaconIdString = button.getAssociatedBeaconId();
-        String stateString = button.getState().name();
+        String stateString = button.getState();
 
         return  "::" +
-                autoModeEnabledString + "::" +
-                associatedBeaconIdString + "::" +
-                stateString + "::";
+                stateString + "::" +
+                "off" + "::"; // for now, ignore state2
     }
 
     public enum CloudEventType {

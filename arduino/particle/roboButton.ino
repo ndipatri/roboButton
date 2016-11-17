@@ -7,8 +7,9 @@ String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
 String BUTTON_STATE_DISABLED = "disabled";
 
-// :: <autoMode> :: <associatedBeaconId> :: <state> ::
-String compositeState = "::false::::off::";
+// NJD TODO - For now, state2 is ignored completely
+// :: <state1> :: <state2> ::
+String compositeState = "::off::off::";
 
 // Records actual toggle button position (HIGH or LOW);
 // Note this is different that the current state of
@@ -94,15 +95,15 @@ void updateRelayState() {
 }
 
 String getState() {
-  return getCompositeValue(3);
+  return getCompositeValue(1);
 }
 
 void setState(String _state) {
-  return setCompositeValue(3, _state);
+  return setCompositeValue(1, _state);
 }
 
 // 1 yields first value, etc.
-// we're parsing :: <autoMode> :: <associatedBeaconId> :: <state> ::
+// we're parsing :: <state1> :: <state2> ::
 String getCompositeValue(int valueIndex) {
 
     int startIndex = 0;
@@ -116,7 +117,7 @@ String getCompositeValue(int valueIndex) {
 }
 
 // 1 yields insert into first value, etc.
-// we're inserting within :: <autoMode> :: <associatedBeaconId> :: <state> ::
+// we're inserting within :: <state1> :: <state2> ::
 void setCompositeValue(int valueIndex, String newValue) {
 
     int startIndex = 0;

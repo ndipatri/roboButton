@@ -40,10 +40,9 @@ public class BeaconDao {
         allKnownBeacons.put(foundBeacon.getHardwareAddress(), foundBeacon);
     }
 
-
     private static class DistanceHysteresis {
 
-        int MEMORY_SIZE = 15;
+        int MEMORY_SIZE = 5;
         private ConcurrentHashMap<String, List<Integer>> beaconDistanceCacheMap = new ConcurrentHashMap<>();
 
         private void addDistance(String beaconAddress, int distanceValue) {

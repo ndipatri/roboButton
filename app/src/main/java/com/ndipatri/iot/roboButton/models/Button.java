@@ -2,7 +2,10 @@ package com.ndipatri.iot.roboButton.models;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 
-public class Button {
+import io.realm.RealmObject;
+import io.realm.annotations.PrimaryKey;
+
+public class Button extends RealmObject {
 
     public Button() {}
 
@@ -14,19 +17,12 @@ public class Button {
         this.associatedBeaconId = button.associatedBeaconId;
     }
 
-    public Button(final String id, final String name, final boolean autoModeEnabled, final ButtonState state, final String associatedBeaconId) {
-        this.id = id;
-        this.name = name;
-        this.autoModeEnabled = autoModeEnabled;
-        this.state = state;
-        this.associatedBeaconId = associatedBeaconId;
-    }
-
+    @PrimaryKey
     private String id;
-    private String name;
     private boolean autoModeEnabled;
     private String associatedBeaconId;
-    private ButtonState state;
+    private String name;
+    private String state;
 
     public String getId() {
         return id;
@@ -52,7 +48,7 @@ public class Button {
         this.autoModeEnabled = autoModeEnabled;
     }
 
-    public ButtonState getState() {
+    public String getState() {
         return state;
     }
 
@@ -64,20 +60,20 @@ public class Button {
         this.associatedBeaconId = associatedBeaconId;
     }
 
-    public void setState(ButtonState state) {
+    public void setState(String state) {
         this.state = state;
     }
 
     public void enableButton(boolean enable) {
         if (!isEnabled() && enable) {
-            setState(ButtonState.off_pending);
+            setState(ButtonState.off_pending.name());
         } else if (isEnabled() && !enable) {
-            setState(ButtonState.disabled);
+            setState(ButtonState.disabled.name());
         }
     }
 
     public boolean isEnabled() {
-        return state != ButtonState.disabled;
+        return !state.equals(ButtonState.disabled.name());
     }
 
     @Override
