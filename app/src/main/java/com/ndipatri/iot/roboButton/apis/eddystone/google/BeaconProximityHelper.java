@@ -305,7 +305,7 @@ public class BeaconProximityHelper {
         return getOAuthToken()
                 .flatMap(googleAccountToken -> {
 
-                    // The API isn't CRUD for attachments.  There is no way to update an attachment.  You can only create, delete, list.
+                    // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
                     // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
                     return beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
                 })
@@ -348,9 +348,9 @@ public class BeaconProximityHelper {
                         .cache();
 
         attachmentObservable.subscribe(beaconAttachment -> {
-            Log.d("Attachment to update: '" + beaconAttachment + ".");
+            Log.d("Attachment to createOrUpdate: '" + beaconAttachment + ".");
         }, throwable -> {
-            Log.e("Error while retrieving attachment to update.", throwable);
+            Log.e("Error while retrieving attachment to createOrUpdate.", throwable);
         });
 
         namespaceObservable.subscribe(namespace -> {

@@ -14,7 +14,7 @@ String compositeState = "::off::off::";
 // Records actual toggle button position (HIGH or LOW);
 // Note this is different that the current state of
 // this roboButton. (e.g. "on" or "off")
-int previousButtonPosition;
+int previousButtonPosition = 0;
 
 void setup() {
 

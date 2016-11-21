@@ -5,7 +5,6 @@ import android.content.Context;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -97,7 +96,7 @@ public class ParticleCloudHelper {
                     Log.d(String.format("New Event: '%s' with data '%s'.", eventName, dataPayload));
 
                     refreshLocalCacheWithFromCloudEvent(CloudEventType.fromString(eventName), particleEvent).subscribe(aVoid -> {
-                        bus.post(new ButtonUpdatedEvent());
+                        Log.d("Local button information updated from cloud event.");
                     });
                 }
 
@@ -118,7 +117,7 @@ public class ParticleCloudHelper {
 
                                 Log.d("Retrieving 'state-of-the-world'.");
                                 refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(aVoid -> {
-                                    bus.post(new ButtonUpdatedEvent());
+                                    Log.d("STOW button information updated from cloud event.");
                                 });
                             },
 
@@ -166,63 +165,56 @@ public class ParticleCloudHelper {
         }
     }
 
-    public Observable<Void> updateButton(final Button oldButton, final Button updatedButton) {
+    public Observable<Void> updateButton(final Button updatedButton) {
         return getDevice(updatedButton.getId())
                 .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
-                    boolean stateChanged = false;
-                    try {
-                        // First we update information locally persisted
-                        oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                        oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
-                        buttonDao.replaceButton(oldButton);
-
-                        // Information persisted remotely must first be changed successfully
-                        // before our local persistence can be updated...
-                        String updatedButtonStateString = renderPayloadFromButton(updatedButton);
-                        String oldButtonStateString = renderPayloadFromButton(oldButton);
-                        if (!updatedButtonStateString.equals(oldButtonStateString)) {
-
-                            // We send a request to update button state, but we don't update this
-                            // state locally... we wait for an update event back from the button
-                            // itself, confirming the state change.
-                            int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
-                            if (success != 1) {
-                                subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
-                            } else {
-                                stateChanged = true;
-                            }
-                        }
-                    } catch (ParticleCloudException e) {
-                        subscriber.onError(e);
-                    } catch (IOException e) {
-                        subscriber.onError(e);
-                    } catch (ParticleDevice.FunctionDoesNotExistException e) {
-                        subscriber.onError(e);
-                    }
-
-                    if (!oldButton.getName().equals(updatedButton.getName())) {
-                        // we don't want a name change failure to interrupt our state change
-                        // operation .. so only do this when necessary!
+                    Optional<Button> oldButtonOptional = buttonDao.getDeadButton(updatedButton.getId());
+                    if (oldButtonOptional.isPresent()) {
+                        Button oldButton = oldButtonOptional.get();
 
                         try {
-                            // The 'setName' particleDevice function is purely a cloud function, so if
-                            // it succeeds we can assume this new value immediately.
-                            particleDevice.setName(updatedButton.getName());
 
-                            Button updatedNameButton = new Button(oldButton);
-                            updatedNameButton.setName(updatedNameButton.getName());
-                            buttonDao.replaceButton(updatedButton);
+                            // First we createOrUpdate information locally persisted
+                            oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
+                            oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
+                            buttonDao.createOrUpdate(oldButton);
 
-                            if (!stateChanged) {
-                                // we've updated the name of our button, but since we also
-                                // didn't change state, we can't expect an event back from
-                                // the particle cloud, so we should create local event...
-                                bus.post(new ButtonUpdatedEvent());
+                            // Information persisted remotely must first be changed successfully
+                            // before our local persistence can be updated...
+                            String updatedButtonStateString = renderPayloadFromButton(updatedButton);
+                            String oldButtonStateString = renderPayloadFromButton(oldButton);
+                            if (!updatedButtonStateString.equals(oldButtonStateString)) {
+
+                                // We send a request to createOrUpdate button state, but we don't createOrUpdate this
+                                // state locally... we wait for an createOrUpdate event back from the button
+                                // itself, confirming the state change.
+                                Log.d("Settings state: '" + updatedButtonStateString + "'...");
+                                int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
+                                if (success != 1) {
+                                    subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                                }
+                            } else {
+                                Log.d("No change in state detected.. No requesting Particle cloud state change.");
                             }
-
-                        } catch (ParticleCloudException e) {
+                        } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
                             subscriber.onError(e);
+                        }
+
+                        if (!oldButton.getName().equals(updatedButton.getName())) {
+                            // we don't want a name change failure to interrupt our state change
+                            // operation .. so only do this when necessary!
+
+                            try {
+                                // The 'setName' particleDevice function is purely a cloud function, so if
+                                // it succeeds we can assume this new value immediately.
+                                particleDevice.setName(updatedButton.getName());
+
+                                oldButton.setName(updatedButton.getName());
+                                buttonDao.createOrUpdate(oldButton);
+                            } catch (ParticleCloudException e) {
+                                subscriber.onError(e);
+                            }
                         }
                     }
 
@@ -242,23 +234,24 @@ public class ParticleCloudHelper {
 
         if (cloudEventType == CloudEventType.rbState) {
 
-            // Our cloud event is specific enough that we can simply update our local cache
+            // Our cloud event is specific enough that we can simply createOrUpdate our local cache
             // directly.
-            final Optional<Button> originalButtonOptional = buttonDao.getButton(particleEvent.deviceId);
+            final Optional<Button> originalButtonOptional = buttonDao.getDeadButton(particleEvent.deviceId);
             if (originalButtonOptional.isPresent()) {
                 refreshObservable = Observable.create(subscriber -> {
 
-                    Button updatedButton = new Button(originalButtonOptional.get());
+                    Button updatedButton = originalButtonOptional.get();
 
                     updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
 
-                    buttonDao.replaceButton(updatedButton);
+                    buttonDao.createOrUpdate(updatedButton);
+                    Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
                 });
             } else {
-                Log.d("Received update for unknown button.  Refreshing state of the world...");
+                Log.d("Received createOrUpdate for unknown button.  Refreshing state of the world...");
                 refreshObservable = refreshStateOfTheWorld();
             }
         }
@@ -281,7 +274,7 @@ public class ParticleCloudHelper {
                     // We need to copy over all locally persisted information onto new set
                     // of buttons from cloud..
                     for (Button cloudButton : renderedButtons) {
-                        Optional<Button> localButtonOptional = buttonDao.getButton(cloudButton.getId());
+                        Optional<Button> localButtonOptional = buttonDao.getDeadButton(cloudButton.getId());
                         if (localButtonOptional.isPresent()) {
                             Button localButton = localButtonOptional.get();
 
@@ -290,7 +283,7 @@ public class ParticleCloudHelper {
                         }
                     }
 
-                    buttonDao.replaceButtons(renderedButtons);
+                    buttonDao.createOrUpdate(renderedButtons);
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
@@ -400,9 +393,10 @@ public class ParticleCloudHelper {
 
     // Composite state looks like:
     // :: <state1> :: <state2> ::
-
     private void updateButtonWithCompositeState(Button button, String compositeState) {
 
+        // NJD TODO - eventually we might bring other comopsite data in (e.g. state2? or
+        // analog range values for servos
         String[] payloadArray = compositeState.split("::");
         button.setState(payloadArray[1]);
     }

@@ -4,6 +4,7 @@ import com.ndipatri.iot.roboButton.enums.ButtonState;
 
 import io.realm.RealmObject;
 import io.realm.annotations.PrimaryKey;
+import io.realm.annotations.Required;
 
 public class Button extends RealmObject {
 
@@ -22,6 +23,7 @@ public class Button extends RealmObject {
     private boolean autoModeEnabled;
     private String associatedBeaconId;
     private String name;
+
     private String state;
 
     public String getId() {

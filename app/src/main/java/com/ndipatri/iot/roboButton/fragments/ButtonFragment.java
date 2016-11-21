@@ -13,36 +13,36 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.views.ProgressView;
-import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.realm.RealmChangeListener;
+import io.realm.RealmModel;
 
 /**
  * It is assumed that this Fragment is created with the 'buttonId' of a button that is currently
  * communicating with our application.
- *
+ * <p>
  * This fragment maintains a visual representation of the current state of the associated button.
- *
+ * <p>
  * By tapping on the button, you request to toggle the current state of the device.  While this
  * request is pending, the button will be shown 'yellow'.  The 'ON' state is green; the 'OFF' state
  * is red.  A request is executed by emitting a 'ButtonStateChangeRequest event on the Otto bus.
- *
+ * <p>
  * Long-pressing on the button launches the ButtonDetailsDialogFragment.
- *
+ * <p>
  * In addition to responding to user input, this fragment also listens for incoming 'ButtonStateChange'
  * events over the Otto bus.
- *
+ * <p>
  * The current button state is maintained by the ButtonDao; this fragment is stateless.
- *
+ * <p>
  * This fragment does not have to worry about button communication fails.  When the real button is no longer
  * communicating with this application, this fragment will be destroyed automatically.
  */
@@ -56,10 +56,20 @@ public class ButtonFragment extends Fragment {
     @Inject
     ButtonDao buttonDao;
 
+    // This is a 'live' Realm object.  As such, it should not be modified
+    // only observed.
+    private Button liveButton;
+
     // ButterKnife Injected Views
-    protected @InjectView(R.id.buttonImageView) ImageView imageView;
-    protected @InjectView(R.id.progressView) ProgressView progressView;
-    protected @InjectView(R.id.buttonLabelTextView) TextView buttonLabelTextView;
+    protected
+    @InjectView(R.id.buttonImageView)
+    ImageView imageView;
+    protected
+    @InjectView(R.id.progressView)
+    ProgressView progressView;
+    protected
+    @InjectView(R.id.buttonLabelTextView)
+    TextView buttonLabelTextView;
 
     public ButtonFragment() {
         RBApplication.getInstance().getGraph().inject(this);
@@ -83,18 +93,6 @@ public class ButtonFragment extends Fragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, rootView);
 
-        rootView.setOnClickListener(v -> {
-            Optional<Button> buttonOptional = getButton();
-            if (buttonOptional.isPresent()) {
-
-                Button button = buttonOptional.get();
-                if (ButtonState.valueOf(button.getState()).uiClickable) {
-                    Log.d("Button Pressed!");
-                    bus.post(new ToggleButtonStateRequest(getButtonId()));
-                }
-            }
-        });
-
         rootView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
@@ -115,6 +113,34 @@ public class ButtonFragment extends Fragment {
 
         bus.register(this);
 
+        Optional<Button> buttonOptional = buttonDao.getLiveButton(getButtonId());
+        if (buttonOptional.isPresent()) {
+            liveButton = buttonOptional.get();
+
+            getView().setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Button button = buttonOptional.get();
+                    if (ButtonState.valueOf(button.getState()).uiClickable) {
+                        Log.d("Button Pressed!");
+                        bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
+                    }
+                }
+            });
+
+            // Here we track any changes to our live button!
+            liveButton.addChangeListener(new RealmChangeListener<RealmModel>() {
+                @Override
+                public void onChange(RealmModel element) {
+                    ButtonFragment.this.updateButtonVisualState();
+                }
+            });
+
+        } else {
+            // Expect to be destroyed
+            return;
+        }
+
         updateButtonVisualState();
     }
 
@@ -123,10 +149,6 @@ public class ButtonFragment extends Fragment {
         super.onPause();
 
         bus.unregister(this);
-    }
-
-    private Optional<Button> getButton() {
-        return buttonDao.getButton(getButtonId());
     }
 
     private String getButtonId() {
@@ -138,26 +160,17 @@ public class ButtonFragment extends Fragment {
     }
 
     private void updateButtonVisualState() {
-        Optional<Button> buttonOptional = getButton();
-        if (buttonOptional.isPresent()) {
 
-            Button button = buttonOptional.get();
+        Log.d("Settings new button state '" + liveButton.getState() + "'.");
+        imageView.setImageResource(ButtonState.valueOf(liveButton.getState()).drawableResourceId);
+        buttonLabelTextView.setText(liveButton.getName());
 
-            imageView.setImageResource(ButtonState.valueOf(button.getState()).drawableResourceId);
-            buttonLabelTextView.setText(button.getName());
-
-            if (ButtonState.valueOf(button.getState()).uiClickable) {
-                progressView.setVisibility(View.INVISIBLE);
-                progressView.stop();
-            } else {
-                progressView.setVisibility(View.VISIBLE);
-                progressView.start(ButtonState.valueOf(button.getState()));
-            }
+        if (ButtonState.valueOf(liveButton.getState()).uiClickable) {
+            progressView.setVisibility(View.INVISIBLE);
+            progressView.stop();
+        } else {
+            progressView.setVisibility(View.VISIBLE);
+            progressView.start(ButtonState.valueOf(liveButton.getState()));
         }
-    }
-
-    @Subscribe
-    public void onButtonUpdatedEvent(final ButtonUpdatedEvent event) {
-        updateButtonVisualState();
     }
 }

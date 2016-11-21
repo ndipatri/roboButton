@@ -119,7 +119,7 @@ public class AuthenticationActivity extends Activity {
                 if (e instanceof GooglePlayServicesAvailabilityException) {
                     // The Google Play services APK is old, disabled, or not present.
                     // Show a dialog created by Google Play services that allows
-                    // the user to update the APK
+                    // the user to createOrUpdate the APK
                     int statusCode = ((GooglePlayServicesAvailabilityException) e)
                             .getConnectionStatusCode();
                     Dialog dialog = GooglePlayServicesUtil.getErrorDialog(statusCode,

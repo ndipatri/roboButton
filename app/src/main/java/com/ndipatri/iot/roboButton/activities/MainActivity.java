@@ -11,15 +11,12 @@ import android.widget.TextView;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
@@ -36,7 +33,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -69,12 +65,6 @@ public class MainActivity extends RoboBaseActivity {
 
     @Inject
     StillnessDetector stillnessDetector;
-
-    @Inject
-    ParticleCloudHelper particleCloudHelper;
-
-    @Inject
-    protected BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     // eddystoneBeacon localVariables
 
@@ -127,6 +117,8 @@ public class MainActivity extends RoboBaseActivity {
         super.onResume();
 
         bus.register(this);
+
+        buttonDao.subscribeToAllButtonEvents(element -> renderViews());
 
         renderViews();
     }
@@ -380,13 +372,6 @@ public class MainActivity extends RoboBaseActivity {
         renderViews();
     }
 
-    @Subscribe
-    public void onButtonUpdatedEvent(ButtonUpdatedEvent buttonUpdatedEvent) {
-        Log.d("onButtonUpdateEvent()");
-
-        renderViews();
-    }
-
     //endregion
 
     private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
@@ -398,19 +383,16 @@ public class MainActivity extends RoboBaseActivity {
             if (!buttonsWithFragments.contains(buttonId)) {
                 Log.d("Rendering fragment for button '" + connectedButton + "'.");
 
-                Optional<Button> button = buttonDao.getButton(buttonId);
-                if (button.isPresent()) {
-                    // We don't want to animate a button in a transient state...
-                    String buttonState = button.get().getState();
-                    if (buttonState.equals(ButtonState.on.name()) ||
-                        buttonState.equals(ButtonState.off.name()) ||
-                        buttonState.equals(ButtonState.disabled.name())) {
+                // We don't want to animate a button in a transient state...
+                String buttonState = connectedButton.getState();
+                if (buttonState.equals(ButtonState.on.name()) ||
+                    buttonState.equals(ButtonState.off.name()) ||
+                    buttonState.equals(ButtonState.disabled.name())) {
 
-                        buttonsWithFragments.add(buttonId);
+                    buttonsWithFragments.add(buttonId);
 
-                        final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                        getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
-                    }
+                    final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
+                    getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
                 }
             }
         }

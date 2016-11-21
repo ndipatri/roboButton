@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.realm.Realm;
+import io.realm.RealmChangeListener;
 import io.realm.RealmQuery;
 import io.realm.RealmResults;
 
@@ -25,28 +26,69 @@ import io.realm.RealmResults;
  */
 public class ButtonDao {
 
-    private static RoboLogger Log = new RoboLogger(ButtonDao.class);
-    private Realm realmInstance;
+    private static RoboLogger LOG = new RoboLogger(ButtonDao.class);
 
-    public ButtonDao() {
-        realmInstance = Realm.getDefaultInstance();
+    // Realm has a requirement that you can only use the Realm instance
+    // created in the curren thread.
+    private static final ThreadLocal<Realm> realmThreadLocal =
+            new ThreadLocal<Realm>() {
+                @Override
+                protected Realm initialValue() {
+                    return Realm.getDefaultInstance();
+                }
+            };
+
+    private Realm getRealmInstance() {
+        return realmThreadLocal.get();
     }
 
-    public void replaceButtons(final List<Button> foundButtons) {
-        realmInstance.executeTransaction(realm -> {
-            realmInstance.delete(Button.class);
-            realmInstance.copyToRealm(foundButtons);
+
+    public void createOrUpdate(final List<Button> foundButtons) {
+        getRealmInstance().executeTransaction(realm -> {
+            for (Button button : foundButtons) {
+                getRealmInstance().copyToRealmOrUpdate(new Button(button));
+            }
         });
     }
 
-    public void replaceButton(final Button updatedButton) {
-        realmInstance.executeTransaction(realm -> {
-            realmInstance.copyToRealmOrUpdate(updatedButton);
-        });
+    /**
+     * This does NOT join the passed object to the Realm.. It creates a copy and joins
+     * THAT to the Realm.. This is so the passed object can continue to be modified as
+     * a 'detached' object elsewhere.  @see getLiveButton
+     * @param updatedButton
+     */
+    public void createOrUpdate(final Button updatedButton) {
+
+        // We don't want the passed object to be made 'alive', so we copy before
+        // joining to persistence context...
+        getRealmInstance().executeTransaction(realm -> ButtonDao.this.getRealmInstance().copyToRealmOrUpdate(new Button(updatedButton)));
     }
 
-    public Optional<Button> getButton(String buttonId) {
-        Button existingButton = realmInstance.where(Button.class).equalTo("id", buttonId).findFirst();
+    /**
+     * A dead button will NOT automatically update and cannot be subscribed to
+     * for live updates.  It can be changed and thus can be submitted back
+     * to this dao later for updating (@see update).
+     * @param buttonId
+     * @return
+     */
+    public Optional<Button> getDeadButton(String buttonId) {
+        Button existingButton = getRealmInstance().where(Button.class).equalTo("id", buttonId).findFirst();
+
+        if (null == existingButton) {
+            return Optional.absent();
+        }
+
+        return Optional.of(getRealmInstance().copyFromRealm(existingButton));
+    }
+
+    /**
+     * A 'live' Realm button will automatically createOrUpdate and can therefore be subscribed to
+     * for live updates.  It CANNOT be changed in an way!
+     * @param buttonId
+     * @return
+     */
+    public Optional<Button> getLiveButton(String buttonId) {
+        Button existingButton = getRealmInstance().where(Button.class).equalTo("id", buttonId).findFirst();
 
         if (null == existingButton) {
             return Optional.absent();
@@ -55,16 +97,22 @@ public class ButtonDao {
         return Optional.of(existingButton);
     }
 
+    /**
+     * This returns live object.  So they should NOT be modified.
+     * @return
+     */
     public RealmResults<Button> getAllConnectedButtons() {
         return getAllConnectedButtonsForBeacon(null);
     }
 
     /**
+     * This returns live object.  So they should NOT be modified.
+     *
      * @param nearbyBeacon If null, all connected buttons are returned.
      */
     public RealmResults<Button> getAllConnectedButtonsForBeacon(EddystoneBeacon nearbyBeacon) {
 
-        RealmQuery<Button> buttonQuery = realmInstance.where(Button.class).notEqualTo("state", ButtonState.offline.name());
+        RealmQuery<Button> buttonQuery = getRealmInstance().where(Button.class).notEqualTo("state", ButtonState.offline.name());
 
         Beacon apiBeacon = null;
         if (null != nearbyBeacon) {
@@ -73,5 +121,9 @@ public class ButtonDao {
         }
 
         return buttonQuery.findAll();
+    }
+
+    public void subscribeToAllButtonEvents(RealmChangeListener changeListener) {
+        getRealmInstance().addChangeListener(changeListener);
     }
 }
