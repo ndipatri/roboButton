@@ -97,9 +97,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
-        Optional<Button> buttonOptional = buttonDao.getButton(getButtonId());
+        Optional<Button> buttonOptional = buttonDao.getDeadButton(getButtonId());
         if (buttonOptional.isPresent()) {
-            this.buttonToUpdate = buttonOptional.get();
+            this.buttonToUpdate = new Button(buttonOptional.get());
         } else {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -111,28 +111,26 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                 .setView(dialogView)
                 .setNeutralButton("Done", (dialog, which) -> {
 
-                    Button updatedButton = new Button(buttonToUpdate);
-
-                    updatedButton.setName(nameEditText.getText().toString());
-                    updatedButton.setAutoModeEnabled(autoModeSwitch.isChecked());
-                    updatedButton.enableButton(enabledSwitch.isChecked());
+                    buttonToUpdate.setName(nameEditText.getText().toString());
+                    buttonToUpdate.setAutoModeEnabled(autoModeSwitch.isChecked());
+                    buttonToUpdate.enableButton(enabledSwitch.isChecked());
 
                     if (attachedSwitch.getVisibility() == View.VISIBLE) {
                         if (!attachedSwitch.isChecked()) {
-                            updatedButton.setAssociatedBeaconId(null);
+                            buttonToUpdate.setAssociatedBeaconId(null);
                         } else {
                             final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
                             if (closestBeaconOptional.isPresent()) {
                                 Beacon beacon = new Beacon(closestBeaconOptional.get());
-                                updatedButton.setAssociatedBeaconId(beacon.getBeaconName());
+                                buttonToUpdate.setAssociatedBeaconId(beacon.getBeaconName());
                             }
                         }
                     }
 
-                    particleCloudHelper.updateButton(buttonToUpdate, updatedButton).subscribe(
+                    particleCloudHelper.updateButton(buttonToUpdate).subscribe(
                             aVoid -> {},
                             throwable -> {
-                                Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to update Button.", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show();
                             }
                     );
                 });

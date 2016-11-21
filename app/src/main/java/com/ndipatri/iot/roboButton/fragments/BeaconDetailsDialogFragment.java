@@ -190,7 +190,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                             // NJD TODO - need to detect auth exception...
                             //beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
-                            String msg = "Failed to update beacon.";
+                            String msg = "Failed to createOrUpdate beacon.";
                             Log.e(msg);
                             if (isAdded()) {
                                 Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();

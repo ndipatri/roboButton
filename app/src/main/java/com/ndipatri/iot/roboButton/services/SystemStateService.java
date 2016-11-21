@@ -20,7 +20,6 @@ import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
 import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
-import com.ndipatri.iot.roboButton.events.ButtonUpdatedEvent;
 import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
@@ -193,36 +192,31 @@ public class SystemStateService extends Service {
     @Subscribe
     public void onToggleButtonStateRequest(ToggleButtonStateRequest toggleButtonStateRequest) {
 
-        Optional<Button> buttonOptional = buttonDao.getButton(toggleButtonStateRequest.buttonId);
+        Optional<Button> buttonOptional = buttonDao.getDeadButton(toggleButtonStateRequest.buttonId);
         if (buttonOptional.isPresent()) {
 
             final Button button = buttonOptional.get();
             if (button.isEnabled()) {
 
-                Button pendingButton = new Button(button);
                 ButtonState desiredState;
                 ButtonState pendingState;
-                if (pendingButton.getState().equals(ButtonState.on)) {
+                if (button.getState().equals(ButtonState.on.name())) {
                     desiredState = ButtonState.off;
                     pendingState = ButtonState.off_pending;
                 } else {
                     desiredState = ButtonState.on;
                     pendingState = ButtonState.on_pending;
                 }
-                pendingButton.setState(pendingState.name());
-                buttonDao.replaceButton(pendingButton);
+                button.setState(pendingState.name());
+                buttonDao.createOrUpdate(button);
 
-                // This notifies local listeners that this button is in pending state
-                bus.post(new ButtonUpdatedEvent());
+                button.setState(desiredState.name());
 
-                Button desiredButton = new Button(button);
-                desiredButton.setState(desiredState.name());
-
-                particleCloudHelper.updateButton(button, desiredButton).subscribe(
+                particleCloudHelper.updateButton(button).subscribe(
                         aVoid -> {
                         },
                         throwable -> {
-                            String msg = "Failed to update button state.";
+                            String msg = "Failed to createOrUpdate button state.";
                             Log.e(msg, throwable);
                             Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
                         }
@@ -234,20 +228,19 @@ public class SystemStateService extends Service {
     @Subscribe
     public void onButtonEnabledStateRequest(ButtonEnabledStateRequest buttonEnabledStateRequest) {
 
-        Optional<Button> buttonOptional = buttonDao.getButton(buttonEnabledStateRequest.buttonId);
+        Optional<Button> buttonOptional = buttonDao.getDeadButton(buttonEnabledStateRequest.buttonId);
         if (buttonOptional.isPresent()) {
 
             final Button button = buttonOptional.get();
 
-            Button updatedButton = new Button(button);
-            updatedButton.enableButton(buttonEnabledStateRequest.enabled);
+            button.enableButton(buttonEnabledStateRequest.enabled);
 
-            particleCloudHelper.updateButton(button, updatedButton).subscribe(
+            particleCloudHelper.updateButton(button).subscribe(
                     aVoid -> {
                         Toast.makeText(SystemStateService.this, "Updated 'enabled' button tate.", Toast.LENGTH_SHORT).show();
                     },
                     throwable -> {
-                        Toast.makeText(SystemStateService.this, "Failed to update 'enabled' button state.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(SystemStateService.this, "Failed to createOrUpdate 'enabled' button state.", Toast.LENGTH_SHORT).show();
                     }
             );
         }
@@ -291,7 +284,7 @@ public class SystemStateService extends Service {
                     Button updatedButton = new Button(originalButton);
                     updatedButton.setState(ButtonState.on.name());
 
-                    particleCloudHelper.updateButton(originalButton, updatedButton).subscribe(
+                    particleCloudHelper.updateButton(updatedButton).subscribe(
                             aVoid -> {
                             },
                             throwable -> {
@@ -328,7 +321,7 @@ public class SystemStateService extends Service {
                 Button updatedButton = new Button(noLongerInRangeButton);
                 updatedButton.setState(ButtonState.off.name());
 
-                particleCloudHelper.updateButton(noLongerInRangeButton, updatedButton).subscribe(
+                particleCloudHelper.updateButton(updatedButton).subscribe(
                         aVoid -> {
                         },
                         throwable -> {
