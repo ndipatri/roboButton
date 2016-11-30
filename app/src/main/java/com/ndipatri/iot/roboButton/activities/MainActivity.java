@@ -12,7 +12,7 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonQueries;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
@@ -39,6 +39,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.realm.Realm;
 
 public class MainActivity extends RoboBaseActivity {
 
@@ -55,9 +56,6 @@ public class MainActivity extends RoboBaseActivity {
      **/
 
     @Inject
-    ButtonDao buttonDao;
-
-    @Inject
     BeaconDao beaconDao;
 
     @Inject
@@ -66,7 +64,7 @@ public class MainActivity extends RoboBaseActivity {
     @Inject
     StillnessDetector stillnessDetector;
 
-    // eddystoneBeacon localVariables
+    private Realm realm;
 
     private static RoboLogger Log = new RoboLogger(MainActivity.class);
 
@@ -118,28 +116,39 @@ public class MainActivity extends RoboBaseActivity {
 
         bus.register(this);
 
-        buttonDao.subscribeToAllButtonEvents(element -> renderViews());
+        realm = Realm.getDefaultInstance();
+        realm.addChangeListener(element -> renderViews());
 
         renderViews();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+
+        Log.d("onPause()");
+
+        realm.close();
+        bus.unregister(this);
+        forgetAllArduinoButtons();
     }
 
     protected void renderViews() {
 
         // Collect current state...
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-        boolean isBeaconNearby = closestBeaconOptional.isPresent();
+        boolean beaconNearby = closestBeaconOptional.isPresent();
 
         boolean userInMotion = stillnessDetector.inMotion();
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
-        Collection<Button> relevantButtons = null;
-        if (!isProximalContextEnabled) {
-            relevantButtons = buttonDao.getAllConnectedButtons();
-        } else
-        if (isBeaconNearby) {
-            relevantButtons = buttonDao.getAllConnectedButtonsForBeacon(closestBeaconOptional.get());
-        }
+        Collection<Button> relevantButtons =
+                ButtonQueries.getAllConnectedButtonsForBeacon(realm,
+                                                              isProximalContextEnabled && beaconNearby ?
+                                                                 closestBeaconOptional.get() :
+                                                                 null);
+
         boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
 
         // Upper part of screen
@@ -161,7 +170,7 @@ public class MainActivity extends RoboBaseActivity {
             if (isProximalContextEnabled) {
                 scanningTextResId = R.string.scanning_for_beacons;
 
-                if (isBeaconNearby) {
+                if (beaconNearby) {
                     scanningTextResId = R.string.scanning_for_robobuttons;
                 }
             } else {
@@ -173,7 +182,7 @@ public class MainActivity extends RoboBaseActivity {
 
         // Lower part of screen
         if (isProximalContextEnabled) {
-            if (isBeaconNearby) {
+            if (beaconNearby) {
                 final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
                 nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
@@ -240,16 +249,6 @@ public class MainActivity extends RoboBaseActivity {
         }
 
         return distanceColor;
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-
-        Log.d("onPause()");
-
-        bus.unregister(this);
-        forgetAllArduinoButtons();
     }
 
     private String getButtonFragmentTag(String buttonId) {

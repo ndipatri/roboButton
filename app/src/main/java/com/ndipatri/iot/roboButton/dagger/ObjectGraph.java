@@ -11,7 +11,6 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProv
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
@@ -51,7 +50,6 @@ public interface ObjectGraph {
 
     void inject(BluetoothProviderImpl thingy);
 
-    void inject(ButtonDao thingy);
     void inject(BeaconDao thingy);
 
     void inject(BeaconDiscoveryProvider thingy);

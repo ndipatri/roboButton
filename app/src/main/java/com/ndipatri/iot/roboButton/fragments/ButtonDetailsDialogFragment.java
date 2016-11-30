@@ -17,11 +17,9 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -31,6 +29,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.realm.Realm;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
 
@@ -53,18 +52,15 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     @Inject
     BusProvider bus;
 
-    // This is our local 'copy' of our button.  This will not change until either
-    // this fragment is re-created or the user clicks 'Done'.
-    protected Button buttonToUpdate;
-
     @Inject
     protected BeaconDao beaconDao;
 
     @Inject
-    protected ButtonDao buttonDao;
-
-    @Inject
     protected ParticleCloudHelper particleCloudHelper;
+
+    private Realm realm;
+
+    private Button buttonToUpdate;
 
     public static ButtonDetailsDialogFragment newInstance(String buttonId) {
 
@@ -97,10 +93,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
-        Optional<Button> buttonOptional = buttonDao.getDeadButton(getButtonId());
-        if (buttonOptional.isPresent()) {
-            this.buttonToUpdate = new Button(buttonOptional.get());
-        } else {
+        buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
 
@@ -127,7 +121,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         }
                     }
 
-                    particleCloudHelper.updateButton(buttonToUpdate).subscribe(
+                    // We're now using this as a simple DTO.. not a DAO..
+                    Button detachedButton = realm.copyFromRealm(buttonToUpdate);
+                    particleCloudHelper.updateButton(detachedButton).subscribe(
                             aVoid -> {},
                             throwable -> {
                                 Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show();
@@ -149,6 +145,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onAttach(Context context) {
         super.onAttach(context);
 
+        realm = Realm.getDefaultInstance();
         bus.register(this);
     }
 
@@ -156,6 +153,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     public void onDetach() {
         super.onDetach();
 
+        realm.close();
         bus.unregister(this);
     }
 

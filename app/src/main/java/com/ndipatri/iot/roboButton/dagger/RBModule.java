@@ -2,14 +2,13 @@ package com.ndipatri.iot.roboButton.dagger;
 
 import android.content.Context;
 
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
+import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
-import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.LocationHelper;
@@ -52,9 +51,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    ParticleCloudHelper provideParticleCloudHelper(BusProvider bus,
-                                                   ButtonDao buttonDao) {
-            return new ParticleCloudHelper(bus, buttonDao, context);
+    ParticleCloudHelper provideParticleCloudHelper(BusProvider bus) {
+            return new ParticleCloudHelper(bus, context);
     }
 
     @Provides
@@ -73,12 +71,6 @@ public class RBModule {
     @Singleton
     BeaconDao provideBeaconDao() {
             return new BeaconDao();
-    }
-
-    @Provides
-    @Singleton
-    ButtonDao provideButtonDao() {
-        return new ButtonDao();
     }
 
     @Provides
