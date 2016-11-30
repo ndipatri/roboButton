@@ -8,10 +8,8 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -23,6 +21,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.realm.Realm;
 import io.realm.RealmChangeListener;
 import io.realm.RealmModel;
 
@@ -53,12 +52,11 @@ public class ButtonFragment extends Fragment {
     @Inject
     BusProvider bus;
 
-    @Inject
-    ButtonDao buttonDao;
-
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
     private Button liveButton;
+
+    private Realm realm;
 
     // ButterKnife Injected Views
     protected
@@ -111,17 +109,16 @@ public class ButtonFragment extends Fragment {
     public void onResume() {
         super.onResume();
 
+        realm = Realm.getDefaultInstance();
         bus.register(this);
 
-        Optional<Button> buttonOptional = buttonDao.getLiveButton(getButtonId());
-        if (buttonOptional.isPresent()) {
-            liveButton = buttonOptional.get();
+        liveButton = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        if (null != liveButton) {
 
             getView().setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    Button button = buttonOptional.get();
-                    if (ButtonState.valueOf(button.getState()).uiClickable) {
+                    if (ButtonState.valueOf(liveButton.getState()).uiClickable) {
                         Log.d("Button Pressed!");
                         bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
                     }
@@ -148,6 +145,7 @@ public class ButtonFragment extends Fragment {
     public void onPause() {
         super.onPause();
 
+        realm.close();
         bus.unregister(this);
     }
 
@@ -161,7 +159,7 @@ public class ButtonFragment extends Fragment {
 
     private void updateButtonVisualState() {
 
-        Log.d("Settings new button state '" + liveButton.getState() + "'.");
+        Log.d("New button state '" + liveButton.getState() + "'.");
         imageView.setImageResource(ButtonState.valueOf(liveButton.getState()).drawableResourceId);
         buttonLabelTextView.setText(liveButton.getName());
 

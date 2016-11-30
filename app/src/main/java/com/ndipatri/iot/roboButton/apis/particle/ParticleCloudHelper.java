@@ -2,8 +2,6 @@ package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
 
-import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -19,6 +17,7 @@ import io.particle.android.sdk.cloud.ParticleCloudSDK;
 import io.particle.android.sdk.cloud.ParticleDevice;
 import io.particle.android.sdk.cloud.ParticleEvent;
 import io.particle.android.sdk.cloud.ParticleEventHandler;
+import io.realm.Realm;
 import rx.Observable;
 import rx.android.schedulers.AndroidSchedulers;
 import rx.schedulers.Schedulers;
@@ -31,15 +30,11 @@ public class ParticleCloudHelper {
 
     private Context context;
 
-    private ButtonDao buttonDao;
-
     private Long cloudSubscription = null;
 
     public ParticleCloudHelper(final BusProvider bus,
-                               final ButtonDao buttonDao,
                                final Context context) {
         this.bus = bus;
-        this.buttonDao = buttonDao;
         this.context = context;
 
         bus.register(this);
@@ -169,16 +164,19 @@ public class ParticleCloudHelper {
         return getDevice(updatedButton.getId())
                 .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
-                    Optional<Button> oldButtonOptional = buttonDao.getDeadButton(updatedButton.getId());
-                    if (oldButtonOptional.isPresent()) {
-                        Button oldButton = oldButtonOptional.get();
+                    Realm realm = Realm.getDefaultInstance();
+
+                    Button oldButton = realm.where(Button.class).equalTo("id", updatedButton.getId()).findFirst();
+                    if (null != oldButton) {
 
                         try {
-
                             // First we createOrUpdate information locally persisted
-                            oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                            oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
-                            buttonDao.createOrUpdate(oldButton);
+                            realm.executeTransaction(realm1 -> {
+                                oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
+                                oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
+
+                                realm1.copyToRealmOrUpdate(oldButton);
+                            });
 
                             // Information persisted remotely must first be changed successfully
                             // before our local persistence can be updated...
@@ -211,12 +209,15 @@ public class ParticleCloudHelper {
                                 particleDevice.setName(updatedButton.getName());
 
                                 oldButton.setName(updatedButton.getName());
-                                buttonDao.createOrUpdate(oldButton);
+
+                                realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(oldButton));
                             } catch (ParticleCloudException e) {
                                 subscriber.onError(e);
                             }
                         }
                     }
+
+                    realm.close();
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
@@ -236,16 +237,24 @@ public class ParticleCloudHelper {
 
             // Our cloud event is specific enough that we can simply createOrUpdate our local cache
             // directly.
-            final Optional<Button> originalButtonOptional = buttonDao.getDeadButton(particleEvent.deviceId);
-            if (originalButtonOptional.isPresent()) {
+            Realm realm = Realm.getDefaultInstance();
+            Button existingButton = realm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
+            realm.close();
+
+            if (null != existingButton) {
                 refreshObservable = Observable.create(subscriber -> {
 
-                    Button updatedButton = originalButtonOptional.get();
+                    Realm thisRealm = Realm.getDefaultInstance();
+                    Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
 
-                    updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
+                    thisRealm.executeTransaction(realm1 -> {
+                        updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
+                        realm1.copyToRealmOrUpdate(updatedButton);
+                    });
 
-                    buttonDao.createOrUpdate(updatedButton);
                     Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
+
+                    thisRealm.close();
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
@@ -271,19 +280,22 @@ public class ParticleCloudHelper {
 
                 .flatMap(renderedButtons -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
+                    Realm realm = Realm.getDefaultInstance();
+
                     // We need to copy over all locally persisted information onto new set
                     // of buttons from cloud..
+                    // These cloud buttons are un-attached to Realm...
                     for (Button cloudButton : renderedButtons) {
-                        Optional<Button> localButtonOptional = buttonDao.getDeadButton(cloudButton.getId());
-                        if (localButtonOptional.isPresent()) {
-                            Button localButton = localButtonOptional.get();
-
+                        Button localButton = realm.where(Button.class).equalTo("id", cloudButton.getId()).findFirst();
+                        if (null != localButton) {
                             cloudButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
                             cloudButton.setAutoModeEnabled(localButton.isAutoModeEnabled());
                         }
+
+                        realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(cloudButton));
                     }
 
-                    buttonDao.createOrUpdate(renderedButtons);
+                    realm.close();
 
                     subscriber.onNext(null);
                     subscriber.onCompleted();
@@ -355,8 +367,8 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io())
+        .observeOn(Schedulers.io());
     }
 
     private Observable<Button> renderButton(final ParticleDevice particleDevice) {
@@ -426,5 +438,9 @@ public class ParticleCloudHelper {
 
             return rbSOTW;
         }
+    }
+
+    private Realm getRealmInstance() {
+        return Realm.getDefaultInstance();
     }
 }
