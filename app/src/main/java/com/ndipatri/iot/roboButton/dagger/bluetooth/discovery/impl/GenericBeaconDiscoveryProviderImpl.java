@@ -265,6 +265,12 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                         break;
                     case SCAN_FAILED_APPLICATION_REGISTRATION_FAILED:
                         Log.d("SCAN_FAILED_APPLICATION_REGISTRATION_FAILED");
+
+                        // Our hope is to 'reset' the adapter.. the assumption here is
+                        // that we are listening for 'shutting down' bluetooth event
+                        // elsewhere and at that point, we will start adapter back up.
+                        BluetoothAdapter.getDefaultAdapter().disable();
+
                         break;
                     case SCAN_FAILED_FEATURE_UNSUPPORTED:
                         Log.d("SCAN_FAILED_FEATURE_UNSUPPORTED");

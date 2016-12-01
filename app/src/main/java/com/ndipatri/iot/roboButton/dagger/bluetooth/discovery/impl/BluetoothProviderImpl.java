@@ -8,12 +8,6 @@ public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger
 
     private static RoboLogger Log = new RoboLogger(BluetoothProviderImpl.class);
 
-    private BluetoothAdapter bluetoothAdapter;
-
-    public BluetoothProviderImpl() {
-        bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-    }
-
     @Override
     public boolean isBluetoothSupported() {
         return BluetoothAdapter.getDefaultAdapter() != null;
@@ -21,12 +15,6 @@ public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger
 
     @Override
     public boolean isBluetoothEnabled() {
-        boolean isEnabled = false;
-
-        if (bluetoothAdapter != null) {
-            isEnabled = bluetoothAdapter.isEnabled();
-        }
-
-        return isEnabled;
+        return isBluetoothSupported() && BluetoothAdapter.getDefaultAdapter().isEnabled();
     }
 }

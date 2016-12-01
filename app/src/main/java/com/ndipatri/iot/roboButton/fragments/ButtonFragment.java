@@ -91,15 +91,12 @@ public class ButtonFragment extends Fragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, rootView);
 
-        rootView.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
+        rootView.setOnLongClickListener(v -> {
 
-                ButtonDetailsDialogFragment dialog = ButtonDetailsDialogFragment.newInstance(getButtonId());
-                dialog.show(getFragmentManager().beginTransaction(), "button details dialog");
+            ButtonDetailsDialogFragment dialog = ButtonDetailsDialogFragment.newInstance(getButtonId());
+            dialog.show(getFragmentManager().beginTransaction(), "button details dialog");
 
-                return false;
-            }
+            return false;
         });
 
         return rootView;
@@ -115,23 +112,15 @@ public class ButtonFragment extends Fragment {
         liveButton = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
         if (null != liveButton) {
 
-            getView().setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (ButtonState.valueOf(liveButton.getState()).uiClickable) {
-                        Log.d("Button Pressed!");
-                        bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
-                    }
+            getView().setOnClickListener(v -> {
+                if (ButtonState.valueOf(liveButton.getState()).uiClickable) {
+                    Log.d("Button Pressed!");
+                    bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
                 }
             });
 
             // Here we track any changes to our live button!
-            liveButton.addChangeListener(new RealmChangeListener<RealmModel>() {
-                @Override
-                public void onChange(RealmModel element) {
-                    ButtonFragment.this.updateButtonVisualState();
-                }
-            });
+            liveButton.addChangeListener(element -> ButtonFragment.this.updateButtonVisualState());
 
         } else {
             // Expect to be destroyed
