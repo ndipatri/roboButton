@@ -160,6 +160,7 @@ public class ParticleCloudHelper {
         }
     }
 
+    // Please be sure the passed Button is a DTO (detached) not DAO (attached to Realm)
     public Observable<Void> updateButton(final Button updatedButton) {
         return getDevice(updatedButton.getId())
                 .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {

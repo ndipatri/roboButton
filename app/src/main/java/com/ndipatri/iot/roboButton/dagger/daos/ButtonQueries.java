@@ -24,4 +24,14 @@ public class ButtonQueries {
 
         return buttonQuery.findAll();
     }
+
+    public static RealmResults<Button> getAllButtonsInPendingState(Realm realm) {
+
+        RealmQuery<Button> buttonQuery = realm.where(Button.class)
+                                .equalTo("state", ButtonState.off_pending.name())
+                                .or()
+                                .equalTo("state", ButtonState.on_pending.name());
+
+        return buttonQuery.findAll();
+    }
 }

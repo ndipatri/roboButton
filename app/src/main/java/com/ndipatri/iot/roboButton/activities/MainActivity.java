@@ -135,6 +135,8 @@ public class MainActivity extends RoboBaseActivity {
 
     protected void renderViews() {
 
+        Log.d("renderViews");
+
         // Collect current state...
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
         boolean beaconNearby = closestBeaconOptional.isPresent();
@@ -143,11 +145,18 @@ public class MainActivity extends RoboBaseActivity {
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
-        Collection<Button> relevantButtons =
-                ButtonQueries.getAllConnectedButtonsForBeacon(realm,
-                                                              isProximalContextEnabled && beaconNearby ?
-                                                                 closestBeaconOptional.get() :
-                                                                 null);
+        Collection<Button> relevantButtons = null;
+        if (isProximalContextEnabled) {
+            // We only look for buttons that are associated with beacons...
+            if (beaconNearby) {
+                relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, closestBeaconOptional.get());
+            } else {
+                relevantButtons = null;
+            }
+        } else {
+            // we care about all buttons
+            relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, null);
+        }
 
         boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
 

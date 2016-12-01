@@ -58,7 +58,7 @@ public class RBApplication extends Application {
         activityWatcher.registerActivityWatcherCallbacks(new ActivityWatcher.ActivityWatcherCallbacks() {
 
             @Override
-            public void onAnyActivityResumed(Class activityClass) {
+            public void onAnyActivityStarted() {
 
                 if (inBackground) {
                     inBackground = false;
@@ -67,7 +67,7 @@ public class RBApplication extends Application {
             }
 
             @Override
-            public void onLastActivityPaused() {
+            public void onLastActivityStopped() {
                 inBackground = true;
                 onBackground();
             }
@@ -93,10 +93,6 @@ public class RBApplication extends Application {
 
     public static RBApplication getInstance() {
         return instance;
-    }
-
-    public boolean isBackgrounded() {
-        return inBackground;
     }
 
     protected void onForeground() {

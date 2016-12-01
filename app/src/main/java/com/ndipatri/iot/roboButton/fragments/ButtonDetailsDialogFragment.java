@@ -60,7 +60,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     private Realm realm;
 
-    private Button buttonToUpdate;
+    // This serves as a DTO not a DAO.. so it's detached.
+    private Button detachedButton;
 
     public static ButtonDetailsDialogFragment newInstance(String buttonId) {
 
@@ -93,7 +94,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
-        buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        Button buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -101,28 +102,29 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
             return null;
         }
 
+        // We're now using this as a simple DTO.. not a DAO..
+        detachedButton = realm.copyFromRealm(buttonToUpdate);
+
         builder.setTitle(dialogTitle)
                 .setView(dialogView)
                 .setNeutralButton("Done", (dialog, which) -> {
 
-                    buttonToUpdate.setName(nameEditText.getText().toString());
-                    buttonToUpdate.setAutoModeEnabled(autoModeSwitch.isChecked());
-                    buttonToUpdate.enableButton(enabledSwitch.isChecked());
+                    detachedButton.setName(nameEditText.getText().toString());
+                    detachedButton.setAutoModeEnabled(autoModeSwitch.isChecked());
+                    detachedButton.enableButton(enabledSwitch.isChecked());
 
                     if (attachedSwitch.getVisibility() == View.VISIBLE) {
                         if (!attachedSwitch.isChecked()) {
-                            buttonToUpdate.setAssociatedBeaconId(null);
+                            detachedButton.setAssociatedBeaconId(null);
                         } else {
                             final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
                             if (closestBeaconOptional.isPresent()) {
                                 Beacon beacon = new Beacon(closestBeaconOptional.get());
-                                buttonToUpdate.setAssociatedBeaconId(beacon.getBeaconName());
+                                detachedButton.setAssociatedBeaconId(beacon.getBeaconName());
                             }
                         }
                     }
 
-                    // We're now using this as a simple DTO.. not a DAO..
-                    Button detachedButton = realm.copyFromRealm(buttonToUpdate);
                     particleCloudHelper.updateButton(detachedButton).subscribe(
                             aVoid -> {},
                             throwable -> {
@@ -159,12 +161,12 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     protected void setupViews() {
 
-        nameEditText.setText(buttonToUpdate.getName());
+        nameEditText.setText(detachedButton.getName());
 
-        autoModeSwitch.setChecked(buttonToUpdate.isAutoModeEnabled());
-        enabledSwitch.setChecked(buttonToUpdate.isEnabled());
+        autoModeSwitch.setChecked(detachedButton.isAutoModeEnabled());
+        enabledSwitch.setChecked(detachedButton.isEnabled());
 
-        if (null == buttonToUpdate.getAssociatedBeaconId()) {
+        if (null == detachedButton.getAssociatedBeaconId()) {
             final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
 
             if (!closestBeaconOptional.isPresent()) {

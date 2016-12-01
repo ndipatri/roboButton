@@ -3,81 +3,52 @@ package com.ndipatri.iot.roboButton.utils;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
-import android.os.CountDownTimer;
-import android.util.Log;
-
-import java.lang.ref.WeakReference;
 
 public class ActivityWatcher implements Application.ActivityLifecycleCallbacks {
 
     private static RoboLogger Log = new RoboLogger(ActivityWatcher.class);
 
-    private int activeActivities = 0;
+    private int activitiesStarted = 0;
+    private int activitiesStopped = 0;
+
     private ActivityWatcherCallbacks callbacks;
 
-    private WeakReference<Activity> currentActivity;
-
     public interface ActivityWatcherCallbacks {
-        public void onAnyActivityResumed(Class activityClass);
-        public void onLastActivityPaused();
+        void onAnyActivityStarted();
+        void onLastActivityStopped();
     }
 
     @Override
-    public void onActivityResumed(Activity activity) {
-        activeActivities += 1;
-
-        if (activeActivities > 0 && callbacks != null) {
-            Log.d("onActivityResumed()");
-            currentActivity = new WeakReference<Activity>(activity);
-            callbacks.onAnyActivityResumed(activity.getClass());
-        }
+    public void onActivityStarted(Activity activity) {
+        activitiesStarted++;
+        Log.d("declaringLastActivityStarted!");
+        callbacks.onAnyActivityStarted();
     }
 
     public void registerActivityWatcherCallbacks(ActivityWatcherCallbacks callbacks) {
         this.callbacks = callbacks;
     }
 
-    public void unregisterActivityWatcherCallbacks() {
-        this.callbacks = null;
-    }
-
     @Override
-    public void onActivityPaused(Activity activity) {
-        activeActivities -= 1;
+    public void onActivityStopped(Activity activity) {
+        activitiesStopped++;
 
-        if(activeActivities < 1) {
-            currentActivity = null;
-            Log.d("onActivityPaused()");
-
-            // there's a brief time during transition from one activity to another
-            // when the count is zero, so we wait 1 second to see if another activity is resumed
-            new CountDownTimer(1000, 1000) {
-
-                public void onTick(long millisUntilFinished) {
-                }
-
-                public void onFinish() {
-                    if(activeActivities < 1 && callbacks != null) {
-                        Log.d("declaringLastActivityPaused!");
-                        callbacks.onLastActivityPaused();
-                    }
-                }
-            }.start();
+        if (activitiesStarted == activitiesStopped && !activity.isChangingConfigurations()) {
+            Log.d("declaringLastActivityStopped!");
+            activitiesStopped = 0;
+            activitiesStarted = 0;
+            callbacks.onLastActivityStopped();
         }
-    }
-
-    public WeakReference<Activity> getCurrentActivityReference() {
-        return currentActivity;
     }
 
     @Override
     public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
     }
     @Override
-    public void onActivityStarted(Activity activity) {
+    public void onActivityResumed(Activity activity) {
     }
     @Override
-    public void onActivityStopped(Activity activity) {
+    public void onActivityPaused(Activity activity) {
     }
     @Override
     public void onActivitySaveInstanceState(Activity activity, Bundle outState) {

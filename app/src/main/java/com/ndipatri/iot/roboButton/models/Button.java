@@ -2,9 +2,10 @@ package com.ndipatri.iot.roboButton.models;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 
+import java.util.Date;
+
 import io.realm.RealmObject;
 import io.realm.annotations.PrimaryKey;
-import io.realm.annotations.Required;
 
 public class Button extends RealmObject {
 
@@ -23,8 +24,8 @@ public class Button extends RealmObject {
     private boolean autoModeEnabled;
     private String associatedBeaconId;
     private String name;
-
     private String state;
+    private Date lastStateChangeRequested;
 
     public String getId() {
         return id;
@@ -32,6 +33,14 @@ public class Button extends RealmObject {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public Date getLastStateChangeRequested() {
+        return lastStateChangeRequested;
+    }
+
+    public void setLastStateChangeRequested(Date lastStateChangeRequested) {
+        this.lastStateChangeRequested = lastStateChangeRequested;
     }
 
     public String getName() {
@@ -64,6 +73,8 @@ public class Button extends RealmObject {
 
     public void setState(String state) {
         this.state = state;
+
+        setLastStateChangeRequested(new Date());
     }
 
     public void enableButton(boolean enable) {
@@ -85,23 +96,13 @@ public class Button extends RealmObject {
 
         Button button = (Button) o;
 
-        if (autoModeEnabled != button.autoModeEnabled) return false;
-        if (id != null ? !id.equals(button.id) : button.id != null) return false;
-        if (name != null ? !name.equals(button.name) : button.name != null) return false;
-        if (associatedBeaconId != null ? !associatedBeaconId.equals(button.associatedBeaconId) : button.associatedBeaconId != null)
-            return false;
-        return state == button.state;
+        return id != null ? id.equals(button.id) : button.id == null;
 
     }
 
     @Override
     public int hashCode() {
-        int result = id != null ? id.hashCode() : 0;
-        result = 31 * result + (name != null ? name.hashCode() : 0);
-        result = 31 * result + (autoModeEnabled ? 1 : 0);
-        result = 31 * result + (associatedBeaconId != null ? associatedBeaconId.hashCode() : 0);
-        result = 31 * result + (state != null ? state.hashCode() : 0);
-        return result;
+        return id != null ? id.hashCode() : 0;
     }
 
     @Override
@@ -111,6 +112,7 @@ public class Button extends RealmObject {
                 ", name='" + name + '\'' +
                 ", autoModeEnabled=" + autoModeEnabled +
                 ", state=" + state +
+                ", lastStateChangeRequested=" + lastStateChangeRequested +
                 '}';
     }
 }

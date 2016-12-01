@@ -1,10 +1,12 @@
 package com.ndipatri.iot.roboButton.services;
 
 import android.app.Service;
+import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Handler;
 import android.os.IBinder;
 import android.widget.Toast;
 
@@ -30,7 +32,10 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
+import org.joda.time.DateTime;
+
 import java.util.Collection;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -45,6 +50,8 @@ import io.realm.Realm;
 public class SystemStateService extends Service {
 
     private static RoboLogger Log = new RoboLogger(SystemStateService.class);
+
+    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 5000;
 
     @Inject
     BusProvider bus;
@@ -84,6 +91,25 @@ public class SystemStateService extends Service {
         bus.register(this);
 
         registerForScreenWakeBroadcast();
+        registerForBluetoothBroadcast();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+
+        Log.d("onDestroy()");
+
+        beaconDiscoveryProvider.stopBeaconDiscovery();
+        particleCloudHelper.unsubscribeFromCloudEvents();
+
+        bus.post(new StopAllButtonCommunicationsEvent());
+
+        realm.close();
+        bus.unregister(this);
+
+        unregisterForScreenWakeBroadcast();
+        unregisterForBluetoothBroadcast();
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
@@ -104,8 +130,8 @@ public class SystemStateService extends Service {
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
 
         if (bluetoothProvider.isBluetoothSupported() &&
-                bluetoothProvider.isBluetoothEnabled() &&
-                (isScreenOn || stillnessDetector.inMotion())) {
+            bluetoothProvider.isBluetoothEnabled() &&
+            (isScreenOn || stillnessDetector.inMotion())) {
 
             shouldSearchForBeacons = true;
         }
@@ -142,26 +168,24 @@ public class SystemStateService extends Service {
         }
     }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-
-        Log.d("onDestroy()");
-
-        beaconDiscoveryProvider.stopBeaconDiscovery();
-        particleCloudHelper.unsubscribeFromCloudEvents();
-
-        bus.post(new StopAllButtonCommunicationsEvent());
-
-        realm.close();
-        bus.unregister(this);
-    }
-
     private void registerForScreenWakeBroadcast() {
         IntentFilter screenStateFilter = new IntentFilter();
         screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
         screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
         this.registerReceiver(screenWakeReceiver, screenStateFilter);
+    }
+
+    private void registerForBluetoothBroadcast() {
+        IntentFilter filter1 = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+        this.registerReceiver(bluetoothReceiver, filter1);
+    }
+
+    private void unregisterForScreenWakeBroadcast() {
+        this.unregisterReceiver(screenWakeReceiver);
+    }
+
+    private void unregisterForBluetoothBroadcast() {
+        this.unregisterReceiver(bluetoothReceiver);
     }
 
     private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
@@ -170,6 +194,36 @@ public class SystemStateService extends Service {
             Log.d("Screen state change");
 
             bus.post(new UserActivityEvent());
+        }
+    };
+
+    private final BroadcastReceiver bluetoothReceiver = new BroadcastReceiver() {
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final String action = intent.getAction();
+
+            if (action.equals(BluetoothAdapter.ACTION_STATE_CHANGED)) {
+                final int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+                switch(state) {
+
+                    case BluetoothAdapter.STATE_OFF:
+                        break;
+
+                    case BluetoothAdapter.STATE_TURNING_OFF:
+                        Log.d("bluetooth adapter turned off.. restarting");
+                        new Handler().postDelayed(() -> {
+                            BluetoothAdapter.getDefaultAdapter().enable();
+                        }, 500);
+                        break;
+
+                    case BluetoothAdapter.STATE_ON:
+                        break;
+
+                    case BluetoothAdapter.STATE_TURNING_ON:
+                        break;
+                }
+            }
         }
     };
 
@@ -193,9 +247,10 @@ public class SystemStateService extends Service {
         configureProvidersBasedOnSystemStateChange();
     }
 
-
     @Subscribe
     public void onToggleButtonStateRequest(ToggleButtonStateRequest toggleButtonStateRequest) {
+
+        scheduleButtonTimeoutAudit();
 
         Button existingButton = realm.where(Button.class).equalTo("id", toggleButtonStateRequest.buttonId).findFirst();
 
@@ -205,59 +260,70 @@ public class SystemStateService extends Service {
 
             if (existingButton.isEnabled()) {
 
-                realm.executeTransactionAsync(new Realm.Transaction() {
-                    @Override
-                    public void execute(Realm bgRealm) {
+                realm.executeTransactionAsync(bgRealm -> {
 
-                        ButtonState pendingState;
-                        if (currentButtonState.equals(ButtonState.on.name())) {
-                            pendingState = ButtonState.off_pending;
-                        } else {
-                            pendingState = ButtonState.on_pending;
-                        }
-
-                        Button button = bgRealm.where(Button.class).equalTo("id", toggleButtonStateRequest.buttonId).findFirst();
-                        button.setState(pendingState.name());
-                        bgRealm.copyToRealmOrUpdate(button);
+                    ButtonState pendingState;
+                    if (currentButtonState.equals(ButtonState.on.name())) {
+                        pendingState = ButtonState.off_pending;
+                    } else {
+                        pendingState = ButtonState.on_pending;
                     }
-                }, new Realm.Transaction.OnSuccess() {
-                    @Override
-                    public void onSuccess() {
 
-                        Button button = realm.where(Button.class).equalTo("id", toggleButtonStateRequest.buttonId).findFirst();
+                    Button button = bgRealm.where(Button.class).equalTo("id", toggleButtonStateRequest.buttonId).findFirst();
+                    button.setState(pendingState.name());
+                    bgRealm.copyToRealmOrUpdate(button);
 
-                        // We're now using this as a simple DTO.. not a DAO..
-                        Button detachedButton = realm.copyFromRealm(button);
+                    // We're now using this as a simple DTO.. not a DAO..
+                    Button detachedButton = bgRealm.copyFromRealm(button);
 
-                        ButtonState desiredState;
-                        if (currentButtonState.equals(ButtonState.on.name())) {
-                            desiredState = ButtonState.off;
-                        } else {
-                            desiredState = ButtonState.on;
-                        }
-
-                        detachedButton.setState(desiredState.name());
-
-                        particleCloudHelper.updateButton(detachedButton).subscribe(
-                                aVoid -> {
-                                },
-                                throwable -> {
-                                    String msg = "Failed to toggle remote button state.";
-                                    Log.e(msg, throwable);
-                                    Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                                });
-
+                    ButtonState desiredState;
+                    if (currentButtonState.equals(ButtonState.on.name())) {
+                        desiredState = ButtonState.off;
+                    } else {
+                        desiredState = ButtonState.on;
                     }
-                }, new Realm.Transaction.OnError() {
-                    @Override
-                    public void onError(Throwable throwable) {
-                        String msg = "Failed to toggle local button state.";
-                        Log.e(msg, throwable);
-                        Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                    }
+
+                    detachedButton.setState(desiredState.name());
+
+                    particleCloudHelper.updateButton(detachedButton).subscribe(
+                            aVoid -> {
+                            },
+                            throwable -> {
+                                String msg = "Failed to toggle remote button state.";
+                                Log.e(msg, throwable);
+                                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                            });
+                }, throwable -> {
+                    String msg = "Failed to toggle local button state.";
+                    Log.e(msg, throwable);
+                    Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
                 });
             }
         }
+    }
+
+    // We look for any buttons that have been in a 'pending' state for too long.
+    private void scheduleButtonTimeoutAudit() {
+
+        new Handler().postDelayed(() -> realm.executeTransactionAsync(bgRealm -> {
+            Collection<Button> pendingButtons = ButtonQueries.getAllButtonsInPendingState(bgRealm);
+
+            for (Button pendingButton : pendingButtons) {
+
+                Date lastStateChangeRequested = pendingButton.getLastStateChangeRequested();
+                long pendingDuration = DateTime.now().getMillis() - lastStateChangeRequested.getTime();
+                if (pendingDuration > PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS) {
+
+                    Log.d("Pending button has expired.  Reverting!");
+                    if (pendingButton.getState().equals(ButtonState.off_pending.name())) {
+                        pendingButton.setState(ButtonState.on.name());
+                    } else
+                    if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
+                        pendingButton.setState(ButtonState.off.name());
+                    }
+                }
+            }
+        }), PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS + 100);
     }
 
     @Subscribe
@@ -267,38 +333,26 @@ public class SystemStateService extends Service {
 
         if (null != button) {
 
-            realm.executeTransactionAsync(new Realm.Transaction() {
-                @Override
-                public void execute(Realm bgRealm) {
+            realm.executeTransactionAsync(bgRealm -> {
 
-                    Button button = bgRealm.where(Button.class).equalTo("id", buttonEnabledStateRequest.buttonId).findFirst();
-                    button.enableButton(buttonEnabledStateRequest.enabled);
-                    bgRealm.copyToRealmOrUpdate(button);
-                }
-            }, new Realm.Transaction.OnSuccess() {
-                @Override
-                public void onSuccess() {
+                Button button1 = bgRealm.where(Button.class).equalTo("id", buttonEnabledStateRequest.buttonId).findFirst();
+                button1.enableButton(buttonEnabledStateRequest.enabled);
+                bgRealm.copyToRealmOrUpdate(button1);
 
-                    Button button = realm.where(Button.class).equalTo("id", buttonEnabledStateRequest.buttonId).findFirst();
-
-                    // We're now using this as a simple DTO.. not a DAO..
-                    Button detachedButton = realm.copyFromRealm(button);
-                    particleCloudHelper.updateButton(detachedButton).subscribe(
-                            aVoid -> {
-                                Toast.makeText(SystemStateService.this, "Updated 'enabled' button state.", Toast.LENGTH_SHORT).show();
-                            },
-                            throwable -> {
-                                Toast.makeText(SystemStateService.this, "Failed to update 'enabled' remote button state.", Toast.LENGTH_SHORT).show();
-                            }
-                    );
-                }
-            }, new Realm.Transaction.OnError() {
-                @Override
-                public void onError(Throwable throwable) {
-                    String msg = "Failed to toggle local button state.";
-                    Log.e(msg, throwable);
-                    Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                }
+                // We're now using this as a simple DTO.. not a DAO..
+                Button detachedButton = bgRealm.copyFromRealm(button1);
+                particleCloudHelper.updateButton(detachedButton).subscribe(
+                        aVoid -> {
+                            Toast.makeText(SystemStateService.this, "Updated 'enabled' button state.", Toast.LENGTH_SHORT).show();
+                        },
+                        throwable -> {
+                            Toast.makeText(SystemStateService.this, "Failed to update 'enabled' remote button state.", Toast.LENGTH_SHORT).show();
+                        }
+                );
+            }, throwable -> {
+                String msg = "Failed to toggle local button state.";
+                Log.e(msg, throwable);
+                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
             });
         }
     }
@@ -317,7 +371,7 @@ public class SystemStateService extends Service {
     // in range.. so we can detect when a button has only just moved out of
     // or into range... (our button persistence layer only indicates 'current' state)
     // Thus, we need our own local hysterisis.
-    Set<Button> inRangeButtons = new HashSet<>();
+    private Set<Button> inRangeButtons = new HashSet<>();
 
     private void updateAutoStateOfAllButtons() {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
@@ -330,14 +384,19 @@ public class SystemStateService extends Service {
             Collection<Button> relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, closestBeacon);
             Set<Button> newInRangeButtons = new HashSet<>();
 
+            // For each button associated with the 'in-range' beacon ...
             for (Button originalButton : relevantButtons) {
 
+                Log.d("Evaluating request for in-range button: '" + originalButton + "'.");
                 newInRangeButtons.add(originalButton);
 
                 if (RBApplication.getInstance().getProximalContextEnabled() &&
                     RBApplication.getInstance().getAutoModeEnabled() &&
                     originalButton.isAutoModeEnabled() &&
+                    !inRangeButtons.contains(originalButton) &&
                     originalButton.getState().equals(ButtonState.off.name())) {
+
+                    Log.d("Sending 'on' request for in-range button: '" + originalButton + "'.");
 
                     // We're now using this as a simple DTO.. not a DAO..
                     Button detachedButton = realm.copyFromRealm(originalButton);
@@ -377,12 +436,14 @@ public class SystemStateService extends Service {
                 noLongerInRangeButton.isAutoModeEnabled() &&
                 noLongerInRangeButton.getState().equals(ButtonState.on.name())) {
 
-                Button updatedButton = new Button(noLongerInRangeButton);
-                updatedButton.setState(ButtonState.off.name());
+                // We're now using this as a simple DTO.. not a DAO..
+                Button detachedButton = realm.copyFromRealm(noLongerInRangeButton);
+                detachedButton.setState(ButtonState.off.name());
 
-                particleCloudHelper.updateButton(updatedButton).subscribe(
-                        aVoid -> {
-                        },
+                Log.d("Sending 'off' request for out-of-range button: '" + detachedButton + "'.");
+
+                particleCloudHelper.updateButton(detachedButton).subscribe(
+                        aVoid -> {},
                         throwable -> {
                             Toast.makeText(RBApplication.getInstance().getApplicationContext(),
                                     "Failed to 'auto-off' button '" + noLongerInRangeButton.getName() + "'.",
