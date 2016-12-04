@@ -16,7 +16,6 @@ import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonQueries;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
@@ -25,9 +24,11 @@ import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
 import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
@@ -51,7 +52,7 @@ public class SystemStateService extends Service {
 
     private static RoboLogger Log = new RoboLogger(SystemStateService.class);
 
-    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 5000;
+    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 2000;
 
     @Inject
     BusProvider bus;
@@ -70,6 +71,9 @@ public class SystemStateService extends Service {
 
     @Inject
     protected ParticleCloudHelper particleCloudHelper;
+
+    @Inject
+    protected NotificationEngine notificationEngine;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -90,6 +94,8 @@ public class SystemStateService extends Service {
 
         bus.register(this);
 
+        notificationEngine.start();
+
         registerForScreenWakeBroadcast();
         registerForBluetoothBroadcast();
     }
@@ -107,6 +113,8 @@ public class SystemStateService extends Service {
 
         realm.close();
         bus.unregister(this);
+
+        notificationEngine.stop();
 
         unregisterForScreenWakeBroadcast();
         unregisterForBluetoothBroadcast();
@@ -306,7 +314,7 @@ public class SystemStateService extends Service {
     private void scheduleButtonTimeoutAudit() {
 
         new Handler().postDelayed(() -> realm.executeTransactionAsync(bgRealm -> {
-            Collection<Button> pendingButtons = ButtonQueries.getAllButtonsInPendingState(bgRealm);
+            Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
 
             for (Button pendingButton : pendingButtons) {
 
@@ -321,6 +329,10 @@ public class SystemStateService extends Service {
                     if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
                         pendingButton.setState(ButtonState.off.name());
                     }
+
+                    bgRealm.copyToRealmOrUpdate(pendingButton);
+
+                    bus.post(new UserRequestTimeoutEvent());
                 }
             }
         }), PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS + 100);
@@ -381,7 +393,7 @@ public class SystemStateService extends Service {
 
             Log.d("Beacon '" + closestBeacon + "' is in range.");
 
-            Collection<Button> relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, closestBeacon);
+            Collection<Button> relevantButtons = Button.getAllConnectedButtonsForBeacon(realm, closestBeacon);
             Set<Button> newInRangeButtons = new HashSet<>();
 
             // For each button associated with the 'in-range' beacon ...
@@ -402,12 +414,14 @@ public class SystemStateService extends Service {
                     Button detachedButton = realm.copyFromRealm(originalButton);
                     detachedButton.setState(ButtonState.on.name());
 
+                    final String buttonName = detachedButton.getName();
+
                     particleCloudHelper.updateButton(detachedButton).subscribe(
                             aVoid -> {
                             },
                             throwable -> {
                                 Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                        "Failed to 'auto-on' button '" + originalButton.getName() + "'.",
+                                        "Failed to 'auto-on' button '" + buttonName + "'.",
                                         Toast.LENGTH_SHORT).show();
                             }
                     );

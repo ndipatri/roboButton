@@ -12,7 +12,6 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonQueries;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
@@ -145,18 +144,7 @@ public class MainActivity extends RoboBaseActivity {
 
         boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
 
-        Collection<Button> relevantButtons = null;
-        if (isProximalContextEnabled) {
-            // We only look for buttons that are associated with beacons...
-            if (beaconNearby) {
-                relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, closestBeaconOptional.get());
-            } else {
-                relevantButtons = null;
-            }
-        } else {
-            // we care about all buttons
-            relevantButtons = ButtonQueries.getAllConnectedButtonsForBeacon(realm, null);
-        }
+        Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
 
         boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
 
@@ -190,47 +178,46 @@ public class MainActivity extends RoboBaseActivity {
         }
 
         // Lower part of screen
-        if (isProximalContextEnabled) {
-            if (beaconNearby) {
-                final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+        if (beaconNearby) {
 
-                nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
-                nearbyBeaconDescriptionTextView.setVisibility(View.VISIBLE);
-                nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-                nearbyBeaconDescriptionTextView.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
-                        dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
-                    }
-                });
+            final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
 
-                if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
-                    nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
-                    nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
-                } else {
-                    nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
-                }
+            nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
+            nearbyBeaconDescriptionTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
+            nearbyBeaconDescriptionTextView.setOnClickListener(v -> {
+                BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
+                dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
+            });
+            nearbyBeaconDescriptionTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
 
-                int beaconDistance = closestBeacon.getCurrentDistance();
-                int beaconThreshold = closestBeacon.getDistanceThreshold();
-
-                nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
-                nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
-                nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
-
-                nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
-                nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
-
-                if (userInMotion) {
-                    nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-                } else {
-                    nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-                    nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
-                }
+            if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
+                nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
+                nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
             } else {
-                hideStatusViews();
+                nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
             }
+            nearbyBeaconTemperatureTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
+
+            int beaconDistance = closestBeacon.getCurrentDistance();
+            int beaconThreshold = closestBeacon.getDistanceThreshold();
+
+            nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
+            nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
+            nearbyBeaconDistanceTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
+
+            nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
+            nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
+            nearbyBeaconThresholdTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
+
+            if (userInMotion) {
+                nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
+            } else {
+                nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
+                nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
+            }
+            nearbyBeaconUserStatusTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
         } else {
             hideStatusViews();
         }
@@ -394,8 +381,8 @@ public class MainActivity extends RoboBaseActivity {
                 // We don't want to animate a button in a transient state...
                 String buttonState = connectedButton.getState();
                 if (buttonState.equals(ButtonState.on.name()) ||
-                    buttonState.equals(ButtonState.off.name()) ||
-                    buttonState.equals(ButtonState.disabled.name())) {
+                        buttonState.equals(ButtonState.off.name()) ||
+                        buttonState.equals(ButtonState.disabled.name())) {
 
                     buttonsWithFragments.add(buttonId);
 

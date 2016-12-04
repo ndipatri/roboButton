@@ -56,9 +56,9 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-                .cache()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .cache()
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     // Idempotent
@@ -355,21 +355,23 @@ public class ParticleCloudHelper {
     }
 
     private Observable<ParticleDevice> getDevice(String deviceId) {
-        return Observable.create((Observable.OnSubscribe<ParticleDevice>) subscriber -> {
+        return initParticleCloud()
+                .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<ParticleDevice>) subscriber -> {
 
-            ParticleDevice device;
-            try {
-                device = ParticleCloudSDK.getCloud().getDevice(deviceId);
-                subscriber.onNext(device);
-            } catch (ParticleCloudException e) {
-                subscriber.onError(e);
-            }
+                            ParticleDevice device;
+                            try {
+                                device = ParticleCloudSDK.getCloud().getDevice(deviceId);
+                                subscriber.onNext(device);
+                            } catch (ParticleCloudException e) {
+                                subscriber.onError(e);
+                            }
 
-            subscriber.onCompleted();
-        })
+                            subscriber.onCompleted();
+                        })
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                );
 
-        .subscribeOn(Schedulers.io())
-        .observeOn(Schedulers.io());
     }
 
     private Observable<Button> renderButton(final ParticleDevice particleDevice) {

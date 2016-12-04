@@ -11,6 +11,7 @@ import android.widget.Toast;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
+import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.GrantFineLocationAccessDialogFragment;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -66,6 +67,11 @@ public class RoboBaseActivity extends Activity {
             if (null != enableBluetoothDialogFragment) {
                 promptUserForBluetoothActivationIfNecessary();
             }
+        }
+
+        @Subscribe
+        public void onUserRequestTimeoutEvent(UserRequestTimeoutEvent event) {
+            Toast.makeText(RoboBaseActivity.this, "Request Failed.  Try again.", Toast.LENGTH_SHORT).show();
         }
     };
 

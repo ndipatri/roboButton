@@ -14,7 +14,6 @@ import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
-import com.ndipatri.iot.roboButton.utils.NotificationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
@@ -42,9 +41,6 @@ public class RBApplication extends Application {
 
     @Inject
     BusProvider bus;
-
-    @Inject
-    NotificationHelper notificationHelper;
 
     @Override
     public void onCreate() {
@@ -75,6 +71,10 @@ public class RBApplication extends Application {
         registerActivityLifecycleCallbacks(activityWatcher);
     }
 
+    public boolean isInBackground() {
+        return inBackground;
+    }
+
     public void setGraph(ObjectGraph graph) {
         this.graph = graph;
     }
@@ -98,7 +98,6 @@ public class RBApplication extends Application {
     protected void onForeground() {
         Log.d("Application foregrounded...");
 
-        notificationHelper.clearAllNotifications();
         bus.post(new ApplicationFocusChangeEvent());
     }
 
