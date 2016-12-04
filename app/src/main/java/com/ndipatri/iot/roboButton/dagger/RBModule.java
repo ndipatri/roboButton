@@ -12,7 +12,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.LocationHelper;
-import com.ndipatri.iot.roboButton.utils.NotificationHelper;
+import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
 import javax.inject.Singleton;
@@ -57,8 +57,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    NotificationHelper provideNotificationHelper() {
-            return new NotificationHelper(context);
+    NotificationEngine provideNotificationHelper(BusProvider bus) {
+            return new NotificationEngine(context, bus);
     }
 
     @Provides
