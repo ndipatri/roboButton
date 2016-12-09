@@ -90,9 +90,17 @@ public class ParticleCloudHelper {
 
                     Log.d(String.format("New Event: '%s' with data '%s'.", eventName, dataPayload));
 
-                    refreshLocalCacheWithFromCloudEvent(CloudEventType.fromString(eventName), particleEvent).subscribe(aVoid -> {
-                        Log.d("Local button information updated from cloud event.");
-                    });
+                    CloudEventType cloudEventType = CloudEventType.fromString(eventName);
+
+                    if (cloudEventType != CloudEventType.rbLog) {
+                        refreshLocalCacheWithFromCloudEvent(cloudEventType, particleEvent).subscribe(
+                            aVoid -> {
+                                Log.d("Local button information updated from cloud event.");
+                            },
+                            throwable -> {
+                                Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
+                            });
+                    }
                 }
 
                 @Override
@@ -111,9 +119,13 @@ public class ParticleCloudHelper {
                                 Log.d("Successfully registered for Particle Cloud events ('" + cloudSubscription + "').");
 
                                 Log.d("Retrieving 'state-of-the-world'.");
-                                refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(aVoid -> {
-                                    Log.d("STOW button information updated from cloud event.");
-                                });
+                                refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(
+                                    aVoid -> {
+                                        Log.d("STOW button information updated from cloud event.");
+                                    },
+                                    throwable -> {
+                                        Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
+                                    });
                             },
 
                             throwable -> {
@@ -407,7 +419,7 @@ public class ParticleCloudHelper {
     }
 
     // Composite state looks like:
-    // :: <state1> :: <state2> ::
+    // :: <state> :: <mode> ::
     private void updateButtonWithCompositeState(Button button, String compositeState) {
 
         // NJD TODO - eventually we might bring other comopsite data in (e.g. state2? or
@@ -424,12 +436,13 @@ public class ParticleCloudHelper {
 
         return  "::" +
                 stateString + "::" +
-                "off" + "::"; // for now, ignore state2
+                "spst" + "::"; // for now, mode is fixed.
     }
 
     public enum CloudEventType {
         rbSOTW,
         rbState,
+        rbLog,
         ;
 
         public static CloudEventType fromString(String eventName) {

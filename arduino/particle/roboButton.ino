@@ -1,3 +1,5 @@
+#include <neopixel.h>
+
 int BUTTON = D0;
 int RELAY = D1;
 int LED = D7;
@@ -7,9 +9,30 @@ String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
 String BUTTON_STATE_DISABLED = "disabled";
 
-// NJD TODO - For now, state2 is ignored completely
-// :: <state1> :: <state2> ::
-String compositeState = "::off::off::";
+String BUTTON_MODE_MOMENTARY = "momentary";
+String BUTTON_MODE_SPST = "spst";
+
+
+#define PIXEL_PIN D2
+#define PIXEL_COUNT 24
+#define PIXEL_TYPE WS2812B
+
+// When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
+// Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
+// example for more information on possible values.
+Adafruit_NeoPixel colorRing = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TYPE);
+
+// The current state of this button.
+//
+// :: <state> :: <mode> ::
+//
+// where state = {on, off}
+//       mode = {spst, momentary}
+String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+
+// Every service loop we need to know if our
+// state has changed from previous service loop.
+String previousCompositeState = currentCompositeState;
 
 // Records actual toggle button position (HIGH or LOW);
 // Note this is different that the current state of
@@ -18,67 +41,115 @@ int previousButtonPosition = 0;
 
 void setup() {
 
-    pinMode(LED, OUTPUT);               // sets pin as output
+    pinMode(LED, OUTPUT);                 // sets pin as output
     pinMode(RELAY, OUTPUT);               // sets pin as output
     pinMode(BUTTON, INPUT_PULLDOWN);      // sets pin as input
 
-    Particle.variable("state", compositeState);
+    // Remote Particle Cloud clients can retrieve this variable
+    // while this device is connected.
+    Particle.variable("state", currentCompositeState);
+
+    // Remote Particle Cloue clients can make functions calls against this device
+    // while it is connected.
     Particle.function("updateState", updateCompositeState);
 
-    // A new particle is coming online, time for clients to
-    // re-up!
+    // A new device is coming online, time for clients to
+    // re-up!  This presumably will prompt any listening
+    // Particle Cloud client to get a list of all connected
+    // devices.
     Particle.publish("rbSOTW", "rbSOTW", 60, PUBLIC);
+
+    colorRing.begin();
 }
 
 void loop() {
 
-    String state = getState();
+    int currentButtonPosition = digitalRead(BUTTON);
 
-    // Process local input
-    if (!state.equals(BUTTON_STATE_DISABLED)) {
+    String currentState = getState();
+    String previousState = getPreviousState();
 
-        int currentButtonPosition = digitalRead(BUTTON);
-        if (previousButtonPosition != currentButtonPosition) {
-            toggleState();
+    if (currentState.equals(BUTTON_STATE_DISABLED)) {
+
+        // button disabled ... ignore any any local or remote state change
+        changeButtonState(BUTTON_STATE_DISABLED);
+    } else
+
+    // check for local button
+    if (currentButtonPosition == HIGH && previousButtonPosition == LOW) {
+        previousButtonPosition = HIGH;
+
+        // local change requsted - assume it's a toggle button
+        toggleState();
+
+    } else
+
+    // check for remote changes from a Particle Cloud client.
+    if (!previousState.equals(currentState)) {
+
+        if (currentState.equals(BUTTON_STATE_OFF)) {
+            changeButtonState(currentState);
+        } else {
+            String mode = getMode();
+            if (mode.equals(BUTTON_MODE_SPST)) {
+                changeButtonState(currentState);
+            } else
+            if (currentState.equals(BUTTON_STATE_ON) && mode.equals(BUTTON_MODE_MOMENTARY)) {
+                momentaryStateChange();
+            }
         }
-
-        previousButtonPosition = currentButtonPosition;
     }
+
+    previousCompositeState = currentCompositeState;
 
     delay(200); // save some trees
 }
 
-int updateCompositeState(String _compositeState) {
-
-    compositeState = _compositeState;
-
-    publishCompositeStateEvent();
-    updateRelayState();
-
-    return 1;
-}
-
-// assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
 void toggleState() {
 
     String state = getState();
 
-    if (state.equals(BUTTON_STATE_ON)) {
-        setState(BUTTON_STATE_OFF);
-    } else {
-        setState(BUTTON_STATE_ON);
-    }
-
+    setState(state.equals(BUTTON_STATE_ON) ? BUTTON_STATE_OFF : BUTTON_STATE_ON);
+    updateLights();
+    updateRelayState();
     publishCompositeStateEvent();
 }
 
-void publishCompositeStateEvent() {
-    // clients need to update their state representation
-    // for this particle!
-    Particle.publish("rbState",
-                     "rbState" + compositeState,
-                     60,
-                     PUBLIC);
+// assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
+void momentaryStateChange() {
+
+    String state = getState();
+
+    changeButtonState(BUTTON_STATE_ON);
+
+    delay(500);
+
+    changeButtonState(BUTTON_STATE_OFF);
+}
+
+void changeButtonState(String _state) {
+
+    setState(_state);
+    updateLights();
+    updateRelayState();
+    publishCompositeStateEvent();
+}
+
+void updateLights() {
+    String state = getState();
+
+    if (state.equals(BUTTON_STATE_DISABLED)) {
+        digitalWrite(LED, LOW);
+        updateColorRing(0,0,100);
+    } else
+    if (state.equals(BUTTON_STATE_ON)) {
+        digitalWrite(LED, HIGH);
+        updateColorRing(0,100,0);
+    } else
+    if (state.equals(BUTTON_STATE_OFF)) {
+        digitalWrite(LED, LOW);
+        updateColorRing(100,0,0);
+    }
 }
 
 void updateRelayState() {
@@ -87,33 +158,78 @@ void updateRelayState() {
 
     if (state.equals(BUTTON_STATE_ON)) {
         digitalWrite(RELAY, HIGH);
-        digitalWrite(LED, HIGH);
     } else {
         digitalWrite(RELAY, LOW);
-        digitalWrite(LED, LOW);
+    }
+}
+
+void publishCompositeStateEvent() {
+    // clients need to update their state representation
+    // for this particle!
+    Particle.publish("rbState",
+                     "rbState" + currentCompositeState,
+                     60,
+                     PUBLIC);
+}
+
+void publishParticleLog(String log) {
+
+    Particle.publish("rbState",
+                     "rbLog::" + log,
+                     60,
+                     PUBLIC);
+}
+
+int updateCompositeState(String _compositeState) {
+
+    // we assume during the next service loop, this
+    // change will be used.
+    currentCompositeState = _compositeState;
+
+    return 1;
+}
+
+void updateColorRing(int red, int green, int blue) {
+    for(int i=0 ; i<PIXEL_COUNT ; i++){
+        // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
+        delay(30);
+        colorRing.setPixelColor(i, colorRing.Color(red,green,blue)); // Moderately bright green color.
+
+        colorRing.show(); // This sends the updated pixel color to the hardware.
     }
 }
 
 String getState() {
-  return getCompositeValue(1);
+  return getCompositeValue(currentCompositeState, 1);
+}
+
+String getPreviousState() {
+  return getCompositeValue(previousCompositeState, 1);
 }
 
 void setState(String _state) {
   return setCompositeValue(1, _state);
 }
 
+String getMode() {
+  return getCompositeValue(currentCompositeState, 2);
+}
+
+void setMode(String _mode) {
+  return setCompositeValue(2, _mode);
+}
 // 1 yields first value, etc.
 // we're parsing :: <state1> :: <state2> ::
-String getCompositeValue(int valueIndex) {
+String getCompositeValue(String state, int valueIndex) {
 
     int startIndex = 0;
     int endIndex = 0;
     for (int index=0; index<valueIndex; index++) {
         startIndex = endIndex+2;
-        endIndex = compositeState.indexOf("::", startIndex);
+        endIndex = state.indexOf("::", startIndex);
     }
 
-    return compositeState.substring(startIndex, endIndex);
+    return state.substring(startIndex, endIndex);
 }
 
 // 1 yields insert into first value, etc.
@@ -124,10 +240,10 @@ void setCompositeValue(int valueIndex, String newValue) {
     int endIndex = 0;
     for (int index=0; index<valueIndex; index++) {
         startIndex = endIndex+2;
-        endIndex = compositeState.indexOf("::", startIndex);
+        endIndex = currentCompositeState.indexOf("::", startIndex);
     }
 
-    compositeState = compositeState.substring(0, startIndex) +
-                     newValue +
-                     compositeState.substring(endIndex);
+    currentCompositeState = currentCompositeState.substring(0, startIndex) +
+                            newValue +
+                            currentCompositeState.substring(endIndex);
 }

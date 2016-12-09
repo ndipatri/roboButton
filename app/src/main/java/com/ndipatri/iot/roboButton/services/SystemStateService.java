@@ -52,7 +52,7 @@ public class SystemStateService extends Service {
 
     private static RoboLogger Log = new RoboLogger(SystemStateService.class);
 
-    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 2000;
+    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 3000;
 
     @Inject
     BusProvider bus;
