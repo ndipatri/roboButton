@@ -80,6 +80,7 @@ void loop() {
         previousButtonPosition = HIGH;
 
         // local change requsted - assume it's a toggle button
+        publishParticleLog("toggling");
         toggleState();
 
     } else
@@ -92,9 +93,11 @@ void loop() {
         } else {
             String mode = getMode();
             if (mode.equals(BUTTON_MODE_SPST)) {
+                publishParticleLog("on.. spst");
                 changeButtonState(currentState);
             } else
             if (currentState.equals(BUTTON_STATE_ON) && mode.equals(BUTTON_MODE_MOMENTARY)) {
+                publishParticleLog("on.. momentary");
                 momentaryStateChange();
             }
         }
@@ -124,6 +127,7 @@ void momentaryStateChange() {
 
     delay(500);
 
+    publishParticleLog("off.. momentary");
     changeButtonState(BUTTON_STATE_OFF);
 }
 

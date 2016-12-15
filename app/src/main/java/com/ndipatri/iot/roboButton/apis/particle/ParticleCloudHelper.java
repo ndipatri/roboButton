@@ -1,15 +1,21 @@
 package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
+import android.os.Handler;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import org.joda.time.DateTime;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 
 import io.particle.android.sdk.cloud.ParticleCloudException;
@@ -25,6 +31,8 @@ import rx.schedulers.Schedulers;
 public class ParticleCloudHelper {
 
     private static RoboLogger Log = new RoboLogger(ParticleCloudHelper.class);
+
+    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 5000;
 
     private BusProvider bus;
 
@@ -158,8 +166,8 @@ public class ParticleCloudHelper {
                         subscriber.onCompleted();
                     })
 
-                            .subscribeOn(Schedulers.io())
-                            .observeOn(AndroidSchedulers.mainThread()))
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread()))
 
                     .subscribe(
                             aVoid -> {
@@ -183,30 +191,49 @@ public class ParticleCloudHelper {
                     if (null != oldButton) {
 
                         try {
-                            // First we createOrUpdate information locally persisted
+                            boolean stateChanged = !updatedButton.getState().equals(oldButton.getState());
+
+                            // First we createOrUpdate information locally persisted.
                             realm.executeTransaction(realm1 -> {
                                 oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                                oldButton.setAutoModeEnabled(updatedButton.isAutoModeEnabled());
+                                oldButton.setAutoMode(updatedButton.getAutoMode());
+                                oldButton.setSwitchMode(updatedButton.getSwitchMode());
+                                oldButton.setState(updatedButton.getState());
 
                                 realm1.copyToRealmOrUpdate(oldButton);
                             });
 
-                            // Information persisted remotely must first be changed successfully
-                            // before our local persistence can be updated...
-                            String updatedButtonStateString = renderPayloadFromButton(updatedButton);
-                            String oldButtonStateString = renderPayloadFromButton(oldButton);
-                            if (!updatedButtonStateString.equals(oldButtonStateString)) {
+                            if (stateChanged) {
 
-                                // We send a request to createOrUpdate button state, but we don't createOrUpdate this
-                                // state locally... we wait for an createOrUpdate event back from the button
-                                // itself, confirming the state change.
-                                Log.d("Settings state: '" + updatedButtonStateString + "'...");
+                                // Check for 'pending' state changes. Need to transform these
+                                // before sending to Particle Cloud... If the change
+                                // actually succeeds, we'll get a notification and update
+                                // our local persistence layer then
+                                // (e.g. convert 'off_pending' to 'off')
+                                boolean pendingState = false;
+                                if (updatedButton.getState().equals(ButtonState.on_pending.name())) {
+                                    updatedButton.setState(ButtonState.on.name());
+                                    pendingState = true;
+                                } else
+                                if (updatedButton.getState().equals(ButtonState.off_pending.name())) {
+                                    updatedButton.setState(ButtonState.off.name());
+                                    pendingState = true;
+                                }
+                                String updatedButtonStateString = renderPayloadFromButton(updatedButton);
+
+                                Log.d("Setting state: '" + updatedButtonStateString + "'...");
                                 int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
                                 if (success != 1) {
                                     subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                                } else {
+                                    // Change was successful. Now make sure we don't have lingering
+                                    // pending state buttons after some time..
+                                    if (pendingState) {
+                                        scheduleButtonTimeoutAudit();
+                                    }
                                 }
                             } else {
-                                Log.d("No change in state detected.. No requesting Particle cloud state change.");
+                                Log.d("No change in state detected.. Not requesting Particle cloud state change.");
                             }
                         } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
                             subscriber.onError(e);
@@ -302,7 +329,7 @@ public class ParticleCloudHelper {
                         Button localButton = realm.where(Button.class).equalTo("id", cloudButton.getId()).findFirst();
                         if (null != localButton) {
                             cloudButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
-                            cloudButton.setAutoModeEnabled(localButton.isAutoModeEnabled());
+                            cloudButton.setAutoMode(localButton.getAutoMode());
                         }
 
                         realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(cloudButton));
@@ -433,10 +460,11 @@ public class ParticleCloudHelper {
     private String renderPayloadFromButton(Button button) {
 
         String stateString = button.getState();
+        String modeString = button.getSwitchMode();
 
         return  "::" +
                 stateString + "::" +
-                "spst" + "::"; // for now, mode is fixed.
+                modeString + "::";
     }
 
     public enum CloudEventType {
@@ -458,5 +486,35 @@ public class ParticleCloudHelper {
 
     private Realm getRealmInstance() {
         return Realm.getDefaultInstance();
+    }
+
+    // We look for any buttons that have been in a 'pending' state for too long.
+    private void scheduleButtonTimeoutAudit() {
+
+        Realm realm = Realm.getDefaultInstance();
+
+        new Handler().postDelayed(() -> realm.executeTransactionAsync(bgRealm -> {
+            Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
+
+            for (Button pendingButton : pendingButtons) {
+
+                Date lastStateChangeRequested = pendingButton.getLastStateChangeRequested();
+                long pendingDuration = DateTime.now().getMillis() - lastStateChangeRequested.getTime();
+                if (pendingDuration > PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS) {
+
+                    Log.d("Pending button has expired.  Reverting!");
+                    if (pendingButton.getState().equals(ButtonState.off_pending.name())) {
+                        pendingButton.setState(ButtonState.on.name());
+                    } else
+                    if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
+                        pendingButton.setState(ButtonState.off.name());
+                    }
+
+                    bgRealm.copyToRealmOrUpdate(pendingButton);
+
+                    bus.post(new UserRequestTimeoutEvent());
+                }
+            }
+        }), PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS + 100);
     }
 }

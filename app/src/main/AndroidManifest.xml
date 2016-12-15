@@ -43,6 +43,7 @@
     <application
             android:name=".RBApplication"
             android:icon="@drawable/green_button"
+            android:allowBackup="false"
             tools:replace="android:label"
             android:label="RoboButton">
 
