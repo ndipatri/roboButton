@@ -20,6 +20,10 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.enums.AutoMode;
+import com.ndipatri.iot.roboButton.enums.ButtonMode;
+import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
+import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -40,8 +44,14 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     @InjectView(R.id.nameEditText)
     EditText nameEditText;
     protected
-    @InjectView(R.id.autoModeSwitch)
-    Switch autoModeSwitch;
+    @InjectView(R.id.autoButtonSwitch)
+    Switch autoButtonSwitch;
+    protected
+    @InjectView(R.id.momentarySwitch)
+    Switch momentarySwitch;
+    protected
+    @InjectView(R.id.autoDisableSwitch)
+    Switch autoDisableSwitch;
     protected
     @InjectView(R.id.enabledSwitch)
     Switch enabledSwitch;
@@ -94,7 +104,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
-        Button buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        final Button buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -110,8 +120,12 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                 .setNeutralButton("Done", (dialog, which) -> {
 
                     detachedButton.setName(nameEditText.getText().toString());
-                    detachedButton.setAutoModeEnabled(autoModeSwitch.isChecked());
-                    detachedButton.enableButton(enabledSwitch.isChecked());
+
+                    // Give precedence to 'autoDisabled'.. if that's not selected, check for
+                    // 'autoState'.. if that's not selected, then turn off auto mode altogether.
+                    detachedButton.setAutoMode(autoDisableSwitch.isChecked() ? AutoMode.disabled.name() : autoButtonSwitch.isChecked() ? AutoMode.state.name() : AutoMode.none.name());
+                    detachedButton.setSwitchMode(momentarySwitch.isChecked() ? ButtonMode.momentary.name() : ButtonMode.spst.name());
+                    detachedButton.setEnabled(enabledSwitch.isChecked());
 
                     if (attachedSwitch.getVisibility() == View.VISIBLE) {
                         if (!attachedSwitch.isChecked()) {
@@ -163,7 +177,23 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
         nameEditText.setText(detachedButton.getName());
 
-        autoModeSwitch.setChecked(detachedButton.isAutoModeEnabled());
+        autoDisableSwitch.setChecked(detachedButton.getAutoMode().equals(AutoMode.disabled.name()));
+        autoDisableSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // these are mutually exclusive options.
+            if (isChecked && autoButtonSwitch.isChecked()) {
+                autoButtonSwitch.setChecked(false);
+            }
+        });
+
+        autoButtonSwitch.setChecked(detachedButton.getAutoMode().equals(AutoMode.state.name()));
+        autoButtonSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // these are mutually exclusive options.
+            if (isChecked && autoDisableSwitch.isChecked()) {
+                autoDisableSwitch.setChecked(false);
+            }
+        });
+
+        momentarySwitch.setChecked(detachedButton.getSwitchMode().equals(ButtonMode.momentary.name()));
         enabledSwitch.setChecked(detachedButton.isEnabled());
 
         if (null == detachedButton.getAssociatedBeaconId()) {

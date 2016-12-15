@@ -4,10 +4,10 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.enums.AutoMode;
+import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Date;
 
 import io.realm.Realm;
@@ -18,19 +18,14 @@ import io.realm.annotations.PrimaryKey;
 
 public class Button extends RealmObject {
 
-    public Button() {}
-
-    public Button(final Button button) {
-        this.id = button.id;
-        this.name = button.name;
-        this.autoModeEnabled = button.autoModeEnabled;
-        this.state = button.state;
-        this.associatedBeaconId = button.associatedBeaconId;
-    }
-
     @PrimaryKey
     private String id;
-    private boolean autoModeEnabled;
+
+    private String autoMode = AutoMode.none.name();
+
+    // Decides how the button behaves when it is turned 'on'.
+    private String switchMode = ButtonMode.spst.name();
+
     private String associatedBeaconId;
     private String name;
     private String state;
@@ -44,32 +39,20 @@ public class Button extends RealmObject {
         this.id = id;
     }
 
-    public Date getLastStateChangeRequested() {
-        return lastStateChangeRequested;
+    public String getAutoMode() {
+        return autoMode;
     }
 
-    public void setLastStateChangeRequested(Date lastStateChangeRequested) {
-        this.lastStateChangeRequested = lastStateChangeRequested;
+    public void setAutoMode(String autoMode) {
+        this.autoMode = autoMode;
     }
 
-    public String getName() {
-        return name;
+    public String getSwitchMode() {
+        return switchMode;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public boolean isAutoModeEnabled() {
-        return autoModeEnabled;
-    }
-
-    public void setAutoModeEnabled(boolean autoModeEnabled) {
-        this.autoModeEnabled = autoModeEnabled;
-    }
-
-    public String getState() {
-        return state;
+    public void setSwitchMode(String switchMode) {
+        this.switchMode = switchMode;
     }
 
     public String getAssociatedBeaconId() {
@@ -80,22 +63,67 @@ public class Button extends RealmObject {
         this.associatedBeaconId = associatedBeaconId;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getState() {
+        return state;
+    }
+
     public void setState(String state) {
         this.state = state;
 
         setLastStateChangeRequested(new Date());
     }
 
-    public void enableButton(boolean enable) {
-        if (!isEnabled() && enable) {
-            setState(ButtonState.off_pending.name());
-        } else if (isEnabled() && !enable) {
-            setState(ButtonState.disabled.name());
-        }
+    public Date getLastStateChangeRequested() {
+        return lastStateChangeRequested;
+    }
+
+    public void setLastStateChangeRequested(Date lastStateChangeRequested) {
+        this.lastStateChangeRequested = lastStateChangeRequested;
     }
 
     public boolean isEnabled() {
         return !state.equals(ButtonState.disabled.name());
+    }
+
+    /**
+     * @param enabled
+     * @return True if the 'enabled' state is different
+     * than requested value.
+     */
+    public boolean setEnabled(boolean enabled) {
+
+        // only if we're changing 'enabled' status do we update
+        // actual state.
+        if (!isEnabled() && enabled) {
+
+            // we wish to enable the button in
+            // the 'off' state
+            setState(ButtonState.off_pending.name());
+            return true;
+        } else
+        if (isEnabled() && !enabled) {
+            setState(ButtonState.disabled.name());
+            return true;
+        }
+
+        return false;
+    }
+
+    public void toggle() {
+        if (getState().equals(ButtonState.on.name())) {
+            setState(ButtonState.off_pending.name());
+        } else
+        if (getState().equals(ButtonState.off.name())) {
+            setState(ButtonState.on_pending.name());
+        }
     }
 
     @Override
@@ -171,7 +199,8 @@ public class Button extends RealmObject {
         return "Button{" +
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
-                ", autoModeEnabled=" + autoModeEnabled +
+                ", autoMode=" + autoMode +
+                ", switchMode=" + switchMode +
                 ", state=" + state +
                 ", lastStateChangeRequested=" + lastStateChangeRequested +
                 '}';
