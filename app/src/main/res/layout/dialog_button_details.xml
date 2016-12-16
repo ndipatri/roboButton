@@ -27,17 +27,7 @@
         android:layout_marginBottom="10dp"
         android:layout_marginTop="10dp"
         android:checked="false"
-        android:text="Auto Mode" />
-
-    <Switch
-        android:id="@+id/momentarySwitch"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="10dp"
-        android:layout_marginTop="10dp"
-        android:checked="false"
-        android:text="Momentary" />
+        android:text="Auto On/Off" />
 
     <Switch
         android:id="@+id/autoDisableSwitch"
@@ -48,6 +38,16 @@
         android:layout_marginTop="10dp"
         android:checked="false"
         android:text="Auto Disable" />
+
+    <Switch
+        android:id="@+id/momentarySwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="10dp"
+        android:layout_marginTop="10dp"
+        android:checked="false"
+        android:text="Momentary" />
 
     <Switch
         android:id="@+id/enabledSwitch"

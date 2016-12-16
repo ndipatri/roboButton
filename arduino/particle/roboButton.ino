@@ -72,7 +72,9 @@ void loop() {
     if (currentState.equals(BUTTON_STATE_DISABLED)) {
 
         // button disabled ... ignore any any local or remote state change
-        changeButtonState(BUTTON_STATE_DISABLED);
+        if (!previousState.equals(BUTTON_STATE_DISABLED)) {
+            changeButtonState(BUTTON_STATE_DISABLED);
+        }
     } else
 
     // check for local button
