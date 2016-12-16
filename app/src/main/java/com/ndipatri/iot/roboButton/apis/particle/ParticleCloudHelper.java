@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
@@ -40,10 +41,16 @@ public class ParticleCloudHelper {
 
     private Long cloudSubscription = null;
 
+    private Handler auditHandler = null;
+    private Runnable auditRunnable = null;
+
     public ParticleCloudHelper(final BusProvider bus,
                                final Context context) {
         this.bus = bus;
         this.context = context;
+
+        auditHandler = new Handler(Looper.getMainLooper());
+        auditRunnable = getAuditRunnable();
 
         bus.register(this);
     }
@@ -491,30 +498,67 @@ public class ParticleCloudHelper {
     // We look for any buttons that have been in a 'pending' state for too long.
     private void scheduleButtonTimeoutAudit() {
 
-        Realm realm = Realm.getDefaultInstance();
+        // If we already have a pending audit, clear it out...
+        auditHandler.removeCallbacks(auditRunnable);
 
-        new Handler().postDelayed(() -> realm.executeTransactionAsync(bgRealm -> {
-            Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
+        auditRunnable = () -> {
+            Realm realm = Realm.getDefaultInstance();
 
-            for (Button pendingButton : pendingButtons) {
+            realm.executeTransactionAsync(bgRealm -> {
+                Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
 
-                Date lastStateChangeRequested = pendingButton.getLastStateChangeRequested();
-                long pendingDuration = DateTime.now().getMillis() - lastStateChangeRequested.getTime();
-                if (pendingDuration > PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS) {
+                for (Button pendingButton : pendingButtons) {
 
-                    Log.d("Pending button has expired.  Reverting!");
-                    if (pendingButton.getState().equals(ButtonState.off_pending.name())) {
-                        pendingButton.setState(ButtonState.on.name());
-                    } else
-                    if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
-                        pendingButton.setState(ButtonState.off.name());
+                    Date lastStateChangeRequested = pendingButton.getLastStateChangeRequested();
+                    long pendingDuration = DateTime.now().getMillis() - lastStateChangeRequested.getTime();
+                    if (pendingDuration > PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS) {
+
+                        Log.d("Pending button has expired.  Reverting!");
+                        if (pendingButton.getState().equals(ButtonState.off_pending.name())) {
+                            pendingButton.setState(ButtonState.on.name());
+                        } else if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
+                            pendingButton.setState(ButtonState.off.name());
+                        }
+
+                        bgRealm.copyToRealmOrUpdate(pendingButton);
+
+                        bus.post(new UserRequestTimeoutEvent());
                     }
-
-                    bgRealm.copyToRealmOrUpdate(pendingButton);
-
-                    bus.post(new UserRequestTimeoutEvent());
                 }
-            }
-        }), PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS + 100);
+            });
+            realm.close();
+        };
+
+        auditHandler.postDelayed(auditRunnable, PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS + 100);
+    }
+
+    private Runnable getAuditRunnable() {
+        return () -> {
+            Realm realm = Realm.getDefaultInstance();
+
+            realm.executeTransactionAsync(bgRealm -> {
+                Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
+
+                for (Button pendingButton : pendingButtons) {
+
+                    Date lastStateChangeRequested = pendingButton.getLastStateChangeRequested();
+                    long pendingDuration = DateTime.now().getMillis() - lastStateChangeRequested.getTime();
+                    if (pendingDuration > PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS) {
+
+                        Log.d("Pending button has expired.  Reverting!");
+                        if (pendingButton.getState().equals(ButtonState.off_pending.name())) {
+                            pendingButton.setState(ButtonState.on.name());
+                        } else if (pendingButton.getState().equals(ButtonState.on_pending.name())) {
+                            pendingButton.setState(ButtonState.off.name());
+                        }
+
+                        bgRealm.copyToRealmOrUpdate(pendingButton);
+
+                        bus.post(new UserRequestTimeoutEvent());
+                    }
+                }
+                realm.close();
+            });
+        };
     }
 }
