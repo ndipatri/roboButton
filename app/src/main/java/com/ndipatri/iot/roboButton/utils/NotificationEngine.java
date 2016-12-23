@@ -9,11 +9,9 @@ import android.os.Handler;
 import android.widget.RemoteViews;
 
 import com.google.common.base.Optional;
-import com.google.common.collect.HashMultimap;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
@@ -33,7 +31,6 @@ import java.util.Map;
 import javax.inject.Inject;
 
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 /**
@@ -114,21 +111,6 @@ public class NotificationEngine {
         processBeaconUpdate();
     }
 
-    private void processBeaconUpdate() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
-        if (closestBeaconOptional.isPresent()) {
-
-            EddystoneBeacon newClosestBeacon = closestBeaconOptional.get();
-
-            if (null == currentClosestBeacon || !newClosestBeacon.equals(currentClosestBeacon)) {
-                updateRelevantList();
-                currentClosestBeacon = newClosestBeacon;
-            }
-         } else {
-            currentClosestBeacon = null;
-        }
-    }
-
     @Subscribe
     public void onApplicationFocusChangeEvent(ApplicationFocusChangeEvent event) {
         updateNotifications();
@@ -139,11 +121,26 @@ public class NotificationEngine {
         updateNotifications();
     }
 
+    private void processBeaconUpdate() {
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        if (closestBeaconOptional.isPresent()) {
+
+            EddystoneBeacon newClosestBeacon = closestBeaconOptional.get();
+
+            if (null == currentClosestBeacon || !newClosestBeacon.equals(currentClosestBeacon)) {
+                updateRelevantList();
+                currentClosestBeacon = newClosestBeacon;
+            }
+        } else {
+            currentClosestBeacon = null;
+        }
+    }
+
     private void updateNotifications() {
 
         clearAllNotifications();
 
-        if (RBApplication.getInstance().isInBackground()) {
+        if (RBApplication.getInstance().isInBackground() && RBApplication.getInstance().isProximalContextEnabled()) {
             Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
 
             if (null != relevantButtons) {
@@ -163,13 +160,13 @@ public class NotificationEngine {
         }
     }
 
-    public void clearAllNotifications() {
+    private void clearAllNotifications() {
         Log.d("Clearing notification for all buttons.");
         NotificationManager notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancelAll();
     }
 
-    public Runnable getNotificationRunnable(final EddystoneBeacon eddystoneBeacon, final Button button) {
+    private Runnable getNotificationRunnable(final EddystoneBeacon eddystoneBeacon, final Button button) {
 
         return () -> {
 

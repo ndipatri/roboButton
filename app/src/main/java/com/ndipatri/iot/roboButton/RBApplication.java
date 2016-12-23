@@ -179,7 +179,7 @@ public class RBApplication extends Application {
         setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
     }
 
-    public boolean getProximalContextEnabled() {
+    public boolean isProximalContextEnabled() {
         return getBooleanPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", getResources().getBoolean(R.bool.proximal_context_enabled_default));
     }
 

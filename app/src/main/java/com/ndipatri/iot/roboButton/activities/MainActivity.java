@@ -142,7 +142,7 @@ public class MainActivity extends RoboBaseActivity {
 
         boolean userInMotion = stillnessDetector.inMotion();
 
-        boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
+        boolean isProximalContextEnabled = RBApplication.getInstance().isProximalContextEnabled();
 
         Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
 
@@ -398,7 +398,7 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     protected boolean isProximalContextEnabled() {
-        return RBApplication.getInstance().getProximalContextEnabled();
+        return RBApplication.getInstance().isProximalContextEnabled();
     }
 
     protected void setAutoModeEnabled(boolean enabled) {
