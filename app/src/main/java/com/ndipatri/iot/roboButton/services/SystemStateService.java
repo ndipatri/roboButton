@@ -139,7 +139,7 @@ public class SystemStateService extends Service {
             shouldSearchForBeacons = true;
         }
 
-        if (!RBApplication.getInstance().getProximalContextEnabled()) {
+        if (!RBApplication.getInstance().isProximalContextEnabled()) {
             if (isScreenOn) {
                 shouldSearchForButtons = true;
             }
@@ -339,7 +339,7 @@ public class SystemStateService extends Service {
                 Log.d("Evaluating request for in-range button: '" + originalButton + "'.");
                 newInRangeButtons.add(originalButton);
 
-                if (RBApplication.getInstance().getProximalContextEnabled() &&
+                if (RBApplication.getInstance().isProximalContextEnabled() &&
                     RBApplication.getInstance().getAutoModeEnabled() &&
                     !originalButton.getAutoMode().equals(AutoMode.none.name()) &&
                     !inRangeButtons.contains(originalButton)) {
@@ -397,7 +397,7 @@ public class SystemStateService extends Service {
 
     private void updateAutoStateOfOutOfRangeButtons(Set<Button> outOfRangeButtons) {
         for (Button noLongerInRangeButton : outOfRangeButtons) {
-            if (RBApplication.getInstance().getProximalContextEnabled() &&
+            if (RBApplication.getInstance().isProximalContextEnabled() &&
                 RBApplication.getInstance().getAutoModeEnabled() &&
                 !noLongerInRangeButton.getAutoMode().equals(AutoMode.none.name())) {
 

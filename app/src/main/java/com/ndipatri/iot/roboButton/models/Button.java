@@ -143,7 +143,7 @@ public class Button extends RealmObject {
     // If Proximal Context is disabled, all connected buttons are relevant.
     public static RealmResults<Button> getAllRelevantButtons(final Realm realm, final BeaconDao beaconDao) {
 
-        boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled();
+        boolean isProximalContextEnabled = RBApplication.getInstance().isProximalContextEnabled();
 
         RealmResults<Button> relevantButtons = null;
         if (isProximalContextEnabled) {

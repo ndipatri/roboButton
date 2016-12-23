@@ -227,7 +227,7 @@ public class StillnessDetector {
 
     @Subscribe
     public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
-        if (RBApplication.getInstance().getProximalContextEnabled())     {
+        if (RBApplication.getInstance().isProximalContextEnabled())     {
             restartMotionSensor();
         } else {
             stopMotionSensor();

@@ -79,7 +79,6 @@ void loop() {
 
     // check for local button
     if (currentButtonPosition == HIGH && previousButtonPosition == LOW) {
-        previousButtonPosition = HIGH;
 
         // local change requsted - assume it's a toggle button
         publishParticleLog("toggling");
@@ -106,6 +105,7 @@ void loop() {
     }
 
     previousCompositeState = currentCompositeState;
+    previousButtonPosition = currentButtonPosition;
 
     delay(200); // save some trees
 }
