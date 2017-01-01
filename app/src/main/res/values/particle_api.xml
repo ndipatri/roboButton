@@ -3,8 +3,8 @@
 
     <!-- Particle API chooses to be configured through string resources ... -->
 
-    <string name="oauth_client_id">robobutton-1897</string>
-    <string name="oauth_client_secret">4eaf8e7a7f75f4e710e307de2b09324d0469e742</string>
+    <string name="oauth_client_id">robobuttonuser-2549</string>
+    <string name="oauth_client_secret">e5a688f4fd84ed1023c5d2ed17efedeb23bbbe07</string>
 
     <string name="http_log_level">FULL</string>
 

@@ -1,4 +1,24 @@
 #include <neopixel.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+// use hardware SPI for OLED display
+#define OLED_DC     D3
+#define OLED_CS     D4
+#define OLED_RESET  D5
+Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
+
+#define NUMFLAKES 10
+#define XPOS 0
+#define YPOS 1
+#define DELTAY 2
+
+#define LOGO16_GLCD_HEIGHT 16
+#define LOGO16_GLCD_WIDTH  16
+
+#if (SSD1306_LCDHEIGHT != 64)
+#error("Height incorrect, please fix Adafruit_SSD1306.h!");
+#endif
 
 int BUTTON = D0;
 int RELAY = D1;
@@ -11,7 +31,6 @@ String BUTTON_STATE_DISABLED = "disabled";
 
 String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
-
 
 #define PIXEL_PIN D2
 #define PIXEL_COUNT 24
@@ -39,7 +58,12 @@ String previousCompositeState = currentCompositeState;
 // this roboButton. (e.g. "on" or "off")
 int previousButtonPosition = 0;
 
+// If great than 0, this defines a future time when display
+// should be cleared.
+int displayClearTime = -1;
+
 void setup() {
+    Serial.begin(9600);
 
     pinMode(LED, OUTPUT);                 // sets pin as output
     pinMode(RELAY, OUTPUT);               // sets pin as output
@@ -60,9 +84,27 @@ void setup() {
     Particle.publish("rbSOTW", "rbSOTW", 60, PUBLIC);
 
     colorRing.begin();
+
+    // by default, we'll generate the high voltage from the 3.3v line internally! (neat!)
+    display.begin(SSD1306_SWITCHCAPVCC);
 }
 
 void loop() {
+
+    if (!WiFi.hasCredentials()) {
+        displayText("Setup WiFi!");
+    } else
+    if (WiFi.connecting()) {
+        displayText("Connecting ...");
+    }
+
+    // Clean up any messages only meant to be displayed briefly.
+    if (displayClearTime > 0 && displayClearTime < ((int)Time.now())) {
+        display.clearDisplay();
+        displayClearTime = -1;
+
+        displayCurrentState();
+    }
 
     int currentButtonPosition = digitalRead(BUTTON);
 
@@ -81,7 +123,6 @@ void loop() {
     if (currentButtonPosition == HIGH && previousButtonPosition == LOW) {
 
         // local change requsted - assume it's a toggle button
-        publishParticleLog("toggling");
         toggleState();
 
     } else
@@ -90,6 +131,7 @@ void loop() {
     if (!previousState.equals(currentState)) {
 
         if (currentState.equals(BUTTON_STATE_OFF)) {
+            publishParticleLog("off.. spst");
             changeButtonState(currentState);
         } else {
             String mode = getMode();
@@ -112,12 +154,9 @@ void loop() {
 
 void toggleState() {
 
+    publishParticleLog("toggling");
     String state = getState();
-
-    setState(state.equals(BUTTON_STATE_ON) ? BUTTON_STATE_OFF : BUTTON_STATE_ON);
-    updateLights();
-    updateRelayState();
-    publishCompositeStateEvent();
+    changeButtonState(state.equals(BUTTON_STATE_ON) ? BUTTON_STATE_OFF : BUTTON_STATE_ON);
 }
 
 // assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
@@ -136,6 +175,7 @@ void momentaryStateChange() {
 void changeButtonState(String _state) {
 
     setState(_state);
+    displayCurrentState();
     updateLights();
     updateRelayState();
     publishCompositeStateEvent();
@@ -252,4 +292,32 @@ void setCompositeValue(int valueIndex, String newValue) {
     currentCompositeState = currentCompositeState.substring(0, startIndex) +
                             newValue +
                             currentCompositeState.substring(endIndex);
+}
+
+void displayText(String body) {
+    displayText(body, -1);
+}
+
+void displayText(String body, long durationSeconds) {
+
+    display.clearDisplay();
+    display.setTextColor(WHITE);
+    display.setTextSize(2);
+    display.setCursor(0,16);
+
+    display.print("RoboButton");
+
+    display.setTextSize(2);
+    display.setCursor(0,8*5);
+    display.print(body);
+
+    display.display();
+
+    if (durationSeconds > 0) {
+        displayClearTime = Time.now() + durationSeconds;
+    }
+}
+
+void displayCurrentState() {
+    displayText(getState());
 }
