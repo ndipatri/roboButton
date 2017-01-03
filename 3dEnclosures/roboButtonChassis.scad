@@ -150,14 +150,14 @@ module top() {
             difference() { 
                 color("Purple") {
                     translate([-40, -65, 25]) {
-                        cube([80, 130, 15]);
+                        cube([80, 130, 17]);
                     }
                 }            
                                                
                 // Lid Recess
                 color("Blue") {
                     translate([0, 0, 38]) {
-                        cylinder(h=3, r=24);
+                        cylinder(h=5, r=24);
                     }      
                 } 
                 
@@ -188,7 +188,14 @@ module top() {
                         corner_bevel();
                     }
                 }       
-            }           
+            }   
+        
+            // Retainer for Display
+            color("Blue") {
+                translate([2,-57,29]) {
+                    cube([34, 16, 3]);
+                }
+            }            
         }
         
         // Cutout for NeoPixel LED Ring
@@ -211,6 +218,20 @@ module top() {
                  cylinder(h=6, r=10);
             }      
         }
+            
+        // Cutout for Display Body
+        color("Yellow") {
+             translate([4,-55,33]) {
+                  cube([30, 30, 8]);
+             }
+        } 
+           
+        // Retainer for Display Window
+        color("Green") {
+            translate([6,-45.5,34]) {
+                cube([26, 14, 10]);
+            }
+        }           
     }  
 }
 
