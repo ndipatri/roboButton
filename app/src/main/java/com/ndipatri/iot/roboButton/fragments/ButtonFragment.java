@@ -115,6 +115,8 @@ public class ButtonFragment extends Fragment {
             getView().setOnClickListener(v -> {
                 if (ButtonState.valueOf(liveButton.getState()).uiClickable) {
                     Log.d("Button Pressed!");
+                    imageView.setAlpha(.75f); // so the user has immediate feedback before
+                                              // actual button state changes to 'pending' state.
                     bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
                 }
             });
@@ -149,6 +151,7 @@ public class ButtonFragment extends Fragment {
     private void updateButtonVisualState() {
 
         Log.d("New button state '" + liveButton.getState() + "'.");
+        imageView.setAlpha(1f);
         imageView.setImageResource(ButtonState.valueOf(liveButton.getState()).drawableResourceId);
         buttonLabelTextView.setText(liveButton.getName());
 

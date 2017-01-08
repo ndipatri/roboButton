@@ -122,7 +122,7 @@ public class NotificationEngine {
     }
 
     private void processBeaconUpdate() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
         if (closestBeaconOptional.isPresent()) {
 
             EddystoneBeacon newClosestBeacon = closestBeaconOptional.get();
@@ -144,7 +144,7 @@ public class NotificationEngine {
             Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
 
             if (null != relevantButtons) {
-                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
                 for (Button relevantButton : relevantButtons) {
 
                     Runnable existingButtonNotifcation = pendingNotifications.get(relevantButton);

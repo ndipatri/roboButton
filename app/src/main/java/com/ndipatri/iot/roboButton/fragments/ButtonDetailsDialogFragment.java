@@ -129,7 +129,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         if (!attachedSwitch.isChecked()) {
                             detachedButton.setAssociatedBeaconId(null);
                         } else {
-                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
                             if (closestBeaconOptional.isPresent()) {
                                 Beacon beacon = new Beacon(closestBeaconOptional.get());
                                 detachedButton.setAssociatedBeaconId(beacon.getBeaconName());
@@ -195,7 +195,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         enabledSwitch.setChecked(detachedButton.isEnabled());
 
         if (null == detachedButton.getAssociatedBeaconId()) {
-            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
 
             if (!closestBeaconOptional.isPresent()) {
                 attachedSwitch.setVisibility(View.GONE);

@@ -99,7 +99,7 @@ public class BeaconDao {
      * distance threshold.
      * @return
      */
-    public Optional<EddystoneBeacon> getClosestBeaconWithinItsOwnThreshold() {
+    public Optional<EddystoneBeacon> getClosestBeacon() {
 
         EddystoneBeacon closestBeacon = null;
 

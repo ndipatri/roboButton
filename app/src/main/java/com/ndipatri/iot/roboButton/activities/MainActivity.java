@@ -18,6 +18,7 @@ import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
@@ -137,7 +138,7 @@ public class MainActivity extends RoboBaseActivity {
         Log.d("renderViews");
 
         // Collect current state...
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
         boolean beaconNearby = closestBeaconOptional.isPresent();
 
         boolean userInMotion = stillnessDetector.inMotion();

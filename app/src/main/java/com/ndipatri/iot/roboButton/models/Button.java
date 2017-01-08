@@ -1,5 +1,7 @@
 package com.ndipatri.iot.roboButton.models;
 
+import android.util.Log;
+
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
@@ -7,6 +9,8 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.enums.AutoMode;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.Date;
 
@@ -17,6 +21,8 @@ import io.realm.RealmResults;
 import io.realm.annotations.PrimaryKey;
 
 public class Button extends RealmObject {
+
+    private static RoboLogger Log = new RoboLogger(Button.class);
 
     @PrimaryKey
     private String id;
@@ -118,6 +124,7 @@ public class Button extends RealmObject {
     }
 
     public void toggle() {
+        Log.d("toggle()");
         if (getState().equals(ButtonState.on.name())) {
             setState(ButtonState.off_pending.name());
         } else
@@ -149,7 +156,7 @@ public class Button extends RealmObject {
         if (isProximalContextEnabled) {
 
             // Collect current state...
-            Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+            Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
             boolean beaconNearby = closestBeaconOptional.isPresent();
 
             // We only look for buttons that are associated with nearby beacon ...
