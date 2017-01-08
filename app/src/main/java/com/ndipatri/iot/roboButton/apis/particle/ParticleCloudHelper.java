@@ -33,7 +33,7 @@ public class ParticleCloudHelper {
 
     private static RoboLogger Log = new RoboLogger(ParticleCloudHelper.class);
 
-    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 5000;
+    private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 15000;
 
     private BusProvider bus;
 
@@ -62,6 +62,8 @@ public class ParticleCloudHelper {
                 // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
                 // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
                 ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
+
+                //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
             } catch (ParticleCloudException e) {
                 Log.e("Exception while initializing Particle cloud.", e);
                 subscriber.onError(e);
@@ -124,28 +126,28 @@ public class ParticleCloudHelper {
                 }
             })
 
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
 
-                    .subscribe(
+            .subscribe(
 
-                            cloudSubscription -> {
-                                this.cloudSubscription = cloudSubscription;
-                                Log.d("Successfully registered for Particle Cloud events ('" + cloudSubscription + "').");
+                cloudSubscription -> {
+                    this.cloudSubscription = cloudSubscription;
+                    Log.d("Successfully registered for Particle Cloud events ('" + cloudSubscription + "').");
 
-                                Log.d("Retrieving 'state-of-the-world'.");
-                                refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(
-                                    aVoid -> {
-                                        Log.d("STOW button information updated from cloud event.");
-                                    },
-                                    throwable -> {
-                                        Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
-                                    });
-                            },
+                    Log.d("Retrieving 'state-of-the-world'.");
+                    refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(
+                        aVoid -> {
+                            Log.d("STOW button information updated from cloud event.");
+                        },
+                        throwable -> {
+                            Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
+                        });
+                },
 
-                            throwable -> {
-                                Log.d("Unsuccessfully registered for Particle Cloud events (" + cloudSubscription + "').");
-                            });
+                throwable -> {
+                    Log.d("Unsuccessfully registered for Particle Cloud events (" + cloudSubscription + "').");
+                });
         }
     }
 
@@ -198,7 +200,8 @@ public class ParticleCloudHelper {
                     if (null != oldButton) {
 
                         try {
-                            boolean stateChanged = !updatedButton.getState().equals(oldButton.getState());
+                            boolean stateChanged = !updatedButton.getState().equals(oldButton.getState()) ||
+                                                   !updatedButton.getSwitchMode().equals(oldButton.getAutoMode());
 
                             // First we createOrUpdate information locally persisted.
                             realm.executeTransaction(realm1 -> {
@@ -229,15 +232,12 @@ public class ParticleCloudHelper {
                                 String updatedButtonStateString = renderPayloadFromButton(updatedButton);
 
                                 Log.d("Setting state: '" + updatedButtonStateString + "'...");
+                                if (pendingState) {
+                                    scheduleButtonTimeoutAudit();
+                                }
                                 int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
                                 if (success != 1) {
                                     subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
-                                } else {
-                                    // Change was successful. Now make sure we don't have lingering
-                                    // pending state buttons after some time..
-                                    if (pendingState) {
-                                        scheduleButtonTimeoutAudit();
-                                    }
                                 }
                             } else {
                                 Log.d("No change in state detected.. Not requesting Particle cloud state change.");
@@ -246,7 +246,7 @@ public class ParticleCloudHelper {
                             subscriber.onError(e);
                         }
 
-                        if (!oldButton.getName().equals(updatedButton.getName())) {
+                        if (oldButton.getName() == null || !oldButton.getName().equals(updatedButton.getName())) {
                             // we don't want a name change failure to interrupt our state change
                             // operation .. so only do this when necessary!
 
@@ -255,9 +255,10 @@ public class ParticleCloudHelper {
                                 // it succeeds we can assume this new value immediately.
                                 particleDevice.setName(updatedButton.getName());
 
-                                oldButton.setName(updatedButton.getName());
-
-                                realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(oldButton));
+                                realm.executeTransaction(realm1 -> {
+                                    oldButton.setName(updatedButton.getName());
+                                    realm1.copyToRealmOrUpdate(oldButton);
+                                });
                             } catch (ParticleCloudException e) {
                                 subscriber.onError(e);
                             }

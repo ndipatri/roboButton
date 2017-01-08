@@ -24,6 +24,8 @@ int BUTTON = D0;
 int RELAY = D1;
 int LED = D7;
 
+boolean first = true;
+
 // valid state values
 String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
@@ -62,6 +64,11 @@ int previousButtonPosition = 0;
 // should be cleared.
 int displayClearTime = -1;
 
+// This instructs the core to not connect to the
+// Particle cloud until explicitly instructed to
+// do so...
+SYSTEM_MODE(SEMI_AUTOMATIC);
+
 void setup() {
     Serial.begin(9600);
 
@@ -91,12 +98,18 @@ void setup() {
 
 void loop() {
 
-    if (!WiFi.hasCredentials()) {
-        displayText("Setup WiFi!");
-    } else
-    if (WiFi.connecting()) {
-        displayText("Connecting ...");
-    }
+    #if PLATFORM_ID == 6 // Photon
+        if (!WiFi.hasCredentials()) {
+            displayText("Setup WiFi");
+        } else
+        if (WiFi.connecting()) {
+            displayText("Connecting ...");
+        }
+    #elif PLATFORM_ID == 10 // Electron
+        if (Cellular.connecting()) {
+            displayText("Connecting ...");
+        }
+    #endif
 
     // Clean up any messages only meant to be displayed briefly.
     if (displayClearTime > 0 && displayClearTime < ((int)Time.now())) {
@@ -111,6 +124,16 @@ void loop() {
     String currentState = getState();
     String previousState = getPreviousState();
 
+    String currentMode = getMode();
+    String previousMode = getPreviousMode();
+
+    if (Particle.connected() == false) {
+        updateColorRing(50,0,50); // magenta
+        Particle.connect();
+    } else
+    if (!currentMode.equals(previousMode)) {
+        changeButtonState(BUTTON_STATE_OFF);
+    } else
     if (currentState.equals(BUTTON_STATE_DISABLED)) {
 
         // button disabled ... ignore any any local or remote state change
@@ -121,25 +144,23 @@ void loop() {
 
     // check for local button
     if (currentButtonPosition == HIGH && previousButtonPosition == LOW) {
-
         // local change requsted - assume it's a toggle button
         toggleState();
-
     } else
 
     // check for remote changes from a Particle Cloud client.
-    if (!previousState.equals(currentState)) {
+    if (first || !previousState.equals(currentState)) {
+        first = false;
 
         if (currentState.equals(BUTTON_STATE_OFF)) {
             publishParticleLog("off.. spst");
             changeButtonState(currentState);
         } else {
-            String mode = getMode();
-            if (mode.equals(BUTTON_MODE_SPST)) {
+            if (currentMode.equals(BUTTON_MODE_SPST)) {
                 publishParticleLog("on.. spst");
                 changeButtonState(currentState);
             } else
-            if (currentState.equals(BUTTON_STATE_ON) && mode.equals(BUTTON_MODE_MOMENTARY)) {
+            if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY)) {
                 publishParticleLog("on.. momentary");
                 momentaryStateChange();
             }
@@ -186,15 +207,15 @@ void updateLights() {
 
     if (state.equals(BUTTON_STATE_DISABLED)) {
         digitalWrite(LED, LOW);
-        updateColorRing(0,0,100);
+        updateColorRing(0,0,50);
     } else
     if (state.equals(BUTTON_STATE_ON)) {
         digitalWrite(LED, HIGH);
-        updateColorRing(0,100,0);
+        updateColorRing(0,50,0);
     } else
     if (state.equals(BUTTON_STATE_OFF)) {
         digitalWrite(LED, LOW);
-        updateColorRing(100,0,0);
+        updateColorRing(50,0,0);
     }
 }
 
@@ -219,11 +240,12 @@ void publishCompositeStateEvent() {
 }
 
 void publishParticleLog(String log) {
-
-    Particle.publish("rbState",
-                     "rbLog::" + log,
-                     60,
-                     PUBLIC);
+    #if PLATFORM_ID == 6 // Photon
+      Particle.publish("rbState",
+                       "rbLog::" + log,
+                       60,
+                       PUBLIC);
+    #endif
 }
 
 int updateCompositeState(String _compositeState) {
@@ -255,6 +277,10 @@ String getPreviousState() {
 
 void setState(String _state) {
   return setCompositeValue(1, _state);
+}
+
+String getPreviousMode() {
+  return getCompositeValue(previousCompositeState, 2);
 }
 
 String getMode() {

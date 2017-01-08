@@ -136,9 +136,18 @@ public class SystemStateService extends Service {
             bluetoothProvider.isBluetoothEnabled() &&
             (isScreenOn || stillnessDetector.inMotion())) {
 
+            // We want to search for beacons even if proximalContext is
+            // disabled as we display nearby beacon information regardless.
             shouldSearchForBeacons = true;
         }
 
+        // NJD TODO - I'm experimenting with always listening for Particle events to see
+        // what impact it has on battery life.  Probably too much.. This is necessary if
+        // we want 'auto' feature to work while app is backgrounded.. The alternative is
+        // defer all 'auto' features to button itself.. which means app will have to send
+        // 'i'm in range' heartbeat messages constantly.... not sure which is better.
+        shouldSearchForButtons = true;
+        /**
         if (!RBApplication.getInstance().isProximalContextEnabled()) {
             if (isScreenOn) {
                 shouldSearchForButtons = true;
@@ -149,7 +158,7 @@ public class SystemStateService extends Service {
 
                 // and screen is on or we're moving ...
 
-                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
                 boolean isBeaconNearby = closestBeaconOptional.isPresent();
                 if (isBeaconNearby) {
                     // and we're near a beacon...
@@ -157,6 +166,7 @@ public class SystemStateService extends Service {
                 }
             }
         }
+         **/
 
         if (shouldSearchForButtons) {
             particleCloudHelper.subscribeToCloudEvents();
@@ -236,16 +246,6 @@ public class SystemStateService extends Service {
     }
 
     @Subscribe
-    public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
-        configureProvidersBasedOnSystemStateChange();
-    }
-
-    @Subscribe
-    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
-        configureProvidersBasedOnSystemStateChange();
-    }
-
-    @Subscribe
     public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
         configureProvidersBasedOnSystemStateChange();
     }
@@ -307,13 +307,20 @@ public class SystemStateService extends Service {
     @Subscribe
     public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
         updateAutoStateOfAllButtons();
+
+        configureProvidersBasedOnSystemStateChange();
     }
 
     @Subscribe
     public void onBeaconLostEvent(BeaconLostEvent beaconLostEvent) {
         updateAutoStateOfAllButtons();
+
+        configureProvidersBasedOnSystemStateChange();
     }
 
+    // NJD TODO - add 'currentRange' to button persistence.. so we can detect
+    // when we are just moving in/out of range.
+    //
     // Unfortunately, we need to keep state of for buttons that are currently
     // in range.. so we can detect when a button has only just moved out of
     // or into range... (our button persistence layer only indicates 'current' state)
@@ -321,7 +328,7 @@ public class SystemStateService extends Service {
     private Set<Button> inRangeButtons = new HashSet<>();
 
     private void updateAutoStateOfAllButtons() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeaconWithinItsOwnThreshold();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
         if (closestBeaconOptional.isPresent()) {
 
             EddystoneBeacon closestBeacon = closestBeaconOptional.get();
