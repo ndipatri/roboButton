@@ -1,12 +1,15 @@
 buildscript {
     dependencies {
         classpath 'com.neenbedankt.gradle.plugins:android-apt:1.8'
-        classpath 'me.tatarka:gradle-retrolambda:3.2.5'
     }
 }
 
+// Android Gradle Plugin
 apply plugin: 'com.android.application'
+
+// In support of Dagger
 apply plugin: 'android-apt'
+
 apply plugin: 'me.tatarka.retrolambda'
 apply plugin: 'realm-android'
 
@@ -64,14 +67,6 @@ android {
         }
     }
     productFlavors {
-        emulatorMocks {}
-
-        emulatorStubs {}
-
-        // This is just a marker flavor so we know to enable overly-forgiving SSL
-        // trust-store for testing purposes.
-        emulatorStubsWithSSLProxy {}
-
         live {}
 
         // This is just a marker flavor so we know to enable overly-forgiving SSL
@@ -103,6 +98,8 @@ android {
     }
 }
 
+final DAGGER_VERSION = '2.7';
+
 dependencies {
     compile group: 'com.google.guava', name: 'guava', version: '19.0'
     compile 'joda-time:joda-time:2.9.4'
@@ -118,18 +115,29 @@ dependencies {
     compile 'io.reactivex:rxjava:1.1.6'
     compile 'com.google.code.gson:gson:2.4'
     compile 'com.jakewharton.rxbinding:rxbinding:0.4.0'
-    compile 'com.squareup.retrofit2:retrofit:2.0.2'
-    compile 'com.squareup.retrofit2:adapter-rxjava:2.1.0'
-    compile 'com.squareup.retrofit2:converter-gson:2.0.0'
 
-    compile 'com.android.support:support-v4:21.0.3'
-    //compile 'com.android.support:appcompat-v7:21.0.2'
-    //compile 'com.android.support:recyclerview-v7:+'
-    compile 'com.android.support:percent:22.2.0'
+    compile 'com.squareup.retrofit2:retrofit:2.1.0'
+    compile 'com.squareup.retrofit2:adapter-rxjava:2.1.0'
+    compile 'com.squareup.retrofit2:converter-gson:2.1.0'
+
+    // support libraries
+    // these provide backward compatability for older versions of android
+    compile 'com.android.support:support-compat:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:appcompat-v7:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:support-core-utils:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:support-core-ui:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:support-media-compat:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:support-fragment:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:multidex:1.0.0'
+    compile 'com.android.support:recyclerview-v7:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:support-annotations:' + rootProject.currentSupportLibVersion;
+    compile 'com.android.support:design:' + rootProject.currentSupportLibVersion;
+
+    compile 'com.android.support:percent:' + rootProject.currentSupportLibVersion;
+
     compile 'org.slf4j:slf4j-android:1.6.1-RC1'
     compile 'commons-io:commons-io:2.4'
     compile 'com.squareup:otto:1.3.5'
-    compile 'org.mockito:mockito-core:1.10.19'
     compile 'com.jakewharton:butterknife:1.4.0'
     //  need this for latest Nearby work...
     compile 'com.google.android.gms:play-services:9.2.0'
@@ -139,52 +147,12 @@ dependencies {
     compile ('com.google.api-client:google-api-client:1.20.0') {
         exclude group: 'com.google.guava'
     }
-    // Dagger dependencies for live deployment
-    compile 'com.google.dagger:dagger:2.0'
-    apt 'com.google.dagger:dagger-compiler:2.0'
-    // Dagger dependencies to build Object graph for Instrumentation tests...
-    androidTestCompile 'com.google.dagger:dagger:2.0'
-    androidTestApt 'com.google.dagger:dagger-compiler:2.0'
-    provided 'org.glassfish:javax.annotation:10.0-b28'
-    compile ('com.punchthrough.bean.sdk:sdk:2.0.1') {
-        exclude module: 'commons-codec'
-    }
-    compile name: 'estimote-sdk-preview'
-    // Espresso dependencies
-    androidTestCompile 'com.android.support.test.espresso:espresso-core:2.0'
-    androidTestCompile 'com.android.support.test:testing-support-lib:0.1'
-    androidTestCompile('com.android.support.test.espresso:espresso-contrib:2.0') {
-        exclude group: 'com.android.support'
-    }
-    // dexmaker libraries are required to create Dalvik VM compatible mocks for Espresso.
-    androidTestCompile 'com.google.dexmaker:dexmaker:1.2'
-    androidTestCompile('com.google.dexmaker:dexmaker-mockito:1.2') {
-        exclude module: 'mockito-core'
-    }
 
-    // Robolectric dependencies
-    testCompile('junit:junit:4.12') {
-        exclude group: 'org.hamcrest'
-    }
-    testCompile 'org.hamcrest:hamcrest-core:1.1'
-    testCompile 'org.hamcrest:hamcrest-library:1.1'
-    testCompile 'org.hamcrest:hamcrest-integration:1.1'
-    testCompile('org.robolectric:robolectric:3.0-rc2') {
-        exclude module: 'junit'
-        exclude module: 'classworlds'
-        exclude module: 'commons-logging'
-        exclude module: 'httpclient'
-        exclude module: 'maven-artifact'
-        exclude module: 'maven-artifact-manager'
-        exclude module: 'maven-error-diagnostics'
-        exclude module: 'maven-model'
-        exclude module: 'maven-project'
-        exclude module: 'maven-settings'
-        exclude module: 'plexus-container-default'
-        exclude module: 'plexus-interpolation'
-        exclude module: 'plexus-utils'
-        exclude module: 'wagon-file'
-        exclude module: 'wagon-http-lightweight'
-        exclude module: 'wagon-provider-api'
-    }
+    // Dagger dependencies
+    compile "com.google.dagger:dagger:${DAGGER_VERSION}"
+    apt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
+    provided 'javax.annotation:jsr250-api:1.0'
+
+    compile name: 'estimote-sdk-preview'
+
 }

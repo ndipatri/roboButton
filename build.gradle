@@ -11,6 +11,14 @@ allprojects {
         }
         jcenter()
     }
+    ext {
+        currentGradleVersion = "2.14.1"
+        currentBuildToolsVersion = "25.0.2"
+        currentSupportLibVersion = "25.1.0"
+        currentCompileSdkVersion = 25
+        currentMinSdkVersion = 23
+        currentTargetSdkVersion = 25
+    }
 }
 
 subprojects {
@@ -30,18 +38,12 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:2.2.2'
-            classpath 'me.tatarka:gradle-retrolambda:3.2.5'
+            classpath 'com.android.tools.build:gradle:2.2.3'
+            classpath 'me.tatarka:gradle-retrolambda:3.4.0'
             classpath "io.realm:realm-gradle-plugin:2.2.0"
         }
     }
 }
-
-project.ext.set("currentGradleVersion", "2.13")
-project.ext.set("currentBuildToolsVersion", "24.0.1")
-project.ext.set("currentCompileSdkVersion", 24)
-project.ext.set("currentMinSdkVersion", 23)
-project.ext.set("currentTargetSdkVersion", 23)
 
 task wrapper(type: Wrapper) {
     gradleVersion = project.ext.get("currentGradleVersion")

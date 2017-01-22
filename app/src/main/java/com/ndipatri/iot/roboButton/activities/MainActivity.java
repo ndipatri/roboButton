@@ -372,9 +372,12 @@ public class MainActivity extends RoboBaseActivity {
 
     private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
 
+        Set<String> removedButtons = new HashSet<>(buttonsWithFragments);
+
         for (Button connectedButton : connectedButtons) {
 
             String buttonId = connectedButton.getId();
+            removedButtons.remove(buttonId);
 
             if (!buttonsWithFragments.contains(buttonId)) {
                 Log.d("Rendering fragment for button '" + connectedButton + "'.");
@@ -390,6 +393,14 @@ public class MainActivity extends RoboBaseActivity {
                     final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
                     getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
                 }
+            }
+        }
+
+        for (String removedButtonId : removedButtons) {
+
+            final ButtonFragment fragmentToRemove = lookupButtonFragment(removedButtonId);
+            if (fragmentToRemove != null) {
+                getFragmentManager().beginTransaction().remove(fragmentToRemove).commitAllowingStateLoss();
             }
         }
     }
