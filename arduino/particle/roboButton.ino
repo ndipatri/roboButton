@@ -35,7 +35,7 @@ String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
 #define PIXEL_PIN D2
-#define PIXEL_COUNT 24
+#define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
 
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
@@ -70,7 +70,7 @@ int displayClearTime = -1;
 SYSTEM_MODE(SEMI_AUTOMATIC);
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
 
     pinMode(LED, OUTPUT);                 // sets pin as output
     pinMode(RELAY, OUTPUT);               // sets pin as output
@@ -104,10 +104,16 @@ void loop() {
         } else
         if (WiFi.connecting()) {
             displayText("Connecting ...");
+        } else
+        if (!Particle.connected()) {
+            connectToCloud(); // blocking call
         }
     #elif PLATFORM_ID == 10 // Electron
         if (Cellular.connecting()) {
             displayText("Connecting ...");
+        } else
+        if (!Particle.connected()) {
+              connectToCloud(); // blocking call
         }
     #endif
 
@@ -124,13 +130,19 @@ void loop() {
     String currentState = getState();
     String previousState = getPreviousState();
 
+    if (currentButtonPosition == HIGH &&
+        previousButtonPosition == LOW &&
+        !currentState.equals(BUTTON_STATE_DISABLED)) {
+        // local change requsted - assume it's a toggle button
+
+        publishParticleLog("toggling");
+        currentState = currentState.equals(BUTTON_STATE_ON) ? BUTTON_STATE_OFF : BUTTON_STATE_ON;
+        setState(currentState);
+    }
+
     String currentMode = getMode();
     String previousMode = getPreviousMode();
 
-    if (Particle.connected() == false) {
-        updateColorRing(50,0,50); // magenta
-        Particle.connect();
-    } else
     if (!currentMode.equals(previousMode)) {
         changeButtonState(BUTTON_STATE_OFF);
     } else
@@ -140,12 +152,6 @@ void loop() {
         if (!previousState.equals(BUTTON_STATE_DISABLED)) {
             changeButtonState(BUTTON_STATE_DISABLED);
         }
-    } else
-
-    // check for local button
-    if (currentButtonPosition == HIGH && previousButtonPosition == LOW) {
-        // local change requsted - assume it's a toggle button
-        toggleState();
     } else
 
     // check for remote changes from a Particle Cloud client.
@@ -173,11 +179,17 @@ void loop() {
     delay(200); // save some trees
 }
 
-void toggleState() {
+void connectToCloud() {
+    // turn off button as we're no
+    // longer on the network...
+    changeButtonState(BUTTON_STATE_OFF);
+    delay(1000); // give light ring time to update.
 
-    publishParticleLog("toggling");
-    String state = getState();
-    changeButtonState(state.equals(BUTTON_STATE_ON) ? BUTTON_STATE_OFF : BUTTON_STATE_ON);
+    updateColorRing(50,0,50); // magenta
+    delay(3000); // give light ringt time to update.
+
+    displayText("Connecting ...");
+    Particle.connect(); // blocking call
 }
 
 // assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
@@ -246,6 +258,8 @@ void publishParticleLog(String log) {
                        60,
                        PUBLIC);
     #endif
+
+    Serial.println(log);
 }
 
 int updateCompositeState(String _compositeState) {

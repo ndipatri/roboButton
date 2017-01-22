@@ -128,7 +128,7 @@ public class SystemStateService extends Service {
 
     protected void configureProvidersBasedOnSystemStateChange() {
 
-        boolean shouldSearchForButtons = false;
+        boolean shouldListenForButtonEvents = false;
         boolean shouldSearchForBeacons = false;
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
 
@@ -141,34 +141,14 @@ public class SystemStateService extends Service {
             shouldSearchForBeacons = true;
         }
 
-        // NJD TODO - I'm experimenting with always listening for Particle events to see
-        // what impact it has on battery life.  Probably too much.. This is necessary if
-        // we want 'auto' feature to work while app is backgrounded.. The alternative is
-        // defer all 'auto' features to button itself.. which means app will have to send
-        // 'i'm in range' heartbeat messages constantly.... not sure which is better.
-        shouldSearchForButtons = true;
-        /**
-        if (!RBApplication.getInstance().isProximalContextEnabled()) {
-            if (isScreenOn) {
-                shouldSearchForButtons = true;
-            }
-        } else {
-
-            if (isScreenOn || stillnessDetector.inMotion()) {
-
-                // and screen is on or we're moving ...
-
-                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
-                boolean isBeaconNearby = closestBeaconOptional.isPresent();
-                if (isBeaconNearby) {
-                    // and we're near a beacon...
-                    shouldSearchForButtons = true;
-                }
-            }
+        if (isScreenOn || (RBApplication.getInstance().isProximalContextEnabled() && stillnessDetector.inMotion()))
+        {
+            // If proximity is on, we need to have updated button state information even when in background
+            // so the 'auto' feature works properly.
+            shouldListenForButtonEvents = true;
         }
-         **/
 
-        if (shouldSearchForButtons) {
+        if (shouldListenForButtonEvents) {
             particleCloudHelper.subscribeToCloudEvents();
         } else {
             particleCloudHelper.unsubscribeFromCloudEvents();
@@ -272,7 +252,9 @@ public class SystemStateService extends Service {
                         throwable -> {
                             String msg = "Failed to toggle remote button state.";
                             Log.e(msg, throwable);
-                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                            if (!RBApplication.getInstance().isInBackground()) {
+                                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                            }
                         });
             }
         }
@@ -298,7 +280,9 @@ public class SystemStateService extends Service {
                         throwable -> {
                             String msg = "Failed to '" + (detachedButton.isEnabled() ? "enabled" : "disable") + "' remote button state.";
                             Log.e(msg, throwable);
-                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                            if (!RBApplication.getInstance().isInBackground()) {
+                                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                            }
                         });
             }
         }
@@ -379,9 +363,11 @@ public class SystemStateService extends Service {
                             aVoid -> {
                             },
                             throwable -> {
-                                Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                        "Failed to 'auto-on' button '" + buttonName + "'.",
-                                        Toast.LENGTH_SHORT).show();
+                                if (!RBApplication.getInstance().isInBackground()) {
+                                    Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                            "Failed to 'auto-on' button '" + buttonName + "'.",
+                                            Toast.LENGTH_SHORT).show();
+                                }
                             }
                     );
                 }
@@ -430,9 +416,11 @@ public class SystemStateService extends Service {
                 particleCloudHelper.updateButton(detachedButton).subscribe(
                         aVoid -> {},
                         throwable -> {
-                            Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                    "Failed to 'auto' button '" + noLongerInRangeButton.getName() + "'.",
-                                    Toast.LENGTH_SHORT).show();
+                            if (!RBApplication.getInstance().isInBackground()) {
+                                Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                        "Failed to 'auto' button '" + noLongerInRangeButton.getName() + "'.",
+                                        Toast.LENGTH_SHORT).show();
+                            }
                         }
                 );
             }

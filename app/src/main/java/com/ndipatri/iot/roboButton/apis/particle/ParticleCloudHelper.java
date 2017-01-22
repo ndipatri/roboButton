@@ -281,6 +281,8 @@ public class ParticleCloudHelper {
         // and refresh our local cache...
         Observable<Void> refreshObservable = refreshStateOfTheWorld();
 
+        // Now we see if this default action should be superceded...
+
         if (cloudEventType == CloudEventType.rbState) {
 
             // Our cloud event is specific enough that we can simply createOrUpdate our local cache
@@ -327,6 +329,8 @@ public class ParticleCloudHelper {
                         (listOfParticleButtons, button) -> listOfParticleButtons.add(button))
 
                 .flatMap(renderedButtons -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+
+                    Log.d("Rendered Buttons: '" + renderedButtons + "'.");
 
                     Realm realm = Realm.getDefaultInstance();
 
@@ -397,8 +401,8 @@ public class ParticleCloudHelper {
             subscriber.onCompleted();
         })
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<ParticleDevice> getDevice(String deviceId) {
@@ -425,27 +429,33 @@ public class ParticleCloudHelper {
 
         return Observable.create((Observable.OnSubscribe<Button>) subscriber -> {
 
+            String deviceName = "unknown";
             try {
-                String deviceName = particleDevice.getName();
+                deviceName = particleDevice.getName();
+                Log.d("Rendering button for '" + deviceName + "'.");
 
                 Button renderedButton = new Button();
                 renderedButton.setId(particleDevice.getID());
                 renderedButton.setName(deviceName);
 
                 if (particleDevice.isConnected()) {
-                    String compositeState = particleDevice.getStringVariable("state");
-                    updateButtonWithCompositeState(renderedButton, compositeState);
+                    if (particleDevice.getVariables().keySet().contains("state")) {
+                        String compositeState = particleDevice.getStringVariable("state");
+                        Log.d("Composite state for '" + deviceName + "'is '" + compositeState + "'. ");
+                        updateButtonWithCompositeState(renderedButton, compositeState);
+                    } else {
+
+                        Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
+                        return;
+                    }
                 } else {
                     renderedButton.setState(ButtonState.offline.name());
                 }
 
                 subscriber.onNext(renderedButton);
-                subscriber.onCompleted();
 
-            } catch (ParticleDevice.VariableDoesNotExistException e) {
-                subscriber.onError(new Exception("Photon does not have 'state' variable."));
             } catch (Exception e) {
-                subscriber.onError(new Exception("Exception retrieving 'state' variable."));
+                Log.e("Error while rendering button '" + deviceName + ".  Ignoring.");
             }
         })
 
