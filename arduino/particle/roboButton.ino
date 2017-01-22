@@ -35,7 +35,7 @@ String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
 #define PIXEL_PIN D2
-#define PIXEL_COUNT 16
+#define PIXEL_COUNT 24
 #define PIXEL_TYPE WS2812B
 
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
@@ -101,12 +101,19 @@ void loop() {
     #if PLATFORM_ID == 6 // Photon
         if (!WiFi.hasCredentials()) {
             displayText("Setup WiFi");
+            delay(200);
+            return;
         } else
         if (WiFi.connecting()) {
             displayText("Connecting ...");
-        } else
+            delay(200);
+            return;
+        }
+
         if (!Particle.connected()) {
             connectToCloud(); // blocking call
+            delay(200);
+            return;
         }
     #elif PLATFORM_ID == 10 // Electron
         if (Cellular.connecting()) {
@@ -180,9 +187,12 @@ void loop() {
 }
 
 void connectToCloud() {
+
     // turn off button as we're no
     // longer on the network...
-    changeButtonState(BUTTON_STATE_OFF);
+    setState(BUTTON_STATE_OFF);
+    updateRelayState();
+
     delay(1000); // give light ring time to update.
 
     updateColorRing(50,0,50); // magenta
