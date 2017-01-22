@@ -15,6 +15,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
+import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
@@ -354,19 +355,10 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     @Subscribe
-    public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) {
-        Log.d("onButtonLostEvent()");
+    public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) { renderViews(); }
 
-        String lostButtonId = ButtonLostEvent.getButtonId();
-
-        final ButtonFragment ButtonFragment = lookupButtonFragment(lostButtonId);
-        if (ButtonFragment != null) {
-            getFragmentManager().beginTransaction().remove(ButtonFragment).commitAllowingStateLoss();
-            buttonsWithFragments.remove(lostButtonId);
-        }
-
-        renderViews();
-    }
+    @Subscribe
+    public void onButtonFoundEvent(ButtonFoundEvent ButtonFoundEvent) { renderViews(); }
 
     //endregion
 

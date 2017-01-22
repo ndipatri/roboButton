@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
+import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
 import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -277,11 +278,11 @@ public class ParticleCloudHelper {
 
     private Observable<Void> refreshLocalCacheWithFromCloudEvent(final CloudEventType cloudEventType, final ParticleEvent particleEvent) {
 
-        // By default, we are going to communicate back to the cloud to retrieve ALL buttons
+        // By default, we might communicate back to the cloud to retrieve ALL buttons
         // and refresh our local cache...
         Observable<Void> refreshObservable = refreshStateOfTheWorld();
 
-        // Now we see if this default action should be superceded...
+        // but first, we see if this default action should be superceded...
 
         if (cloudEventType == CloudEventType.rbState) {
 
@@ -315,6 +316,7 @@ public class ParticleCloudHelper {
             }
         }
 
+        // Now actually subscribe to the type of refresh we've chosen...
         return refreshObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -324,33 +326,32 @@ public class ParticleCloudHelper {
 
         return getButtonsFromCloud()
 
-                // collect stream of cloud buttons into single list...
-                .collect(() -> new ArrayList<Button>(),
-                        (listOfParticleButtons, button) -> listOfParticleButtons.add(button))
+                .flatMap(renderedButton -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
 
-                .flatMap(renderedButtons -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
-
-                    Log.d("Rendered Buttons: '" + renderedButtons + "'.");
+                    Log.d("Rendered Button: '" + renderedButton + "'.");
 
                     Realm realm = Realm.getDefaultInstance();
 
                     // We need to copy over all locally persisted information onto new set
                     // of buttons from cloud..
                     // These cloud buttons are un-attached to Realm...
-                    for (Button cloudButton : renderedButtons) {
-                        Button localButton = realm.where(Button.class).equalTo("id", cloudButton.getId()).findFirst();
-                        if (null != localButton) {
-                            cloudButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
-                            cloudButton.setAutoMode(localButton.getAutoMode());
-                        }
-
-                        realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(cloudButton));
+                    Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
+                    if (null != localButton) {
+                        renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
+                        renderedButton.setAutoMode(localButton.getAutoMode());
                     }
+
+                    realm.executeTransaction(realm1 -> {
+                        realm1.copyToRealmOrUpdate(renderedButton);
+
+                        // NJD TODO - For some reason, i can't get the realm.addChangeListener()
+                        // in MainActivity to pick up this change.. so using Otto Bus for now!
+                        bus.post(new ButtonFoundEvent());
+                    });
 
                     realm.close();
 
                     subscriber.onNext(null);
-                    subscriber.onCompleted();
                 }))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -452,6 +453,7 @@ public class ParticleCloudHelper {
                     renderedButton.setState(ButtonState.offline.name());
                 }
 
+                Log.d("Button rendered.");
                 subscriber.onNext(renderedButton);
 
             } catch (Exception e) {
