@@ -14,7 +14,6 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import org.joda.time.DateTime;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
