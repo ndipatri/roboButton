@@ -7,6 +7,7 @@ import android.util.Base64;
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
+import com.jakewharton.retrofit2.adapter.rxjava2.HttpException;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
@@ -29,12 +30,13 @@ import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.Map;
 
-import retrofit2.adapter.rxjava.HttpException;
-import rx.Observable;
-import rx.Subscriber;
-import rx.android.schedulers.AndroidSchedulers;
-import rx.functions.Func1;
-import rx.schedulers.Schedulers;
+import io.reactivex.Observable;
+import io.reactivex.ObservableEmitter;
+import io.reactivex.ObservableOnSubscribe;
+import io.reactivex.ObservableSource;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.functions.Function;
+import io.reactivex.schedulers.Schedulers;
 
 /**
  * This provides convenience methods for using Google's Proximity API.  This class handles
@@ -103,9 +105,10 @@ public class BeaconProximityHelper {
     }
 
     private Observable<String> getOAuthToken() {
-        return Observable.create(new Observable.OnSubscribe<String>() {
+        return Observable.create(new ObservableOnSubscribe<String>() {
+
             @Override
-            public void call(Subscriber<? super String> subscriber) {
+            public void subscribe(ObservableEmitter<String> subscriber) throws Exception {
 
                 String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth();
 
@@ -129,7 +132,7 @@ public class BeaconProximityHelper {
                 }
 
                 subscriber.onNext(oauthToken);
-                subscriber.onCompleted();
+                subscriber.onComplete();
             }
         })
         .subscribeOn(Schedulers.io())
@@ -201,7 +204,7 @@ public class BeaconProximityHelper {
                         // beacon already provisioned.. just return
                         return Observable.just(apiBeacon);
                     } else {
-                        return Observable.error(null);
+                        return Observable.empty();
                     }
                 })
                 .subscribeOn(Schedulers.io())
@@ -268,11 +271,11 @@ public class BeaconProximityHelper {
                                 // just delete attachment and return null
                                 return getOAuthToken()
                                         .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken)
-                                        .flatMap((Func1<BatchDeleteResponse, Observable<BeaconAttachment>>) batchDeleteResponse -> {
+                                        .flatMap((batchDeleteResponse -> {
 
                                             Log.e("ProximityAPI: Cleared out bad attachment.");
-                                            return Observable.just(null);
-                                        }));
+                                            return Observable.empty();
+                                        })));
                             } else {
                                 Log.e("ProximityAPI: Retrieved attachment.");
                                 attachmentCache.cacheAttachment(apiBeacon, attachment);
@@ -303,11 +306,14 @@ public class BeaconProximityHelper {
         Log.d("Creating beacon attachment '" + beaconAttachment + "'.");
 
         return getOAuthToken()
-                .flatMap(googleAccountToken -> {
+                .flatMap(new Function<String, ObservableSource<BatchDeleteResponse>>() {
+                    @Override
+                    public ObservableSource<BatchDeleteResponse> apply(String googleAccountToken) throws Exception {
 
-                    // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
-                    // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
-                    return beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
+                        // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
+                        // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
+                        return beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
+                    }
                 })
                 .flatMap(batchDeleteResponse -> getOAuthToken())
                 .flatMap(googleAccountToken -> {

@@ -24,10 +24,23 @@ import io.particle.android.sdk.cloud.ParticleCloudSDK;
 import io.particle.android.sdk.cloud.ParticleDevice;
 import io.particle.android.sdk.cloud.ParticleEvent;
 import io.particle.android.sdk.cloud.ParticleEventHandler;
+import io.reactivex.Completable;
+import io.reactivex.CompletableEmitter;
+import io.reactivex.CompletableOnSubscribe;
+import io.reactivex.CompletableSource;
+import io.reactivex.Observable;
+import io.reactivex.ObservableEmitter;
+import io.reactivex.ObservableOnSubscribe;
+import io.reactivex.ObservableSource;
+import io.reactivex.Single;
+import io.reactivex.SingleEmitter;
+import io.reactivex.SingleOnSubscribe;
+import io.reactivex.SingleSource;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.functions.Action;
+import io.reactivex.functions.Function;
+import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
-import rx.Observable;
-import rx.android.schedulers.AndroidSchedulers;
-import rx.schedulers.Schedulers;
 
 public class ParticleCloudHelper {
 
@@ -55,22 +68,25 @@ public class ParticleCloudHelper {
         bus.register(this);
     }
 
-    private Observable<Void> initParticleCloud() {
-        return Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
-            try {
-                ParticleCloudSDK.init(context);
-                // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
-                // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
-                ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
+    private Completable initParticleCloud() {
+        return Completable.create(new CompletableOnSubscribe() {
+            @Override
+            public void subscribe(CompletableEmitter subscriber) throws Exception {
 
-                //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
-            } catch (ParticleCloudException e) {
-                Log.e("Exception while initializing Particle cloud.", e);
-                subscriber.onError(e);
+                try {
+                    ParticleCloudSDK.init(context);
+                    // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
+                    // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
+                    ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
+
+                    //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
+                } catch (ParticleCloudException e) {
+                    Log.e("Exception while initializing Particle cloud.", e);
+                    subscriber.onError(e);
+                }
+
+                subscriber.onComplete();
             }
-
-            subscriber.onNext(null);
-            subscriber.onCompleted();
         })
 
         .cache()
@@ -111,12 +127,10 @@ public class ParticleCloudHelper {
 
                     if (cloudEventType != CloudEventType.rbLog) {
                         refreshLocalCacheWithFromCloudEvent(cloudEventType, particleEvent).subscribe(
-                            aVoid -> {
-                                Log.d("Local button information updated from cloud event.");
-                            },
-                            throwable -> {
-                                Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
-                            });
+
+                            () -> Log.d("Local button information updated from cloud event."),
+
+                            throwable -> Log.e("Failed to retrieve STOW button information from cloud event.", throwable));
                     }
                 }
 
@@ -137,12 +151,10 @@ public class ParticleCloudHelper {
 
                     Log.d("Retrieving 'state-of-the-world'.");
                     refreshLocalCacheWithFromCloudEvent(CloudEventType.rbSOTW, null).subscribe(
-                        aVoid -> {
-                            Log.d("STOW button information updated from cloud event.");
-                        },
-                        throwable -> {
-                            Log.e("Failed to retrieve STOW button information from cloud event.", throwable);
-                        });
+
+                        () -> Log.d("STOW button information updated from cloud event."),
+
+                        throwable -> Log.e("Failed to retrieve STOW button information from cloud event.", throwable));
                 },
 
                 throwable -> {
@@ -156,130 +168,130 @@ public class ParticleCloudHelper {
 
         if (null != cloudSubscription) {
 
-            initParticleCloud()
-                    .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+            initParticleCloud().andThen(
 
-                        if (cloudSubscription == null) {
-                            Log.d("Already unsubscribed from Particle Cloud.");
-                        } else {
+                    Completable.create(new CompletableOnSubscribe() {
+                        @Override
+                        public void subscribe(CompletableEmitter subscriber) throws Exception {
 
-                            try {
-                                ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
-                            } catch (ParticleCloudException e) {
-                                subscriber.onError(e);
+                            if (cloudSubscription == null) {
+                                Log.d("Already unsubscribed from Particle Cloud.");
+                            } else {
+
+                                try {
+                                    ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
+                                } catch (ParticleCloudException e) {
+                                    subscriber.onError(e);
+                                }
+                                cloudSubscription = null;
                             }
-                            cloudSubscription = null;
+
+                            subscriber.onComplete();
                         }
-
-                        subscriber.onNext(null);
-                        subscriber.onCompleted();
                     })
-
                     .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread()))
+                    .observeOn(AndroidSchedulers.mainThread())
+            )
 
-                    .subscribe(
-                            aVoid -> {
-                                Log.d("Successfully unsubscribed from Particle Cloud.");
-                            },
+            .subscribe(
+                () -> Log.d("Successfully unsubscribed from Particle Cloud."),
 
-                            throwable -> {
-                                Log.d("Unsuccessfully unsubscribed from Particle Cloud.");
-                            });
+                throwable -> Log.d("Unsuccessfully unsubscribed from Particle Cloud."));
         }
     }
 
     // Please be sure the passed Button is a DTO (detached) not DAO (attached to Realm)
-    public Observable<Void> updateButton(final Button updatedButton) {
+    public Completable updateButton(final Button updatedButton) {
         return getDevice(updatedButton.getId())
-                .flatMap(particleDevice -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+                .flatMapCompletable(particleDevice ->
 
-                    Realm realm = Realm.getDefaultInstance();
+                        Completable.create(subscriber -> {
 
-                    Button oldButton = realm.where(Button.class).equalTo("id", updatedButton.getId()).findFirst();
-                    if (null != oldButton) {
+                            Realm realm = Realm.getDefaultInstance();
 
-                        try {
-                            boolean stateChanged = !updatedButton.getState().equals(oldButton.getState()) ||
-                                                   !updatedButton.getSwitchMode().equals(oldButton.getAutoMode());
+                            Button oldButton = realm.where(Button.class).equalTo("id", updatedButton.getId()).findFirst();
+                            if (null != oldButton) {
 
-                            // First we createOrUpdate information locally persisted.
-                            realm.executeTransaction(realm1 -> {
-                                oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                                oldButton.setAutoMode(updatedButton.getAutoMode());
-                                oldButton.setSwitchMode(updatedButton.getSwitchMode());
-                                oldButton.setState(updatedButton.getState());
+                                try {
+                                    boolean stateChanged = !updatedButton.getState().equals(oldButton.getState()) ||
+                                            !updatedButton.getSwitchMode().equals(oldButton.getAutoMode());
 
-                                realm1.copyToRealmOrUpdate(oldButton);
-                            });
+                                    // First we createOrUpdate information locally persisted.
+                                    realm.executeTransaction(realm1 -> {
+                                        oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
+                                        oldButton.setAutoMode(updatedButton.getAutoMode());
+                                        oldButton.setSwitchMode(updatedButton.getSwitchMode());
+                                        oldButton.setState(updatedButton.getState());
 
-                            if (stateChanged) {
+                                        realm1.copyToRealmOrUpdate(oldButton);
+                                    });
 
-                                // Check for 'pending' state changes. Need to transform these
-                                // before sending to Particle Cloud... If the change
-                                // actually succeeds, we'll get a notification and update
-                                // our local persistence layer then
-                                // (e.g. convert 'off_pending' to 'off')
-                                boolean pendingState = false;
-                                if (updatedButton.getState().equals(ButtonState.on_pending.name())) {
-                                    updatedButton.setState(ButtonState.on.name());
-                                    pendingState = true;
-                                } else
-                                if (updatedButton.getState().equals(ButtonState.off_pending.name())) {
-                                    updatedButton.setState(ButtonState.off.name());
-                                    pendingState = true;
+                                    if (stateChanged) {
+
+                                        // Check for 'pending' state changes. Need to transform these
+                                        // before sending to Particle Cloud... If the change
+                                        // actually succeeds, we'll get a notification and update
+                                        // our local persistence layer then
+                                        // (e.g. convert 'off_pending' to 'off')
+                                        boolean pendingState = false;
+                                        if (updatedButton.getState().equals(ButtonState.on_pending.name())) {
+                                            updatedButton.setState(ButtonState.on.name());
+                                            pendingState = true;
+                                        } else if (updatedButton.getState().equals(ButtonState.off_pending.name())) {
+                                            updatedButton.setState(ButtonState.off.name());
+                                            pendingState = true;
+                                        }
+                                        String updatedButtonStateString = renderPayloadFromButton(updatedButton);
+
+                                        Log.d("Setting state: '" + updatedButtonStateString + "'...");
+                                        if (pendingState) {
+                                            scheduleButtonTimeoutAudit();
+                                        }
+                                        int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
+                                        if (success != 1) {
+                                            subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                                        }
+                                    } else {
+                                        Log.d("No change in state detected.. Not requesting Particle cloud state change.");
+                                    }
+                                } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
+                                    subscriber.onError(e);
                                 }
-                                String updatedButtonStateString = renderPayloadFromButton(updatedButton);
 
-                                Log.d("Setting state: '" + updatedButtonStateString + "'...");
-                                if (pendingState) {
-                                    scheduleButtonTimeoutAudit();
+                                if (oldButton.getName() == null || !oldButton.getName().equals(updatedButton.getName())) {
+                                    // we don't want a name change failure to interrupt our state change
+                                    // operation .. so only do this when necessary!
+
+                                    try {
+                                        // The 'setName' particleDevice function is purely a cloud function, so if
+                                        // it succeeds we can assume this new value immediately.
+                                        particleDevice.setName(updatedButton.getName());
+
+                                        realm.executeTransaction(realm1 -> {
+                                            oldButton.setName(updatedButton.getName());
+                                            realm1.copyToRealmOrUpdate(oldButton);
+                                        });
+                                    } catch (ParticleCloudException e) {
+                                        subscriber.onError(e);
+                                    }
                                 }
-                                int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
-                                if (success != 1) {
-                                    subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
-                                }
-                            } else {
-                                Log.d("No change in state detected.. Not requesting Particle cloud state change.");
                             }
-                        } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
-                            subscriber.onError(e);
-                        }
 
-                        if (oldButton.getName() == null || !oldButton.getName().equals(updatedButton.getName())) {
-                            // we don't want a name change failure to interrupt our state change
-                            // operation .. so only do this when necessary!
+                            realm.close();
 
-                            try {
-                                // The 'setName' particleDevice function is purely a cloud function, so if
-                                // it succeeds we can assume this new value immediately.
-                                particleDevice.setName(updatedButton.getName());
+                            subscriber.onComplete();
+                        })
 
-                                realm.executeTransaction(realm1 -> {
-                                    oldButton.setName(updatedButton.getName());
-                                    realm1.copyToRealmOrUpdate(oldButton);
-                                });
-                            } catch (ParticleCloudException e) {
-                                subscriber.onError(e);
-                            }
-                        }
-                    }
-
-                    realm.close();
-
-                    subscriber.onNext(null);
-                    subscriber.onCompleted();
-                })
-
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread()));
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                );
     }
 
-    private Observable<Void> refreshLocalCacheWithFromCloudEvent(final CloudEventType cloudEventType, final ParticleEvent particleEvent) {
+    private Completable refreshLocalCacheWithFromCloudEvent(final CloudEventType cloudEventType, final ParticleEvent particleEvent) {
 
         // By default, we might communicate back to the cloud to retrieve ALL buttons
         // and refresh our local cache...
-        Observable<Void> refreshObservable = refreshStateOfTheWorld();
+        Completable refreshCompletable = refreshStateOfTheWorld();
 
         // but first, we see if this default action should be superceded...
 
@@ -292,171 +304,193 @@ public class ParticleCloudHelper {
             realm.close();
 
             if (null != existingButton) {
-                refreshObservable = Observable.create(subscriber -> {
+                refreshCompletable = Completable.create(new CompletableOnSubscribe() {
+                    @Override
+                    public void subscribe(CompletableEmitter subscriber) throws Exception {
 
-                    Realm thisRealm = Realm.getDefaultInstance();
-                    Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
+                        Realm thisRealm = Realm.getDefaultInstance();
+                        Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
 
-                    thisRealm.executeTransaction(realm1 -> {
-                        updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
-                        realm1.copyToRealmOrUpdate(updatedButton);
-                    });
+                        thisRealm.executeTransaction(realm1 -> {
+                            updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
+                            realm1.copyToRealmOrUpdate(updatedButton);
+                        });
 
-                    Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
+                        Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
 
-                    thisRealm.close();
+                        thisRealm.close();
 
-                    subscriber.onNext(null);
-                    subscriber.onCompleted();
+                        subscriber.onComplete();
+                    }
                 });
             } else {
                 Log.d("Received createOrUpdate for unknown button.  Refreshing state of the world...");
-                refreshObservable = refreshStateOfTheWorld();
+                refreshCompletable = refreshStateOfTheWorld();
             }
         }
 
         // Now actually subscribe to the type of refresh we've chosen...
-        return refreshObservable
+        return refreshCompletable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
-    protected Observable<Void> refreshStateOfTheWorld() {
+    protected Completable refreshStateOfTheWorld() {
 
         return getButtonsFromCloud()
+                .flatMapCompletable(new Function<Button, CompletableSource>() {
+                    @Override
+                    public CompletableSource apply(Button renderedButton) throws Exception {
 
-                .flatMap(renderedButton -> Observable.create((Observable.OnSubscribe<Void>) subscriber -> {
+                        return Completable.create(new CompletableOnSubscribe() {
 
-                    Log.d("Rendered Button: '" + renderedButton + "'.");
+                            @Override
+                            public void subscribe(CompletableEmitter subscriber) throws Exception {
 
-                    Realm realm = Realm.getDefaultInstance();
+                                Log.d("Rendered Button: '" + renderedButton + "'.");
 
-                    // We need to copy over all locally persisted information onto new set
-                    // of buttons from cloud..
-                    // These cloud buttons are un-attached to Realm...
-                    Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
-                    if (null != localButton) {
-                        renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
-                        renderedButton.setAutoMode(localButton.getAutoMode());
+                                Realm realm = Realm.getDefaultInstance();
+
+                                // We need to copy over all locally persisted information onto new set
+                                // of buttons from cloud..
+                                // These cloud buttons are un-attached to Realm...
+                                Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
+                                if (null != localButton) {
+                                    renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
+                                    renderedButton.setAutoMode(localButton.getAutoMode());
+                                }
+
+                                realm.executeTransaction(realm1 -> {
+                                    realm1.copyToRealmOrUpdate(renderedButton);
+
+                                    // NJD TODO - For some reason, i can't get the realm.addChangeListener()
+                                    // in MainActivity to pick up this change.. so using Otto Bus for now!
+                                    bus.post(new ButtonFoundEvent());
+                                });
+
+                                realm.close();
+
+                                subscriber.onComplete();
+                            }
+                        })
+
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread());
                     }
-
-                    realm.executeTransaction(realm1 -> {
-                        realm1.copyToRealmOrUpdate(renderedButton);
-
-                        // NJD TODO - For some reason, i can't get the realm.addChangeListener()
-                        // in MainActivity to pick up this change.. so using Otto Bus for now!
-                        bus.post(new ButtonFoundEvent());
-                    });
-
-                    realm.close();
-
-                    subscriber.onNext(null);
-                }))
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+                });
     }
 
-    private Observable<Long> getSubscriptionToCloudEvents(final ParticleEventHandler handler) {
+    private Single<Long> getSubscriptionToCloudEvents(final ParticleEventHandler handler) {
         return initParticleCloud()
-                .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<Long>) subscriber -> {
+                .andThen(
+                    Single.create(new SingleOnSubscribe<Long>() {
+                        @Override
+                        public void subscribe(SingleEmitter<Long> subscriber) throws Exception {
+                            Long subscriptionId = null;
+                            try {
+                                subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
+                            } catch (IOException e) {
+                                subscriber.onError(e);
+                            }
 
-                    Long subscriptionId = null;
-                    try {
-                        subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
-                    } catch (IOException e) {
-                        subscriber.onError(e);
-                    }
-                    subscriber.onNext(subscriptionId);
-                    subscriber.onCompleted();
-                })
-
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread()));
+                            subscriber.onSuccess(subscriptionId);
+                        }
+                    })
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                );
     }
 
     private Observable<Button> getButtonsFromCloud() {
 
         return initParticleCloud()
-                .flatMap(aVoid -> getDevices())
-                .flatMap(particleDevice -> renderButton(particleDevice))
-
+                .andThen(getDevices())
+                .flatMap(particleDevice -> renderButton(particleDevice).toObservable())
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<ParticleDevice> getDevices() {
-        return Observable.create((Observable.OnSubscribe<ParticleDevice>) subscriber -> {
+        return Observable.create(new ObservableOnSubscribe<ParticleDevice>() {
 
-            List<ParticleDevice> deviceList;
-            try {
-                deviceList = ParticleCloudSDK.getCloud().getDevices();
+            @Override
+            public void subscribe(ObservableEmitter<ParticleDevice> subscriber) throws Exception {
 
-                for (ParticleDevice device : deviceList) {
-                    subscriber.onNext(device);
+                List<ParticleDevice> deviceList;
+                try {
+                    deviceList = ParticleCloudSDK.getCloud().getDevices();
+
+                    for (ParticleDevice device : deviceList) {
+                        subscriber.onNext(device);
+                    }
+                } catch (ParticleCloudException e) {
+                    subscriber.onError(e);
                 }
-            } catch (ParticleCloudException e) {
-                subscriber.onError(e);
-            }
 
-            subscriber.onCompleted();
+                subscriber.onComplete();
+            }
         })
 
         .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+        .observeOn(io.reactivex.android.schedulers.AndroidSchedulers.mainThread());
     }
 
-    private Observable<ParticleDevice> getDevice(String deviceId) {
+    private Single<ParticleDevice> getDevice(String deviceId) {
         return initParticleCloud()
-                .flatMap(aVoid -> Observable.create((Observable.OnSubscribe<ParticleDevice>) subscriber -> {
+                .andThen(
+                        Single.create(new SingleOnSubscribe<ParticleDevice>() {
+                            @Override
+                            public void subscribe(SingleEmitter<ParticleDevice> subscriber) throws Exception {
+                                ParticleDevice device = null;
+                                try {
+                                    device = ParticleCloudSDK.getCloud().getDevice(deviceId);
+                                } catch (ParticleCloudException e) {
+                                    subscriber.onError(e);
+                                }
 
-                            ParticleDevice device;
-                            try {
-                                device = ParticleCloudSDK.getCloud().getDevice(deviceId);
-                                subscriber.onNext(device);
-                            } catch (ParticleCloudException e) {
-                                subscriber.onError(e);
+                                subscriber.onSuccess(device);
                             }
-
-                            subscriber.onCompleted();
                         })
                         .subscribeOn(Schedulers.io())
                         .observeOn(AndroidSchedulers.mainThread())
                 );
-
     }
 
-    private Observable<Button> renderButton(final ParticleDevice particleDevice) {
+    private Single<Button> renderButton(final ParticleDevice particleDevice) {
 
-        return Observable.create((Observable.OnSubscribe<Button>) subscriber -> {
+        return Single.create(new SingleOnSubscribe<Button>() {
+            @Override
+            public void subscribe(SingleEmitter<Button> subscriber) throws Exception {
 
-            String deviceName = "unknown";
-            try {
-                deviceName = particleDevice.getName();
-                Log.d("Rendering button for '" + deviceName + "'.");
+                String deviceName = "unknown";
+                try {
+                    deviceName = particleDevice.getName();
+                    Log.d("Rendering button for '" + deviceName + "'.");
 
-                Button renderedButton = new Button();
-                renderedButton.setId(particleDevice.getID());
-                renderedButton.setName(deviceName);
+                    Button renderedButton = new Button();
+                    renderedButton.setId(particleDevice.getID());
+                    renderedButton.setName(deviceName);
 
-                if (particleDevice.isConnected()) {
-                    if (particleDevice.getVariables().keySet().contains("state")) {
-                        String compositeState = particleDevice.getStringVariable("state");
-                        Log.d("Composite state for '" + deviceName + "'is '" + compositeState + "'. ");
-                        updateButtonWithCompositeState(renderedButton, compositeState);
+                    if (particleDevice.isConnected()) {
+                        if (particleDevice.getVariables().keySet().contains("state")) {
+                            String compositeState = particleDevice.getStringVariable("state");
+                            Log.d("Composite state for '" + deviceName + "'is '" + compositeState + "'. ");
+                            updateButtonWithCompositeState(renderedButton, compositeState);
+                        } else {
+
+                            Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
+                            return;
+                        }
                     } else {
-
-                        Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
-                        return;
+                        renderedButton.setState(ButtonState.offline.name());
                     }
-                } else {
-                    renderedButton.setState(ButtonState.offline.name());
+
+                    Log.d("Button rendered.");
+                    subscriber.onSuccess(renderedButton);
+
+                } catch (Exception e) {
+                    Log.e("Error while rendering button '" + deviceName + ".  Ignoring.");
                 }
-
-                Log.d("Button rendered.");
-                subscriber.onNext(renderedButton);
-
-            } catch (Exception e) {
-                Log.e("Error while rendering button '" + deviceName + ".  Ignoring.");
             }
         })
 

@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.support.v4.app.Fragment;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -19,7 +20,6 @@ import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
 import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
 import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
-import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
@@ -31,9 +31,8 @@ import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -43,18 +42,6 @@ import butterknife.Views;
 import io.realm.Realm;
 
 public class MainActivity extends RoboBaseActivity {
-
-    /**
-     * This class is driven by incoming events on the Otto bus as follows:
-     * <p>
-     * 1. ButtonUpdateDate - We check to see if we've already rendered a ButtonFragment, if not, we do so.  All subsequent
-     * button state changes are handled by the fragment itself.
-     * 2. ButtonLostEvent - This indicates that the button has been lost and so its associated fragment should be destroyed.
-     * 3. BluetoothDisabledEvent - The Bluetooth interface on the device is disabled and so we will direct the user to the
-     * BT settings screen to re-enable.
-     * <p>
-     * This class observes the Otto channel  'ButtonUpdatedEvent' renders new ButtonButton fragments as new buttons are discovered (see @
-     **/
 
     @Inject
     BeaconDao beaconDao;
@@ -68,9 +55,6 @@ public class MainActivity extends RoboBaseActivity {
     private Realm realm;
 
     private static RoboLogger Log = new RoboLogger(MainActivity.class);
-
-    // All buttons that have been rendered into fragments.
-    private Set<String> buttonsWithFragments = Collections.synchronizedSet(new HashSet<String>());
 
     @InjectView(R.id.nearbyBeaconDescriptionTextView)
     TextView nearbyBeaconDescriptionTextView;
@@ -189,7 +173,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
             nearbyBeaconDescriptionTextView.setOnClickListener(v -> {
                 BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
-                dialog.show(getFragmentManager().beginTransaction(), "beacon details dialog");
+                dialog.show(getSupportFragmentManager().beginTransaction(), "beacon details dialog");
             });
             nearbyBeaconDescriptionTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
 
@@ -282,7 +266,7 @@ public class MainActivity extends RoboBaseActivity {
         switch (item.getItemId()) {
             case R.id.view_nearby_beacons:
 
-                viewNearbyBeacons();
+                startActivity(new Intent(this, ViewNearbyBeaconsActivity.class));
 
                 return true;
 
@@ -302,36 +286,13 @@ public class MainActivity extends RoboBaseActivity {
             case R.id.stillness_tuning:
 
                 StillnessTuningDialogFragment dialog = new StillnessTuningDialogFragment();
-                dialog.show(getFragmentManager().beginTransaction(), "stillness tuning dialog");
+                dialog.show(getSupportFragmentManager().beginTransaction(), "stillness tuning dialog");
 
                 return true;
 
             default:
                 return super.onOptionsItemSelected(item);
         }
-    }
-
-    // eddystoneBeacon OTTO Subscriptions
-
-    private ButtonFragment lookupButtonFragment(String buttonId) {
-        return (ButtonFragment) getFragmentManager().findFragmentByTag(getButtonFragmentTag(buttonId));
-    }
-
-    private void forgetAllArduinoButtons() {
-        Iterator<String> fragIter = buttonsWithFragments.iterator();
-        while (fragIter.hasNext()) {
-            String buttonId = fragIter.next();
-
-            ButtonFragment ButtonFragment = lookupButtonFragment(buttonId);
-            if (ButtonFragment != null) {
-                getFragmentManager().beginTransaction().remove(ButtonFragment).commitAllowingStateLoss();
-                fragIter.remove();
-            }
-        }
-    }
-
-    private void viewNearbyBeacons() {
-        startActivity(new Intent(this, ViewNearbyBeaconsActivity.class));
     }
 
     @Subscribe
@@ -360,18 +321,37 @@ public class MainActivity extends RoboBaseActivity {
     @Subscribe
     public void onButtonFoundEvent(ButtonFoundEvent ButtonFoundEvent) { renderViews(); }
 
-    //endregion
+    private Set<ButtonFragment> getButtonFragments() {
+        Set<ButtonFragment> buttonFragments = new HashSet<>();
+
+        List<Fragment> allFragments = getSupportFragmentManager().getFragments();
+        if (null != allFragments) {
+            for (Fragment fragment : allFragments) {
+                if (fragment instanceof ButtonFragment) {
+                    buttonFragments.add((ButtonFragment) fragment);
+                }
+            }
+        }
+
+        return buttonFragments;
+    }
+
+    private void forgetAllArduinoButtons() {
+        for (ButtonFragment buttonFragment : getButtonFragments()) {
+            getSupportFragmentManager().beginTransaction().remove(buttonFragment).commitAllowingStateLoss();
+        }
+    }
 
     private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
 
-        Set<String> removedButtons = new HashSet<>(buttonsWithFragments);
+        Set<ButtonFragment> removedButtons = getButtonFragments();
 
         for (Button connectedButton : connectedButtons) {
 
             String buttonId = connectedButton.getId();
-            removedButtons.remove(buttonId);
+            ButtonFragment existingButtonFragment = (ButtonFragment) getSupportFragmentManager().findFragmentByTag(getButtonFragmentTag(buttonId));
+            if (null == existingButtonFragment) {
 
-            if (!buttonsWithFragments.contains(buttonId)) {
                 Log.d("Rendering fragment for button '" + connectedButton + "'.");
 
                 // We don't want to animate a button in a transient state...
@@ -380,20 +360,16 @@ public class MainActivity extends RoboBaseActivity {
                         buttonState.equals(ButtonState.off.name()) ||
                         buttonState.equals(ButtonState.disabled.name())) {
 
-                    buttonsWithFragments.add(buttonId);
-
                     final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                    getFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
+                    getSupportFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
                 }
+            } else {
+                removedButtons.remove(existingButtonFragment);
             }
         }
 
-        for (String removedButtonId : removedButtons) {
-
-            final ButtonFragment fragmentToRemove = lookupButtonFragment(removedButtonId);
-            if (fragmentToRemove != null) {
-                getFragmentManager().beginTransaction().remove(fragmentToRemove).commitAllowingStateLoss();
-            }
+        for (ButtonFragment removedButton : removedButtons) {
+            getSupportFragmentManager().beginTransaction().remove(removedButton).commitAllowingStateLoss();
         }
     }
 

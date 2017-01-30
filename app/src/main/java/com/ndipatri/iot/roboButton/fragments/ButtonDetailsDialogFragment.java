@@ -2,9 +2,9 @@ package com.ndipatri.iot.roboButton.fragments;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.app.DialogFragment;
 import android.content.Context;
 import android.os.Bundle;
+import android.support.v4.app.DialogFragment;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -31,6 +31,8 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.reactivex.CompletableObserver;
+import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
@@ -137,12 +139,22 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         }
                     }
 
-                    particleCloudHelper.updateButton(detachedButton).subscribe(
-                            aVoid -> {},
-                            throwable -> {
-                                Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show();
-                            }
-                    );
+                    particleCloudHelper.updateButton(detachedButton).subscribe(new CompletableObserver() {
+                        @Override
+                        public void onSubscribe(Disposable d) {
+
+                        }
+
+                        @Override
+                        public void onComplete() {
+
+                        }
+
+                        @Override
+                        public void onError(Throwable e) {
+                            Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 });
 
         Dialog dialog = builder.create();
