@@ -118,10 +118,16 @@ dependencies {
     }
 
     compile 'com.google.code.gson:gson:2.4'
-    compile 'com.jakewharton.rxbinding:rxbinding:0.4.0'
+    compile 'com.jakewharton.rxbinding:rxbinding:1.0.0';
 
     compile 'com.squareup.retrofit2:retrofit:2.1.0'
-    compile 'com.squareup.retrofit2:adapter-rxjava:2.1.0'
+    compile 'com.jakewharton.retrofit:retrofit2-rxjava2-adapter:1.0.0'
+
+    /**
+    compile ('com.squareup.retrofit2:adapter-rxjava:2.1.0') {
+        exclude group: 'io.reactivex', module: 'rxjava'
+    }
+ **/
     compile 'com.squareup.retrofit2:converter-gson:2.1.0'
 
     // support libraries

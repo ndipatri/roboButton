@@ -39,6 +39,8 @@ import java.util.Set;
 
 import javax.inject.Inject;
 
+import io.reactivex.CompletableObserver;
+import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 
 /**
@@ -246,16 +248,26 @@ public class SystemStateService extends Service {
 
                 detachedButton.toggle();
 
-                particleCloudHelper.updateButton(detachedButton).subscribe(
-                        aVoid -> {
-                        },
-                        throwable -> {
-                            String msg = "Failed to toggle remote button state.";
-                            Log.e(msg, throwable);
-                            if (!RBApplication.getInstance().isInBackground()) {
-                                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                            }
-                        });
+                particleCloudHelper.updateButton(detachedButton).subscribe(new CompletableObserver() {
+                    @Override
+                    public void onSubscribe(Disposable d) {
+
+                    }
+
+                    @Override
+                    public void onComplete() {
+
+                    }
+
+                    @Override
+                    public void onError(Throwable throwable) {
+                        String msg = "Failed to toggle remote button state.";
+                        Log.e(msg, throwable);
+                        if (!RBApplication.getInstance().isInBackground()) {
+                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
             }
         }
     }
@@ -274,16 +286,27 @@ public class SystemStateService extends Service {
 
             if (detachedButton.setEnabled(buttonEnabledStateRequest.enabled)) {
 
-                particleCloudHelper.updateButton(detachedButton).subscribe(
-                        aVoid -> {
-                        },
-                        throwable -> {
-                            String msg = "Failed to '" + (detachedButton.isEnabled() ? "enabled" : "disable") + "' remote button state.";
-                            Log.e(msg, throwable);
-                            if (!RBApplication.getInstance().isInBackground()) {
-                                Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                            }
-                        });
+                particleCloudHelper.updateButton(detachedButton).subscribe(new CompletableObserver() {
+                    @Override
+                    public void onSubscribe(Disposable d) {
+
+                    }
+
+                    @Override
+                    public void onComplete() {
+
+                    }
+
+                    @Override
+                    public void onError(Throwable throwable) {
+                        String msg = "Failed to '" + (detachedButton.isEnabled() ? "enabled" : "disable") + "' remote button state.";
+                        Log.e(msg, throwable);
+                        if (!RBApplication.getInstance().isInBackground()) {
+                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
+                        }
+
+                    }
+                });
             }
         }
     }
@@ -331,16 +354,16 @@ public class SystemStateService extends Service {
                 newInRangeButtons.add(originalButton);
 
                 if (RBApplication.getInstance().isProximalContextEnabled() &&
-                    RBApplication.getInstance().getAutoModeEnabled() &&
-                    !originalButton.getAutoMode().equals(AutoMode.none.name()) &&
-                    !inRangeButtons.contains(originalButton)) {
+                        RBApplication.getInstance().getAutoModeEnabled() &&
+                        !originalButton.getAutoMode().equals(AutoMode.none.name()) &&
+                        !inRangeButtons.contains(originalButton)) {
 
                     // Current button is newly 'in range' and has 'auto on' enabled ...
 
                     if (originalButton.getState().equals(ButtonState.on.name())) {
-                            // Button should be automatically turned on here, but it's
-                            // already on!
-                            continue;
+                        // Button should be automatically turned on here, but it's
+                        // already on!
+                        continue;
                     }
 
                     String desiredState = ButtonState.on.name();
@@ -360,13 +383,25 @@ public class SystemStateService extends Service {
                     final String buttonName = detachedButton.getName();
 
                     particleCloudHelper.updateButton(detachedButton).subscribe(
-                            aVoid -> {
-                            },
-                            throwable -> {
-                                if (!RBApplication.getInstance().isInBackground()) {
-                                    Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                            "Failed to 'auto-on' button '" + buttonName + "'.",
-                                            Toast.LENGTH_SHORT).show();
+                            new CompletableObserver() {
+                                @Override
+                                public void onSubscribe(Disposable d) {
+
+                                }
+
+                                @Override
+                                public void onComplete() {
+
+                                }
+
+                                @Override
+                                public void onError(Throwable e) {
+                                    if (!RBApplication.getInstance().isInBackground()) {
+                                        Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                                "Failed to 'auto-on' button '" + buttonName + "'.",
+                                                Toast.LENGTH_SHORT).show();
+                                    }
+
                                 }
                             }
                     );
@@ -414,12 +449,24 @@ public class SystemStateService extends Service {
                 Log.d("Sending '" + desiredState + "' request for out-of-range button: '" + detachedButton + "'.");
 
                 particleCloudHelper.updateButton(detachedButton).subscribe(
-                        aVoid -> {},
-                        throwable -> {
-                            if (!RBApplication.getInstance().isInBackground()) {
-                                Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                        "Failed to 'auto' button '" + noLongerInRangeButton.getName() + "'.",
-                                        Toast.LENGTH_SHORT).show();
+                        new CompletableObserver() {
+                            @Override
+                            public void onSubscribe(Disposable d) {
+
+                            }
+
+                            @Override
+                            public void onComplete() {
+
+                            }
+
+                            @Override
+                            public void onError(Throwable e) {
+                                if (!RBApplication.getInstance().isInBackground()) {
+                                    Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                            "Failed to 'auto' button '" + noLongerInRangeButton.getName() + "'.",
+                                            Toast.LENGTH_SHORT).show();
+                                }
                             }
                         }
                 );

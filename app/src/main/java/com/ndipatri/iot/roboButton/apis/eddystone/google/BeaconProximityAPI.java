@@ -14,6 +14,7 @@
 
 package com.ndipatri.iot.roboButton.apis.eddystone.google;
 
+import com.jakewharton.retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.BatchDeleteResponse;
@@ -30,9 +31,10 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
+import io.reactivex.Observable;
+import io.reactivex.schedulers.Schedulers;
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
-import retrofit2.adapter.rxjava.RxJavaCallAdapterFactory;
 import retrofit2.converter.gson.GsonConverterFactory;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -40,8 +42,6 @@ import retrofit2.http.Header;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Url;
-import rx.Observable;
-import rx.schedulers.Schedulers;
 
 public class BeaconProximityAPI {
 
@@ -62,7 +62,7 @@ public class BeaconProximityAPI {
         try {
             Retrofit.Builder builder  = new Retrofit.Builder()
                     .baseUrl(ENDPOINT)
-                    .addCallAdapterFactory(RxJavaCallAdapterFactory.createWithScheduler(Schedulers.io()))
+                    .addCallAdapterFactory(RxJava2CallAdapterFactory.createWithScheduler(Schedulers.io()))
                     .addConverterFactory(GsonConverterFactory.create());
 
             if (RBApplication.isFlavorTypeWithSSLProxy()) {

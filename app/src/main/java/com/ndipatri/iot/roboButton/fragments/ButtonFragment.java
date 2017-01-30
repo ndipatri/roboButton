@@ -1,7 +1,7 @@
 package com.ndipatri.iot.roboButton.fragments;
 
-import android.app.Fragment;
 import android.os.Bundle;
+import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,8 +22,6 @@ import javax.inject.Inject;
 import butterknife.InjectView;
 import butterknife.Views;
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
-import io.realm.RealmModel;
 
 /**
  * It is assumed that this Fragment is created with the 'buttonId' of a button that is currently

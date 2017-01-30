@@ -2,10 +2,12 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Fragment;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.support.v4.app.FragmentActivity;
 import android.widget.Toast;
 
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -21,7 +23,7 @@ import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
 
-public class RoboBaseActivity extends Activity {
+public class RoboBaseActivity extends FragmentActivity {
 
     private static RoboLogger Log = new RoboLogger(RoboBaseActivity.class);
 
@@ -83,7 +85,7 @@ public class RoboBaseActivity extends Activity {
         } else {
             if (!bluetoothProvider.isBluetoothEnabled()) {
                 enableBluetoothDialogFragment = new EnableBluetoothDialogFragment();
-                enableBluetoothDialogFragment.show(getFragmentManager().beginTransaction(), "enable bluetooth dialog");
+                enableBluetoothDialogFragment.show(getSupportFragmentManager().beginTransaction(), "enable bluetooth dialog");
             } else {
                 postBluetoothConfirmationSetup();
             }
@@ -113,7 +115,7 @@ public class RoboBaseActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 grantFineLocationAccessDialogFragment = new GrantFineLocationAccessDialogFragment();
-                grantFineLocationAccessDialogFragment.show(getFragmentManager().beginTransaction(), "grant location access dialog");
+                grantFineLocationAccessDialogFragment.show(getSupportFragmentManager().beginTransaction(), "grant location access dialog");
             }
         }
     }
