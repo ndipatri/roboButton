@@ -20,16 +20,6 @@
         android:minWidth="150dp" />
 
     <Switch
-        android:id="@+id/autoButtonSwitch"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="10dp"
-        android:layout_marginTop="10dp"
-        android:checked="false"
-        android:text="Auto On/Off" />
-
-    <Switch
         android:id="@+id/autoDisableSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

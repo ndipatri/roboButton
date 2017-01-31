@@ -20,7 +20,6 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.enums.AutoMode;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -43,9 +42,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     protected
     @InjectView(R.id.nameEditText)
     EditText nameEditText;
-    protected
-    @InjectView(R.id.autoButtonSwitch)
-    Switch autoButtonSwitch;
     protected
     @InjectView(R.id.momentarySwitch)
     Switch momentarySwitch;
@@ -123,7 +119,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                     // Give precedence to 'autoDisabled'.. if that's not selected, check for
                     // 'autoState'.. if that's not selected, then turn off auto mode altogether.
-                    detachedButton.setAutoMode(autoDisableSwitch.isChecked() ? AutoMode.disabled.name() : autoButtonSwitch.isChecked() ? AutoMode.state.name() : AutoMode.none.name());
+                    detachedButton.setAutoMode(autoDisableSwitch.isChecked());
                     detachedButton.setSwitchMode(momentarySwitch.isChecked() ? ButtonMode.momentary.name() : ButtonMode.spst.name());
                     detachedButton.setEnabled(enabledSwitch.isChecked());
 
@@ -187,22 +183,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
         nameEditText.setText(detachedButton.getName());
 
-        autoDisableSwitch.setChecked(detachedButton.getAutoMode().equals(AutoMode.disabled.name()));
-        autoDisableSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // these are mutually exclusive options.
-            if (isChecked && autoButtonSwitch.isChecked()) {
-                autoButtonSwitch.setChecked(false);
-            }
-        });
-
-        autoButtonSwitch.setChecked(detachedButton.getAutoMode().equals(AutoMode.state.name()));
-        autoButtonSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // these are mutually exclusive options.
-            if (isChecked && autoDisableSwitch.isChecked()) {
-                autoDisableSwitch.setChecked(false);
-            }
-        });
-
+        autoDisableSwitch.setChecked(detachedButton.isAutoMode());
         momentarySwitch.setChecked(detachedButton.getSwitchMode().equals(ButtonMode.momentary.name()));
         enabledSwitch.setChecked(detachedButton.isEnabled());
 

@@ -10,13 +10,11 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.widget.Toast;
 
-import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.enums.AutoMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
@@ -26,7 +24,6 @@ import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
 import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.models.Button;
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -78,6 +75,11 @@ public class SystemStateService extends Service {
     }
 
     private Realm realm;
+
+    // We only want to auto-control a button once when it becomes nearby or
+    // far away.
+    Set<Button> buttonsAlreadyAutoControlledNearby = new HashSet<>();
+    Set<Button> buttonsAlreadyAutoControlledAway = new HashSet<>();
 
     @Override
     public void onCreate() {
@@ -325,59 +327,43 @@ public class SystemStateService extends Service {
         configureProvidersBasedOnSystemStateChange();
     }
 
-    // NJD TODO - add 'currentRange' to button persistence.. so we can detect
-    // when we are just moving in/out of range.
-    //
-    // Unfortunately, we need to keep state of for buttons that are currently
-    // in range.. so we can detect when a button has only just moved out of
-    // or into range... (our button persistence layer only indicates 'current' state)
-    // Thus, we need our own local hysterisis.
-    private Set<Button> inRangeButtons = new HashSet<>();
-
     private void updateAutoStateOfAllButtons() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
-        if (closestBeaconOptional.isPresent()) {
+        if (RBApplication.getInstance().isProximalContextEnabled() &&
+            RBApplication.getInstance().getAutoModeEnabled()) {
 
-            EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+            Collection<Button> nearbyButtons = Button.getAllNearbyButtons(realm, beaconDao);
 
-            Log.d("Beacon '" + closestBeacon + "' is in range.");
+            for (Button connectedButton : Button.getAllConnectedButtons(realm)) {
+                if (connectedButton.isAutoMode()) {
 
-            Collection<Button> relevantButtons = Button.getAllConnectedButtonsForBeacon(realm, closestBeacon);
+                    String desiredState;
 
-            // Keeping track of buttons that have only just come 'in range'
-            Set<Button> newInRangeButtons = new HashSet<>();
+                    boolean buttonIsNearby = (null != nearbyButtons) && nearbyButtons.contains(connectedButton);
 
-            // For each button associated with the 'in-range' beacon ...
-            for (Button originalButton : relevantButtons) {
-
-                Log.d("Evaluating request for in-range button: '" + originalButton + "'.");
-                newInRangeButtons.add(originalButton);
-
-                if (RBApplication.getInstance().isProximalContextEnabled() &&
-                        RBApplication.getInstance().getAutoModeEnabled() &&
-                        !originalButton.getAutoMode().equals(AutoMode.none.name()) &&
-                        !inRangeButtons.contains(originalButton)) {
-
-                    // Current button is newly 'in range' and has 'auto on' enabled ...
-
-                    if (originalButton.getState().equals(ButtonState.on.name())) {
-                        // Button should be automatically turned on here, but it's
-                        // already on!
-                        continue;
+                    if (buttonIsNearby) {
+                        buttonsAlreadyAutoControlledAway.remove(connectedButton);
+                        if (!connectedButton.isOn() && !buttonsAlreadyAutoControlledNearby.contains(connectedButton)) {
+                            Log.d("AutoMode: Turning on Nearby Button '" + connectedButton.getId() + "'...");
+                            desiredState = ButtonState.on.name();
+                            buttonsAlreadyAutoControlledNearby.add(connectedButton);
+                        } else {
+                            Log.d("AutoMode: Nearby Button '" + connectedButton.getId() + "' is already on.");
+                            continue;
+                        }
+                    } else {
+                        buttonsAlreadyAutoControlledNearby.remove(connectedButton);
+                        if (connectedButton.isEnabled() && !buttonsAlreadyAutoControlledAway.contains(connectedButton)) {
+                            Log.d("AutoMode: Disabling Remote Button '" + connectedButton.getId() + "'...");
+                            desiredState = ButtonState.disabled.name();
+                            buttonsAlreadyAutoControlledAway.add(connectedButton);
+                        } else {
+                            Log.d("AutoMode: Remote Button '" + connectedButton.getId() + "' is already disabled.");
+                            continue;
+                        }
                     }
-
-                    String desiredState = ButtonState.on.name();
-
-                    if (originalButton.getAutoMode().equals(AutoMode.disabled.name())) {
-                        // If a button was disabled, we want to re-enable in the
-                        // 'off' state...
-                        desiredState = ButtonState.off.name();
-                    }
-
-                    Log.d("Sending '" + desiredState + "' request for in-range button: '" + originalButton + "'.");
 
                     // We're now using this as a simple DTO.. not a DAO..
-                    Button detachedButton = realm.copyFromRealm(originalButton);
+                    Button detachedButton = realm.copyFromRealm(connectedButton);
                     detachedButton.setState(desiredState);
 
                     final String buttonName = detachedButton.getName();
@@ -406,70 +392,6 @@ public class SystemStateService extends Service {
                             }
                     );
                 }
-            }
-
-            // Now process any buttons that have gone out of range of the current beacon
-            Set<Button> outOfRangeButtons = new HashSet<>(inRangeButtons);
-            outOfRangeButtons.removeAll(newInRangeButtons);
-
-            inRangeButtons = newInRangeButtons;
-
-            updateAutoStateOfOutOfRangeButtons(outOfRangeButtons);
-        } else {
-            Log.d("No Beacons are in range.");
-
-            updateAutoStateOfOutOfRangeButtons(new HashSet<>(inRangeButtons));
-            inRangeButtons.clear();
-        }
-    }
-
-    private void updateAutoStateOfOutOfRangeButtons(Set<Button> outOfRangeButtons) {
-        for (Button noLongerInRangeButton : outOfRangeButtons) {
-            if (RBApplication.getInstance().isProximalContextEnabled() &&
-                RBApplication.getInstance().getAutoModeEnabled() &&
-                !noLongerInRangeButton.getAutoMode().equals(AutoMode.none.name())) {
-
-                if (noLongerInRangeButton.getAutoMode().equals(AutoMode.state.name()) &&
-                    noLongerInRangeButton.getState().equals(ButtonState.off.name())) {
-                    // Button should be automatically turned off here, but it's
-                    // already off!
-                    continue;
-                }
-
-                String desiredState = ButtonState.off.name();
-
-                if (noLongerInRangeButton.getAutoMode().equals(AutoMode.disabled.name())) {
-                    desiredState = ButtonState.disabled.name();
-                }
-
-                // We're now using this as a simple DTO.. not a DAO..
-                Button detachedButton = realm.copyFromRealm(noLongerInRangeButton);
-                detachedButton.setState(desiredState);
-
-                Log.d("Sending '" + desiredState + "' request for out-of-range button: '" + detachedButton + "'.");
-
-                particleCloudHelper.updateButton(detachedButton).subscribe(
-                        new CompletableObserver() {
-                            @Override
-                            public void onSubscribe(Disposable d) {
-
-                            }
-
-                            @Override
-                            public void onComplete() {
-
-                            }
-
-                            @Override
-                            public void onError(Throwable e) {
-                                if (!RBApplication.getInstance().isInBackground()) {
-                                    Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                            "Failed to 'auto' button '" + noLongerInRangeButton.getName() + "'.",
-                                            Toast.LENGTH_SHORT).show();
-                                }
-                            }
-                        }
-                );
             }
         }
     }
