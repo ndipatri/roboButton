@@ -178,7 +178,7 @@ public class NotificationEngine {
                 sbuf.append(" enable ");
             } else {
                 sbuf.append("Turn");
-                sbuf.append(button.getState().equals(ButtonState.off.name()) ? " on " : " off ");
+                sbuf.append(button.isOff() ? " on " : " off ");
             }
 
             sbuf.append(button.getName()).append(" near ");

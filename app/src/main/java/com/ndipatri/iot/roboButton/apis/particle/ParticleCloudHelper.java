@@ -31,13 +31,10 @@ import io.reactivex.CompletableSource;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
-import io.reactivex.ObservableSource;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
 import io.reactivex.SingleOnSubscribe;
-import io.reactivex.SingleSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.functions.Action;
 import io.reactivex.functions.Function;
 import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
@@ -213,13 +210,14 @@ public class ParticleCloudHelper {
                             if (null != oldButton) {
 
                                 try {
-                                    boolean stateChanged = !updatedButton.getState().equals(oldButton.getState()) ||
-                                            !updatedButton.getSwitchMode().equals(oldButton.getAutoMode());
+                                    boolean stateChanged =
+                                            !updatedButton.getState().equals(oldButton.getState()) ||
+                                            !updatedButton.getSwitchMode().equals(oldButton.getSwitchMode());
 
                                     // First we createOrUpdate information locally persisted.
                                     realm.executeTransaction(realm1 -> {
                                         oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                                        oldButton.setAutoMode(updatedButton.getAutoMode());
+                                        oldButton.setAutoMode(updatedButton.isAutoMode());
                                         oldButton.setSwitchMode(updatedButton.getSwitchMode());
                                         oldButton.setState(updatedButton.getState());
 
@@ -357,7 +355,7 @@ public class ParticleCloudHelper {
                                 Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
                                 if (null != localButton) {
                                     renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
-                                    renderedButton.setAutoMode(localButton.getAutoMode());
+                                    renderedButton.setAutoMode(localButton.isAutoMode());
                                 }
 
                                 realm.executeTransaction(realm1 -> {

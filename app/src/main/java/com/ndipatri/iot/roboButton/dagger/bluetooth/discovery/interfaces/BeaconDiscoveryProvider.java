@@ -57,6 +57,12 @@ public abstract class BeaconDiscoveryProvider {
         onStopBeaconDiscovery();
     }
 
+    protected void processBeaconLost(EddystoneBeacon beacon) {
+        Log.d("Lost beacon! (" + beacon + "')");
+        beaconDao.declareLost(beacon);
+        bus.post(new BeaconLostEvent(beacon));
+    }
+
     protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d("Found beacon! (" + beacon + "')");
 
@@ -66,16 +72,6 @@ public abstract class BeaconDiscoveryProvider {
         // We could use Google's NearbyAPI, but it has requirements on the foregrounded-ness of
         // our app, so we use the ProximityAPI, particularly since we're already using it...
         //
-        retrieveBeaconInfoFromCloud(beacon);
-    }
-
-    protected void processBeaconLost(EddystoneBeacon beacon) {
-        Log.d("Lost beacon! (" + beacon + "')");
-        beaconDao.declareLost(beacon);
-        bus.post(new BeaconLostEvent(beacon));
-    }
-
-    protected void retrieveBeaconInfoFromCloud(final EddystoneBeacon beacon) {
 
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.

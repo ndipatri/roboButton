@@ -1,15 +1,11 @@
 package com.ndipatri.iot.roboButton.models;
 
-import android.util.Log;
-
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.enums.AutoMode;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.Date;
@@ -27,7 +23,7 @@ public class Button extends RealmObject {
     @PrimaryKey
     private String id;
 
-    private String autoMode = AutoMode.none.name();
+    private boolean autoMode;
 
     // Decides how the button behaves when it is turned 'on'.
     private String switchMode = ButtonMode.spst.name();
@@ -45,11 +41,11 @@ public class Button extends RealmObject {
         this.id = id;
     }
 
-    public String getAutoMode() {
+    public boolean isAutoMode() {
         return autoMode;
     }
 
-    public void setAutoMode(String autoMode) {
+    public void setAutoMode(boolean autoMode) {
         this.autoMode = autoMode;
     }
 
@@ -97,6 +93,14 @@ public class Button extends RealmObject {
 
     public boolean isEnabled() {
         return !state.equals(ButtonState.disabled.name());
+    }
+
+    public boolean isOn() {
+        return state.equals(ButtonState.on.name());
+    }
+
+    public boolean isOff() {
+        return state.equals(ButtonState.off.name());
     }
 
     /**
@@ -154,17 +158,7 @@ public class Button extends RealmObject {
 
         RealmResults<Button> relevantButtons = null;
         if (isProximalContextEnabled) {
-
-            // Collect current state...
-            Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
-            boolean beaconNearby = closestBeaconOptional.isPresent();
-
-            // We only look for buttons that are associated with nearby beacon ...
-            if (beaconNearby) {
-                relevantButtons = getAllConnectedButtonsForBeacon(realm, closestBeaconOptional.get());
-            } else {
-                relevantButtons = null;
-            }
+            relevantButtons = getAllNearbyButtons(realm, beaconDao);
         } else {
             // we care about all buttons
             relevantButtons = getAllConnectedButtons(realm);
@@ -177,13 +171,22 @@ public class Button extends RealmObject {
         return realm.where(Button.class).notEqualTo("state", ButtonState.offline.name()).findAll();
     }
 
-    public static RealmResults<Button> getAllConnectedButtonsForBeacon(Realm realm, EddystoneBeacon nearbyBeacon) {
-        RealmQuery<Button> buttonQuery = realm.where(Button.class).notEqualTo("state", ButtonState.offline.name());
+    public static RealmResults<Button> getAllNearbyButtons(Realm realm, final BeaconDao beaconDao) {
 
-        Beacon apiBeacon = new Beacon(nearbyBeacon);
-        buttonQuery.equalTo("associatedBeaconId", apiBeacon.getBeaconName());
+        RealmResults<Button> nearbyButtons = null;
 
-        return buttonQuery.findAll();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        if (closestBeaconOptional.isPresent()) {
+
+            RealmQuery<Button> buttonQuery = realm.where(Button.class).notEqualTo("state", ButtonState.offline.name());
+
+            Beacon apiBeacon = new Beacon(closestBeaconOptional.get());
+            buttonQuery.equalTo("associatedBeaconId", apiBeacon.getBeaconName());
+
+            nearbyButtons = buttonQuery.findAll();
+        }
+
+        return nearbyButtons;
     }
 
     public static RealmResults<Button> getAllButtonsInPendingState(Realm realm) {

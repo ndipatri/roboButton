@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:padding="10dp"
             android:text="@string/beacon_sensivity"
-            android:textColor="#ffffff"
+            android:textColor="@color/black"
             android:textSize="20sp" />
 
         <SeekBar
@@ -55,7 +55,7 @@
             android:layout_height="wrap_content"
             android:paddingBottom="10dp"
             android:text="@string/near"
-            android:textColor="#ffffff"
+            android:textColor="@color/black"
             android:textSize="12sp" />
 
         <TextView
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:paddingBottom="10dp"
             android:text="@string/far"
-            android:textColor="#ffffff"
+            android:textColor="@color/black"
             android:textSize="12sp" />
 
         <TextView
@@ -78,7 +78,7 @@
             android:text="10"
             android:paddingTop="5dp"
             android:paddingRight="5dp"
-            android:textColor="#ffffff"
+            android:textColor="@color/black"
             android:textSize="12sp" />
 
     </RelativeLayout>
