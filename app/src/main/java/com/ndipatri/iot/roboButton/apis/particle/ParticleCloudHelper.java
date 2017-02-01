@@ -220,6 +220,7 @@ public class ParticleCloudHelper {
                                         oldButton.setAutoMode(updatedButton.isAutoMode());
                                         oldButton.setSwitchMode(updatedButton.getSwitchMode());
                                         oldButton.setState(updatedButton.getState());
+                                        oldButton.setIsNearby(updatedButton.isNearby());
 
                                         realm1.copyToRealmOrUpdate(oldButton);
                                     });
@@ -356,6 +357,7 @@ public class ParticleCloudHelper {
                                 if (null != localButton) {
                                     renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
                                     renderedButton.setAutoMode(localButton.isAutoMode());
+                                    renderedButton.setIsNearby(localButton.isNearby());
                                 }
 
                                 realm.executeTransaction(realm1 -> {
