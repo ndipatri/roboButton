@@ -108,6 +108,11 @@ void loop() {
             displayText("Connecting ...");
             delay(200);
             return;
+        } else
+        if (WiFi.connected()) {
+            displayText("Connected: " + new String(WiFi.SSID()).substring(0, 20));
+            delay(200);
+            return;
         }
 
         if (!Particle.connected()) {

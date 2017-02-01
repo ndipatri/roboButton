@@ -25,6 +25,8 @@ public class Button extends RealmObject {
 
     private boolean autoMode;
 
+    private boolean isNearby;
+
     // Decides how the button behaves when it is turned 'on'.
     private String switchMode = ButtonMode.spst.name();
 
@@ -101,6 +103,14 @@ public class Button extends RealmObject {
 
     public boolean isOff() {
         return state.equals(ButtonState.off.name());
+    }
+
+    public boolean isNearby() {
+        return isNearby;
+    }
+
+    public void setIsNearby(boolean isNearby) {
+        this.isNearby = isNearby;
     }
 
     /**
@@ -210,6 +220,7 @@ public class Button extends RealmObject {
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", autoMode=" + autoMode +
+                ", isNearby=" + isNearby +
                 ", switchMode=" + switchMode +
                 ", state=" + state +
                 ", lastStateChangeRequested=" + lastStateChangeRequested +

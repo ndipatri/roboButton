@@ -31,8 +31,6 @@ import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 import com.squareup.otto.Subscribe;
 
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -75,11 +73,6 @@ public class SystemStateService extends Service {
     }
 
     private Realm realm;
-
-    // We only want to auto-control a button once when it becomes nearby or
-    // far away.
-    Set<Button> buttonsAlreadyAutoControlledNearby = new HashSet<>();
-    Set<Button> buttonsAlreadyAutoControlledAway = new HashSet<>();
 
     @Override
     public void onCreate() {
@@ -315,83 +308,98 @@ public class SystemStateService extends Service {
 
     @Subscribe
     public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        updateAutoStateOfAllButtons();
+        updateProximityStateOfAllButtons();
 
         configureProvidersBasedOnSystemStateChange();
     }
 
     @Subscribe
     public void onBeaconLostEvent(BeaconLostEvent beaconLostEvent) {
-        updateAutoStateOfAllButtons();
+        updateProximityStateOfAllButtons();
 
         configureProvidersBasedOnSystemStateChange();
     }
 
-    private void updateAutoStateOfAllButtons() {
-        if (RBApplication.getInstance().isProximalContextEnabled() &&
-            RBApplication.getInstance().getAutoModeEnabled()) {
+    private void updateProximityStateOfAllButtons() {
 
-            Collection<Button> nearbyButtons = Button.getAllNearbyButtons(realm, beaconDao);
+        Collection<Button> nearbyButtons = Button.getAllNearbyButtons(realm, beaconDao);
 
-            for (Button connectedButton : Button.getAllConnectedButtons(realm)) {
-                if (connectedButton.isAutoMode()) {
+        for (Button connectedButton : Button.getAllConnectedButtons(realm)) {
 
-                    String desiredState;
+            String desiredState = null;
 
-                    boolean buttonIsNearby = (null != nearbyButtons) && nearbyButtons.contains(connectedButton);
+            final boolean buttonIsNearby = (null != nearbyButtons) && nearbyButtons.contains(connectedButton);
 
-                    if (buttonIsNearby) {
-                        buttonsAlreadyAutoControlledAway.remove(connectedButton);
-                        if (!connectedButton.isOn() && !buttonsAlreadyAutoControlledNearby.contains(connectedButton)) {
-                            Log.d("AutoMode: Turning on Nearby Button '" + connectedButton.getId() + "'...");
-                            desiredState = ButtonState.on.name();
-                            buttonsAlreadyAutoControlledNearby.add(connectedButton);
-                        } else {
-                            Log.d("AutoMode: Nearby Button '" + connectedButton.getId() + "' is already on.");
-                            continue;
-                        }
-                    } else {
-                        buttonsAlreadyAutoControlledNearby.remove(connectedButton);
-                        if (connectedButton.isEnabled() && !buttonsAlreadyAutoControlledAway.contains(connectedButton)) {
-                            Log.d("AutoMode: Disabling Remote Button '" + connectedButton.getId() + "'...");
-                            desiredState = ButtonState.disabled.name();
-                            buttonsAlreadyAutoControlledAway.add(connectedButton);
-                        } else {
-                            Log.d("AutoMode: Remote Button '" + connectedButton.getId() + "' is already disabled.");
-                            continue;
-                        }
+            if (RBApplication.getInstance().isProximalContextEnabled() &&
+                RBApplication.getInstance().getAutoModeEnabled() &&
+                connectedButton.isAutoMode()) {
+
+                if (buttonIsNearby) {
+                    Log.d("Button is nearby... (" + connectedButton + ").");
+
+                    if (!connectedButton.isOn() && !connectedButton.isNearby()) {
+                        // button is off and newly nearby
+                        Log.d("AutoMode: Turning on Nearby Button '" + connectedButton + "'...");
+                        desiredState = ButtonState.on.name();
                     }
+                } else {
+                    Log.d("Button is remote...");
 
-                    // We're now using this as a simple DTO.. not a DAO..
-                    Button detachedButton = realm.copyFromRealm(connectedButton);
-                    detachedButton.setState(desiredState);
-
-                    final String buttonName = detachedButton.getName();
-
-                    particleCloudHelper.updateButton(detachedButton).subscribe(
-                            new CompletableObserver() {
-                                @Override
-                                public void onSubscribe(Disposable d) {
-
-                                }
-
-                                @Override
-                                public void onComplete() {
-
-                                }
-
-                                @Override
-                                public void onError(Throwable e) {
-                                    if (!RBApplication.getInstance().isInBackground()) {
-                                        Toast.makeText(RBApplication.getInstance().getApplicationContext(),
-                                                "Failed to 'auto-on' button '" + buttonName + "'.",
-                                                Toast.LENGTH_SHORT).show();
-                                    }
-
-                                }
-                            }
-                    );
+                    if (connectedButton.isOn() && connectedButton.isNearby()) {
+                        // button is on and newly remote
+                        Log.d("AutoMode: Disabling Remote Button '" + connectedButton + "'...");
+                        desiredState = ButtonState.off.name();
+                    }
                 }
+            }
+
+            // We're now using this as a simple DTO.. not a DAO..
+            Button detachedButton = realm.copyFromRealm(connectedButton);
+
+            boolean buttonUpdateNeeded = false;
+
+            if (null != desiredState) {
+
+                Log.d("Button has state change...");
+                detachedButton.setState(desiredState);
+                buttonUpdateNeeded = true;
+            }
+
+            if (buttonIsNearby != detachedButton.isNearby()) {
+
+                Log.d("Button is newly " + (buttonIsNearby ? "nearby." : "remote."));
+                detachedButton.setIsNearby(buttonIsNearby);
+                buttonUpdateNeeded = true;
+            }
+
+            if (buttonUpdateNeeded) {
+
+                Log.d("Button update needed ...");
+                final String buttonName = detachedButton.getName();
+
+                particleCloudHelper.updateButton(detachedButton).subscribe(
+                        new CompletableObserver() {
+                            @Override
+                            public void onSubscribe(Disposable d) {
+
+                            }
+
+                            @Override
+                            public void onComplete() {
+
+                            }
+
+                            @Override
+                            public void onError(Throwable e) {
+                                if (!RBApplication.getInstance().isInBackground()) {
+                                    Toast.makeText(RBApplication.getInstance().getApplicationContext(),
+                                            "Failed to 'auto-on' button '" + buttonName + "'.",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+
+                            }
+                        }
+                );
             }
         }
     }
