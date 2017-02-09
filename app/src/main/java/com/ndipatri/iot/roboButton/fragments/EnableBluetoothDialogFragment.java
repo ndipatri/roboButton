@@ -18,7 +18,7 @@ public class EnableBluetoothDialogFragment extends DialogFragment {
 
     private static RoboLogger Log = new RoboLogger(EnableBluetoothDialogFragment.class);
 
-    public static final int REQUEST_ENABLE_BT = -101;
+    public static final int REQUEST_ENABLE_BT = -1;
 
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {

@@ -108,17 +108,14 @@ void loop() {
             displayText("Connecting ...");
             delay(200);
             return;
-        } else
-        if (WiFi.connected()) {
-            displayText("Connected: " + new String(WiFi.SSID()).substring(0, 20));
-            delay(200);
-            return;
         }
-
         if (!Particle.connected()) {
             connectToCloud(); // blocking call
             delay(200);
             return;
+        } else {
+            String wifiSSID = WiFi.SSID();
+            displayText("SSID:" + wifiSSID.substring(0, 20));
         }
     #elif PLATFORM_ID == 10 // Electron
         if (Cellular.connecting()) {
@@ -362,7 +359,7 @@ void displayText(String body, long durationSeconds) {
 
     display.print("RoboButton");
 
-    display.setTextSize(2);
+    display.setTextSize(1);
     display.setCursor(0,8*5);
     display.print(body);
 
