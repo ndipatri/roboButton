@@ -14,6 +14,7 @@ import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
+import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.BatchDeleteResponse;
@@ -27,15 +28,30 @@ import org.joda.time.DateTime;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.security.InvalidParameterException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import io.reactivex.Completable;
+import io.reactivex.CompletableEmitter;
+import io.reactivex.CompletableObserver;
+import io.reactivex.CompletableOnSubscribe;
+import io.reactivex.CompletableSource;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.ObservableSource;
+import io.reactivex.Observer;
+import io.reactivex.SingleObserver;
+import io.reactivex.SingleSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.disposables.Disposable;
+import io.reactivex.functions.BiFunction;
+import io.reactivex.functions.Cancellable;
+import io.reactivex.functions.Consumer;
 import io.reactivex.functions.Function;
+import io.reactivex.functions.Function3;
 import io.reactivex.schedulers.Schedulers;
 
 /**
@@ -298,107 +314,77 @@ public class BeaconProximityHelper {
         }
     }
 
-    private Observable<AttachmentInfo> createAttachment(final Beacon apiBeacon,
-                                                        final String namespace,
-                                                        final String type,
-                                                        final BeaconAttachment beaconAttachment) {
+    private Observable<AttachmentInfo> renderAttachmentInfo(EddystoneBeacon updatedBeacon) {
 
-        Log.d("Creating beacon attachment '" + beaconAttachment + "'.");
-
-        return getOAuthToken()
-                .flatMap(new Function<String, ObservableSource<BatchDeleteResponse>>() {
+        return namespaceObservable
+                .flatMap(new Function<String, ObservableSource<AttachmentInfo>>() {
                     @Override
-                    public ObservableSource<BatchDeleteResponse> apply(String googleAccountToken) throws Exception {
+                    public ObservableSource<AttachmentInfo> apply(String namespace) throws Exception {
 
-                        // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
-                        // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
-                        return beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken);
+                        return Observable.create(new ObservableOnSubscribe<AttachmentInfo>() {
+
+                            @Override
+                            public void subscribe(ObservableEmitter<AttachmentInfo> subscriber) throws Exception {
+
+                                BeaconAttachment beaconAttachment = new BeaconAttachment();
+
+                                beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
+                                beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
+
+                                final AttachmentInfo attachment = new AttachmentInfo();
+                                try {
+                                    attachment.namespacedType = String.format("%s/%s", namespace, "string");
+                                    byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
+                                    attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
+                                } catch (IOException e) {
+                                    Log.e("Unable to serialize BeaconAttachment.", e);
+                                    subscriber.onError(e);
+                                }
+
+                                Log.d("Rendered beacon attachment '" + beaconAttachment + "'.");
+
+                                subscriber.onNext(attachment);
+                                subscriber.onComplete();
+                            }
+                        });
                     }
-                })
-                .flatMap(batchDeleteResponse -> getOAuthToken())
-                .flatMap(googleAccountToken -> {
-
-                    // NJD TODO - Not sure how to evaluate BatchDeleteResponse? Assume if here,
-                    // there were no errors so we proceed...
-
-                    final AttachmentInfo attachment = new AttachmentInfo();
-                    try {
-                        attachment.namespacedType = String.format("%s/%s", namespace, type);
-                        byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-                        attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
-                    } catch (IOException e) {
-                        Log.e("Unable to serialize BeaconAttachment.", e);
-                        return Observable.error(e);
-                    }
-
-                    return beaconProximityAPI.createAttachment(attachment, apiBeacon.getBeaconName(), googleAccountToken);
                 })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
-    /**
-     * This updates this beacon's description in the Google Cloud (using Proximity API)
-     *
-     * Requires user google account to be authorized.
-     *
-     * @param updatedBeacon
-     */
-    public Observable<BeaconAttachment> updateBeacon(final EddystoneBeacon updatedBeacon) {
+    public Completable updateBeacon (final EddystoneBeacon updatedBeacon) {
 
         final Beacon apiBeacon = new Beacon(updatedBeacon);
 
-        Observable<BeaconAttachment> attachmentObservable =
-                initializeProximityAPIForBeacon(apiBeacon)
-                        .flatMap(beacon -> retrieveAttachment(updatedBeacon))
-                        .cache();
+        // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
+        // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
+        return getOAuthToken()
+                .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
+                .flatMap(batchDeleteResponse -> getOAuthToken())
+                .zipWith(renderAttachmentInfo(updatedBeacon), (googleAccountToken, attachmentInfo) -> {
+                    return beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken);
+                 })
+                .flatMap(attachmentInfoObservable -> attachmentInfoObservable)
+                .flatMapCompletable(attachmentInfo -> subscriber -> {
+                    Log.d("Updated Beacon '" + updatedBeacon + "'");
 
-        attachmentObservable.subscribe(beaconAttachment -> {
-            Log.d("Attachment to createOrUpdate: '" + beaconAttachment + ".");
-        }, throwable -> {
-            Log.e("Error while retrieving attachment to createOrUpdate.", throwable);
-        });
+                    beaconDao.putNearbyBeacon(updatedBeacon);
 
-        namespaceObservable.subscribe(namespace -> {
-            Log.d("Using namespace: '" + namespace + ".");
-        }, throwable -> {
-            Log.e("Error while retrieving namespace.", throwable);
-        });
+                    BeaconAttachment beaconAttachment = new BeaconAttachment();
 
-        return Observable.zip(attachmentObservable,
-                              namespaceObservable,
+                    beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
+                    beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
 
-                (attachment, namespace) -> {
+                    attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
 
-                    if (null == attachment) {
-                        attachment = new BeaconAttachment();
-                    }
+                    bus.post(new BeaconFoundEvent(updatedBeacon));
 
-                    attachment.setBeaconDescription(updatedBeacon.getDescription());
-                    attachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
-
-                    final BeaconAttachment attachmentToUpdate = attachment;
-
-                    return createAttachment(apiBeacon, namespace, "string", attachmentToUpdate)
-                            .flatMap(attachmentInfo -> {
-
-                                int createdAttachmentBytes = attachmentInfo.data.length();
-                                Log.d("ProximityAPI: Assigned attachment with value length '" + createdAttachmentBytes + "'.");
-
-                                return Observable.just(attachmentToUpdate);
-                            });
+                    subscriber.onComplete();
                 })
-        // zip() wraps result in Observable, so we have a double-Observable we have to flatten.. wtf
-        .flatMap(attachmentObservable1 -> attachmentObservable1)
-        .doOnNext(updatedBeaconAttachment -> {
 
-            beaconDao.putNearbyBeacon(updatedBeacon);
-            attachmentCache.cacheAttachment(apiBeacon, updatedBeaconAttachment);
-
-            bus.post(new BeaconFoundEvent(updatedBeacon));
-        })
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread());
     }
 
     private class AttachmentCache {

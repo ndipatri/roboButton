@@ -30,6 +30,7 @@ public class EddystoneBeacon implements Comparable {
         this.namespaceHex = beacon.namespaceHex;
         this.instanceHex = beacon.instanceHex;
         this.description = beacon.description;
+        this.currentDistance = beacon.currentDistance;
     }
 
     public EddystoneBeacon(final String hardwareAddress,

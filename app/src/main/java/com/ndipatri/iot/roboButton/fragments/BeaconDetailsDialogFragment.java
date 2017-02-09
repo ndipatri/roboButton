@@ -18,7 +18,9 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
@@ -28,18 +30,24 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.reactivex.CompletableObserver;
+import io.reactivex.disposables.Disposable;
+import io.reactivex.observers.DisposableObserver;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private static RoboLogger Log = new RoboLogger(BeaconDetailsDialogFragment.class);
 
-    protected @InjectView(R.id.descriptionEditText)
+    protected
+    @InjectView(R.id.descriptionEditText)
     EditText descriptionEditText;
 
-    protected @InjectView(R.id.sensitivitySeekbar)
+    protected
+    @InjectView(R.id.sensitivitySeekbar)
     SeekBar sensitivitySeekbar;
 
-    protected @InjectView(R.id.rangeTextView)
+    protected
+    @InjectView(R.id.rangeTextView)
     TextView rangeTextView;
 
     @Inject
@@ -143,7 +151,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         beacon = beaconOptional.get();
 
-        descriptionEditText.setHint(beacon.getDescription());
+        descriptionEditText.setText(beacon.getDescription());
 
         rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold()));
         rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
@@ -179,24 +187,30 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        beaconProximityHelper.updateBeacon(updatedBeacon)
-                .subscribe(
-                        beaconAttachment -> {
-                            dismiss();
-                        },
+        beaconProximityHelper.updateBeacon(updatedBeacon).subscribe(new CompletableObserver() {
+            @Override
+            public void onSubscribe(Disposable d) {
 
-                        throwable -> {
+            }
 
-                            // NJD TODO - need to detect auth exception...
-                            //beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+            @Override
+            public void onComplete() {
+                dismiss();
+            }
 
-                            String msg = "Failed to createOrUpdate beacon.";
-                            Log.e(msg);
-                            if (isAdded()) {
-                                Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
-                            }
-                            dismiss();
-                        });
+            @Override
+            public void onError(Throwable e) {
+                // NJD TODO - need to detect auth exception...
+                //beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+
+                String msg = "Failed to createOrUpdate beacon.";
+                Log.e(msg);
+                if (isAdded()) {
+                    Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
+            }
+        });
     }
 }
 

@@ -22,7 +22,6 @@ public class BeaconAttachment implements Serializable {
 
     private int beaconRange;
     private String beaconDescription;
-    private Set<String> associatedButtons = new TreeSet<>();
 
     public int getBeaconRange() {
         return beaconRange;
@@ -39,19 +38,6 @@ public class BeaconAttachment implements Serializable {
     public void setBeaconDescription(String beaconDescription) {
         this.beaconDescription = beaconDescription;
     }
-
-    public void removeButton(final Button button) {
-        associatedButtons.remove(button.getId());
-    }
-
-    public void addButton(final Button button) {
-        associatedButtons.add(button.getId());
-    }
-
-    public boolean isAssociated(Button button) {
-        return associatedButtons.contains(button.getId());
-    }
-
 
     public byte[] convertToBytes() throws IOException {
             ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
@@ -72,7 +58,6 @@ public class BeaconAttachment implements Serializable {
     public String toString() {
         return "BeaconAttachment{" +
                 "beaconDescription='" + beaconDescription + '\'' +
-                ", associatedButtons=" + associatedButtons +
                 ", beaconRange =" + beaconRange +
                 '}';
     }

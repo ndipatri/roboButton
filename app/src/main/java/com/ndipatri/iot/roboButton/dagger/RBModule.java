@@ -8,6 +8,7 @@ import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -46,37 +47,37 @@ public class RBModule {
     BeaconProximityHelper provideProximityBeaconHelper(BeaconProximityAPI beaconProximityAPI,
                                                        BusProvider bus,
                                                        BeaconDao beaconDao) {
-            return new BeaconProximityHelper(beaconProximityAPI, bus, beaconDao, context);
+        return new BeaconProximityHelper(beaconProximityAPI, bus, beaconDao, context);
     }
 
     @Provides
     @Singleton
     ParticleCloudHelper provideParticleCloudHelper(BusProvider bus) {
-            return new ParticleCloudHelper(bus, context);
+        return new ParticleCloudHelper(bus, context);
     }
 
     @Provides
     @Singleton
     NotificationEngine provideNotificationHelper(BusProvider bus) {
-            return new NotificationEngine(context, bus);
+        return new NotificationEngine(context, bus);
     }
 
     @Provides
     @Singleton
     LocationHelper provideLocationHelper(BusProvider bus) {
-            return new LocationHelper(bus);
+        return new LocationHelper(bus);
     }
 
     @Provides
     @Singleton
     BeaconDao provideBeaconDao() {
-            return new BeaconDao();
+        return new BeaconDao();
     }
 
     @Provides
     @Singleton
-    com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider provideBluetoothProvider() {
-            return new BluetoothProviderImpl();
+    BluetoothProvider provideBluetoothProvider() {
+        return new BluetoothProviderImpl();
     }
 
     @Provides
@@ -88,7 +89,7 @@ public class RBModule {
     @Provides
     @Singleton
     BeaconDiscoveryProvider provideRegionDiscoveryProvider(BusProvider bus, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-            return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
+        return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
     }
 
     @Provides
