@@ -2,7 +2,6 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -32,7 +31,6 @@ import com.squareup.otto.Subscribe;
 
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -80,7 +78,7 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.indeterminateProgressBar)
     View indeterminateProgressBar;
 
-    //endregion
+    Set<String> addedButtonTags = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -102,8 +100,13 @@ public class MainActivity extends RoboBaseActivity {
         bus.register(this);
 
         realm = Realm.getDefaultInstance();
-        realm.addChangeListener(element -> renderViews());
+    }
 
+    @Override
+    protected void onResumeFragments() {
+        super.onResumeFragments();
+
+        realm.addChangeListener(element -> renderViews());
         renderViews();
     }
 
@@ -115,7 +118,9 @@ public class MainActivity extends RoboBaseActivity {
 
         realm.close();
         bus.unregister(this);
-        forgetAllArduinoButtons();
+        realm.removeAllChangeListeners();
+
+        removeButtons();
     }
 
     protected void renderViews() {
@@ -233,10 +238,6 @@ public class MainActivity extends RoboBaseActivity {
         return distanceColor;
     }
 
-    private String getButtonFragmentTag(String buttonId) {
-        return "button_" + buttonId;
-    }
-
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         // Inflate the menu items for use in the action bar
@@ -316,61 +317,63 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     @Subscribe
-    public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) { renderViews(); }
+    public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) {
+        renderViews();
+    }
 
     @Subscribe
-    public void onButtonFoundEvent(ButtonFoundEvent ButtonFoundEvent) { renderViews(); }
-
-    private Set<ButtonFragment> getButtonFragments() {
-        Set<ButtonFragment> buttonFragments = new HashSet<>();
-
-        List<Fragment> allFragments = getSupportFragmentManager().getFragments();
-        if (null != allFragments) {
-            for (Fragment fragment : allFragments) {
-                if (fragment instanceof ButtonFragment) {
-                    buttonFragments.add((ButtonFragment) fragment);
-                }
-            }
-        }
-
-        return buttonFragments;
+    public void onButtonFoundEvent(ButtonFoundEvent ButtonFoundEvent) {
+        renderViews();
     }
 
-    private void forgetAllArduinoButtons() {
-        for (ButtonFragment buttonFragment : getButtonFragments()) {
-            getSupportFragmentManager().beginTransaction().remove(buttonFragment).commitAllowingStateLoss();
-        }
-    }
 
     private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
 
-        Set<ButtonFragment> removedButtons = getButtonFragments();
+        Set<String> removedButtonsTags = new HashSet<>(addedButtonTags);
 
         for (Button connectedButton : connectedButtons) {
 
             String buttonId = connectedButton.getId();
-            ButtonFragment existingButtonFragment = (ButtonFragment) getSupportFragmentManager().findFragmentByTag(getButtonFragmentTag(buttonId));
-            if (null == existingButtonFragment) {
+            String buttonTag = renderButtonTag(buttonId);
+
+            // We don't want to render a button in a transient state or if it's already added...
+            String buttonState = connectedButton.getState();
+            if ((buttonState.equals(ButtonState.on.name()) ||
+                 buttonState.equals(ButtonState.off.name()) ||
+                 buttonState.equals(ButtonState.disabled.name())) &&
+                 !addedButtonTags.contains(buttonTag)) {
 
                 Log.d("Rendering fragment for button '" + connectedButton + "'.");
 
-                // We don't want to animate a button in a transient state...
-                String buttonState = connectedButton.getState();
-                if (buttonState.equals(ButtonState.on.name()) ||
-                        buttonState.equals(ButtonState.off.name()) ||
-                        buttonState.equals(ButtonState.disabled.name())) {
+                final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
+                addedButtonTags.add(buttonTag);
+                getSupportFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, buttonTag).commit();
+            }
 
-                    final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                    getSupportFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, getButtonFragmentTag(buttonId)).commitAllowingStateLoss();
-                }
-            } else {
-                removedButtons.remove(existingButtonFragment);
+            removedButtonsTags.remove(buttonTag);
+        }
+
+        removeButtons(removedButtonsTags);
+    }
+
+    private void removeButtons() {
+        removeButtons(addedButtonTags);
+    }
+
+    private void removeButtons(Set<String> tagsToRemove) {
+        for (String buttonTag : tagsToRemove) {
+            addedButtonTags.remove(buttonTag);
+
+            ButtonFragment buttonFragment = (ButtonFragment) getSupportFragmentManager().findFragmentByTag(buttonTag);
+            if (null != buttonFragment) {
+                Log.d("Removing button '" + buttonFragment + ".");
+                getSupportFragmentManager().beginTransaction().remove(buttonFragment).commit();
             }
         }
+    }
 
-        for (ButtonFragment removedButton : removedButtons) {
-            getSupportFragmentManager().beginTransaction().remove(removedButton).commitAllowingStateLoss();
-        }
+    private String renderButtonTag(String buttonId) {
+        return "button_" + buttonId;
     }
 
     protected boolean isAutoModeEnabled() {

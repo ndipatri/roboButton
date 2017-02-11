@@ -337,18 +337,18 @@ public class SystemStateService extends Service {
                 if (buttonIsNearby) {
                     Log.d("Button is nearby... (" + connectedButton + ").");
 
-                    if (!connectedButton.isOn() && !connectedButton.isNearby()) {
-                        // button is off and newly nearby
-                        Log.d("AutoMode: Turning on Nearby Button '" + connectedButton + "'...");
-                        desiredState = ButtonState.on.name();
+                    if (!connectedButton.isEnabled() && !connectedButton.isNearby()) {
+                        // button is disabled and newly nearby
+                        Log.d("AutoMode: Enabling Nearby Button '" + connectedButton + "'...");
+                        desiredState = ButtonState.off.name();
                     }
                 } else {
                     Log.d("Button is remote...");
 
-                    if (connectedButton.isOn() && connectedButton.isNearby()) {
-                        // button is on and newly remote
+                    if (connectedButton.isEnabled() && connectedButton.isNearby()) {
+                        // button is enabled and newly remote
                         Log.d("AutoMode: Disabling Remote Button '" + connectedButton + "'...");
-                        desiredState = ButtonState.off.name();
+                        desiredState = ButtonState.disabled.name();
                     }
                 }
             }

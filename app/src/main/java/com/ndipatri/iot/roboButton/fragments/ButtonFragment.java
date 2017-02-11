@@ -138,7 +138,7 @@ public class ButtonFragment extends Fragment {
         bus.unregister(this);
     }
 
-    private String getButtonId() {
+    public String getButtonId() {
         return getArguments().getString("buttonId");
     }
 
@@ -160,5 +160,12 @@ public class ButtonFragment extends Fragment {
             progressView.setVisibility(View.VISIBLE);
             progressView.start(ButtonState.valueOf(liveButton.getState()));
         }
+    }
+
+    @Override
+    public String toString() {
+        return "ButtonFragment{" +
+                "liveButton=" + liveButton +
+                '}';
     }
 }
