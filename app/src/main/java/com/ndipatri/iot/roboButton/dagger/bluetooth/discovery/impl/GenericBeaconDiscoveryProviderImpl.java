@@ -226,7 +226,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                         byte[] instanceBytes = Arrays.copyOfRange(serviceData, 12, 18);
                         String instanceHexString = ByteUtils.convertBytesToHex(instanceBytes);
 
-                        EddystoneBeacon discoveredEddystoneBeacon = null;
+                        EddystoneBeacon discoveredEddystoneBeacon;
 
                         Optional<EddystoneBeacon> eddystoneBeaconOptional = getExistingBeacon(device.getAddress());
                         if (eddystoneBeaconOptional.isPresent()) {

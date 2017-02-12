@@ -14,10 +14,8 @@ import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
-import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.BatchDeleteResponse;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -28,30 +26,16 @@ import org.joda.time.DateTime;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.security.InvalidParameterException;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import io.reactivex.Completable;
-import io.reactivex.CompletableEmitter;
-import io.reactivex.CompletableObserver;
-import io.reactivex.CompletableOnSubscribe;
-import io.reactivex.CompletableSource;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.ObservableSource;
-import io.reactivex.Observer;
-import io.reactivex.SingleObserver;
-import io.reactivex.SingleSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.disposables.Disposable;
-import io.reactivex.functions.BiFunction;
-import io.reactivex.functions.Cancellable;
-import io.reactivex.functions.Consumer;
 import io.reactivex.functions.Function;
-import io.reactivex.functions.Function3;
 import io.reactivex.schedulers.Schedulers;
 
 /**
@@ -369,7 +353,7 @@ public class BeaconProximityHelper {
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d("Updated Beacon '" + updatedBeacon + "'");
 
-                    beaconDao.putNearbyBeacon(updatedBeacon);
+                    beaconDao.updateBeacon(updatedBeacon);
 
                     BeaconAttachment beaconAttachment = new BeaconAttachment();
 

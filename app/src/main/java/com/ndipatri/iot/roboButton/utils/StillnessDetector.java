@@ -20,9 +20,9 @@ public class StillnessDetector {
 
     private static RoboLogger Log = new RoboLogger(StillnessDetector.class);
 
-    public static final int STILLNESS_TUNING_POPULATION_SIZE_DEFAULT = 100;
+    public static final int STILLNESS_TUNING_POPULATION_SIZE_DEFAULT = 50;
     public static final int STILLNESS_SAMPLES_PER_CYCLE_DEFAULT = 100;
-    public static final int STILLNESS_QUIET_INTERVAL_SECONDS_DEFAULT = 20;
+    public static final int STILLNESS_QUIET_INTERVAL_SECONDS_DEFAULT = 10;
 
     private BusProvider bus;
 

@@ -152,9 +152,6 @@ void loop() {
     String currentMode = getMode();
     String previousMode = getPreviousMode();
 
-    if (!currentMode.equals(previousMode)) {
-        changeButtonState(BUTTON_STATE_OFF);
-    } else
     if (currentState.equals(BUTTON_STATE_DISABLED)) {
 
         // button disabled ... ignore any any local or remote state change
@@ -163,6 +160,10 @@ void loop() {
         }
     } else
 
+    if (!currentMode.equals(previousMode)) {
+        changeButtonState(BUTTON_STATE_OFF);
+    } else
+    
     // check for remote changes from a Particle Cloud client.
     if (first || !previousState.equals(currentState)) {
         first = false;
