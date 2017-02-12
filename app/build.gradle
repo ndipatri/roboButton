@@ -117,6 +117,8 @@ dependencies {
         exclude group: 'io.reactivex.rxjava2', module: 'rxjava'
     }
 
+    compile 'org.altbeacon:android-beacon-library:2.9.2'
+
     compile 'com.google.code.gson:gson:2.4'
     compile 'com.jakewharton.rxbinding:rxbinding:1.0.0';
 

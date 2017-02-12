@@ -59,7 +59,7 @@ public abstract class BeaconDiscoveryProvider {
 
     protected void processBeaconLost(EddystoneBeacon beacon) {
         Log.d("Lost beacon! (" + beacon + "')");
-        beaconDao.declareLost(beacon);
+        beacon.declareLost(beaconDao);
         bus.post(new BeaconLostEvent(beacon));
     }
 
@@ -109,7 +109,7 @@ public abstract class BeaconDiscoveryProvider {
         beacon.setDescription(description);
         beacon.setDistanceThreshold(distanceThreshold);
 
-        beaconDao.putNearbyBeacon(beacon);
+        beaconDao.updateBeacon(beacon);
         bus.post(new BeaconFoundEvent(beacon));
     }
 

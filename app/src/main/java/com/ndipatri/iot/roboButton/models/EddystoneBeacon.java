@@ -7,14 +7,20 @@ import android.support.annotation.NonNull;
 import com.google.common.base.Optional;
 import com.google.common.primitives.Bytes;
 import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.apache.commons.codec.DecoderException;
-import org.apache.commons.codec.binary.*;
+import org.apache.commons.codec.binary.Hex;
 
 public class EddystoneBeacon implements Comparable {
 
+    private static RoboLogger Log = new RoboLogger(EddystoneBeacon.class);
+
     public static final int DEFAULT_DISTANCE_THRESHOLD = 20;
-    public static final int OUT_OF_RANGE = -999;
+
+    // Distance above or below threshold where schmitt trigger will fire.
+    public static final int SCHMITT_TRIGGER_PIVOT = 8;
 
     private String hardwareAddress;
     private String namespaceHex;
@@ -22,6 +28,7 @@ public class EddystoneBeacon implements Comparable {
     private Optional<Short> batteryVoltage = Optional.absent();
     private Optional<Float> temperature = Optional.absent();
     private Integer currentDistance = null;
+    private boolean inRange = false;
     private String description;
     private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
 
@@ -31,6 +38,7 @@ public class EddystoneBeacon implements Comparable {
         this.instanceHex = beacon.instanceHex;
         this.description = beacon.description;
         this.currentDistance = beacon.currentDistance;
+        this.inRange = beacon.inRange;
     }
 
     public EddystoneBeacon(final String hardwareAddress,
@@ -134,11 +142,34 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public void setCurrentDistance(Integer currentDistance) {
-        this.currentDistance = currentDistance;
+        if (null == this.currentDistance) {
+            this.currentDistance = currentDistance;
+        } else {
+            this.currentDistance = (currentDistance + this.currentDistance) / 2;
+        }
+
+        int distanceThreshold = getDistanceThreshold();
+
+        //
+        // schmitt trigger --> https://en.wikipedia.org/wiki/Schmitt_trigger
+        // 'isInRange' is the lower value in the typical schmitt trigger diagram..
+        //
+        this.inRange = currentDistance < (inRange ? distanceThreshold + SCHMITT_TRIGGER_PIVOT :
+                                                    distanceThreshold - SCHMITT_TRIGGER_PIVOT);
+    }
+
+    public void setIsInRange(boolean inRange) {
+        this.inRange = inRange;
     }
 
     public boolean isInRange() {
-        return getCurrentDistance() != OUT_OF_RANGE;
+        return this.inRange;
+    }
+
+    public void declareLost(BeaconDao beaconDao) {
+        setIsInRange(false);
+
+        beaconDao.updateBeacon(this);
     }
 
     @Override
@@ -166,6 +197,7 @@ public class EddystoneBeacon implements Comparable {
                 ", temperature=" + temperature +
                 ", description='" + description + '\'' +
                 ", currentDistance=" + currentDistance +
+                ", inRange=" + inRange +
                 ", distanceThreshold ='" + distanceThreshold + '\'' +
                 '}';
     }
