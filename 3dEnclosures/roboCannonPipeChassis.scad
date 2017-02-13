@@ -2,6 +2,48 @@ use <Threaded/Thread_Library.scad>
 
 $fn=25;
 
+module topCap() {
+    difference() {
+        union() {
+            cylinder(h=35, r=20.5);
+            translate([0,0,10]) {
+                cylinder(h=10, r=25);
+            }
+                     
+            translate([0,0,0]) {
+                trapezoidThread(
+                    length=15, 		
+                    pitch=3, 			
+                    pitchRadius=22, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);  
+            }          
+        }
+
+        // bottom cutout
+        translate([0,0,-2]) {
+            cylinder(h=40, r=16);
+        }
+        // top inner-cutout
+        cylinder(h=40, r=18);
+    }
+    
+    difference() {
+        // switch plate
+        translate([0,0,15]) {
+            cylinder(h=5, r=18); 
+        }   
+        
+        // Toggle cut-out
+        cylinder(h=30, r=4);
+    }
+}
 
 module bottomCap() {
     difference() {
@@ -30,7 +72,7 @@ module bottomCap() {
     }
 }
 
-module bottom() {
+module middle() {
 
         difference() {
             // switch mount base
@@ -90,40 +132,11 @@ module bottom() {
         }
 }
 
-module middle() {
-    difference() {
-        union() {
-            cylinder(h=35, r=20.5);
-            translate([0,0,10]) {
-                cylinder(h=10, r=25);
-            }
-             
-            translate([0,0,0]) {
-                trapezoidThread(
-                    length=15, 		
-                    pitch=3, 			
-                    pitchRadius=22, 	
-                    threadHeightToPitch=0.5,
-                    profileRatio=0.5, 
-                    threadAngle=20,			
-                    RH=true, 				
-                    clearance=0.1, 			
-                    backlash=0.1, 			
-                    stepsPerTurn=24,			
-                    showVertices=false);  
-            }          
-        }
-
-        // bottom cutout
-        cylinder(h=40, r=16);
-        
-        // top inner-cutout
-        cylinder(h=30, r=18);
+color("Green") {
+    translate([0,0,160]) {
+        topCap();
     }
 }
-
-
-
 
 color("Yellow") {
     bottomCap();
@@ -131,12 +144,6 @@ color("Yellow") {
 
 color("Purple") {
     translate([0,0,25]) {
-        bottom();
-    }
-}
-
-color("Green") {
-    translate([0,0,160]) {
         middle();
     }
 }
