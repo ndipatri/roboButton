@@ -211,7 +211,6 @@ public class BeaconProximityHelper {
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
-
     /**
      * This does not require the user to authorize with their google account.  Any user can retrieve
      * attachment information.
@@ -344,6 +343,9 @@ public class BeaconProximityHelper {
         // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
         return getOAuthToken()
+                .flatMap(googleAccountToken -> initializeProximityAPIForBeacon(apiBeacon))
+                .cache()
+                .flatMap(beacon -> getOAuthToken())
                 .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(batchDeleteResponse -> getOAuthToken())
                 .zipWith(renderAttachmentInfo(updatedBeacon), (googleAccountToken, attachmentInfo) -> {
