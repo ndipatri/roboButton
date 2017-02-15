@@ -116,9 +116,9 @@ public class MainActivity extends RoboBaseActivity {
 
         Log.d("onPause()");
 
+        realm.removeAllChangeListeners();
         realm.close();
         bus.unregister(this);
-        realm.removeAllChangeListeners();
 
         removeButtons();
     }

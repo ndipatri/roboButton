@@ -18,9 +18,7 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
@@ -32,7 +30,6 @@ import butterknife.InjectView;
 import butterknife.Views;
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
-import io.reactivex.observers.DisposableObserver;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
@@ -60,6 +57,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     protected BeaconDao beaconDao;
 
     protected EddystoneBeacon beacon;
+
+    protected Disposable updateDisposable = null;
 
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
@@ -122,6 +121,10 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     public void onPause() {
         super.onPause();
         bus.unregister(this);
+
+        if (null != updateDisposable) {
+            updateDisposable.dispose();
+        }
     }
 
     @Override
@@ -189,8 +192,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         beaconProximityHelper.updateBeacon(updatedBeacon).subscribe(new CompletableObserver() {
             @Override
-            public void onSubscribe(Disposable d) {
-
+            public void onSubscribe(Disposable updateDisposable) {
+                BeaconDetailsDialogFragment.this.updateDisposable = updateDisposable;
             }
 
             @Override
