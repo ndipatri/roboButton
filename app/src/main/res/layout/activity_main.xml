@@ -58,7 +58,7 @@
     <TextView
         android:id="@+id/nearbyBeaconDescriptionTextView"
 
-        android:layout_width="200dp"
+        android:layout_width="240dp"
         android:layout_height="wrap_content"
 
         android:layout_below="@+id/topContentFrameLayout"
@@ -76,7 +76,7 @@
 
         android:textColor="@color/off_white"
 
-        android:textSize="18sp"
+        android:textSize="16sp"
 
         android:textStyle="bold"
         android:visibility="visible"
@@ -119,6 +119,7 @@
         android:layout_toLeftOf="@+id/nearbyBeaconThresholdTextView"
 
         android:layout_marginRight="5dp"
+        android:layout_marginTop="10dp"
 
         android:text="range 10"
 
@@ -135,6 +136,8 @@
 
         android:layout_below="@+id/topContentFrameLayout"
         android:layout_toLeftOf="@+id/nearbyBeaconDescriptionTextView"
+
+        android:layout_marginTop="10dp"
 
         android:text="range 10"
 
