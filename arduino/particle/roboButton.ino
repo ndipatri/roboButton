@@ -101,18 +101,15 @@ void loop() {
     #if PLATFORM_ID == 6 // Photon
         if (!WiFi.hasCredentials()) {
             displayText("Setup WiFi");
-            setDisconnectedState();
             delay(200);
             return;
         } else
         if (WiFi.connecting()) {
             displayText("Connecting ...");
-            setDisconnectedState();
             delay(200);
             return;
         }
         if (!Particle.connected()) {
-            setDisconnectedState();
             connectToCloud(); // blocking call
             delay(200);
             return;
@@ -125,7 +122,6 @@ void loop() {
             displayText("Connecting ...");
         } else
         if (!Particle.connected()) {
-              setDisconnectedState();
               connectToCloud(); // blocking call
         }
     #endif
@@ -135,7 +131,7 @@ void loop() {
         display.clearDisplay();
         displayClearTime = -1;
 
-        updateStateText();
+        displayCurrentState();
     }
 
     int currentButtonPosition = digitalRead(BUTTON);
@@ -193,24 +189,20 @@ void loop() {
     delay(200); // save some trees
 }
 
-void setDisconnectedState() {
+void connectToCloud() {
+
     // turn off button as we're no
     // longer on the network...
     setState(BUTTON_STATE_OFF);
     updateRelayState();
-    delay(1000);
+
+    delay(1000); // give light ring time to update.
 
     updateColorRing(50,0,50); // magenta
     delay(3000); // give light ringt time to update.
-}
-
-void connectToCloud() {
 
     displayText("Connecting ...");
     Particle.connect(); // blocking call
-
-    updateColorRing(50,0,0);
-    delay(3000); // give light ringt time to update.
 }
 
 // assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
@@ -229,7 +221,7 @@ void momentaryStateChange() {
 void changeButtonState(String _state) {
 
     setState(_state);
-    updateStateText();
+    displayCurrentState();
     updateLights();
     updateRelayState();
     publishCompositeStateEvent();
@@ -379,6 +371,6 @@ void displayText(String body, long durationSeconds) {
     }
 }
 
-void updateStateText() {
+void displayCurrentState() {
     displayText(getState());
 }
