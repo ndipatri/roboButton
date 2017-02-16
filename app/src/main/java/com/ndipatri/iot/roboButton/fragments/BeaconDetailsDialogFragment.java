@@ -118,13 +118,18 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onPause() {
-        super.onPause();
-        bus.unregister(this);
+    public void onDestroy() {
+        super.onDestroy();
 
         if (null != updateDisposable) {
             updateDisposable.dispose();
         }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        bus.unregister(this);
     }
 
     @Override
