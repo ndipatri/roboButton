@@ -58,8 +58,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     protected EddystoneBeacon beacon;
 
-    protected Disposable updateDisposable = null;
-
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
         BeaconDetailsDialogFragment fragment = new BeaconDetailsDialogFragment();
@@ -115,15 +113,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         setupViews();
 
         return dialog;
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-
-        if (null != updateDisposable) {
-            updateDisposable.dispose();
-        }
     }
 
     @Override
@@ -197,9 +186,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
         beaconProximityHelper.updateBeacon(updatedBeacon).subscribe(new CompletableObserver() {
             @Override
-            public void onSubscribe(Disposable updateDisposable) {
-                BeaconDetailsDialogFragment.this.updateDisposable = updateDisposable;
-            }
+            public void onSubscribe(Disposable updateDisposable) {}
 
             @Override
             public void onComplete() {

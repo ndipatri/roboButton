@@ -338,48 +338,38 @@ public class ParticleCloudHelper {
     protected Completable refreshStateOfTheWorld() {
 
         return getButtonsFromCloud()
-                .flatMapCompletable(new Function<Button, CompletableSource>() {
-                    @Override
-                    public CompletableSource apply(Button renderedButton) throws Exception {
+                .flatMapCompletable(renderedButton -> Completable.create(subscriber -> {
 
-                        return Completable.create(new CompletableOnSubscribe() {
+                    Log.d("Rendered Button: '" + renderedButton + "'.");
 
-                            @Override
-                            public void subscribe(CompletableEmitter subscriber) throws Exception {
+                    Realm realm = Realm.getDefaultInstance();
 
-                                Log.d("Rendered Button: '" + renderedButton + "'.");
-
-                                Realm realm = Realm.getDefaultInstance();
-
-                                // We need to copy over all locally persisted information onto new set
-                                // of buttons from cloud..
-                                // These cloud buttons are un-attached to Realm...
-                                Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
-                                if (null != localButton) {
-                                    renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
-                                    renderedButton.setAutoMode(localButton.isAutoMode());
-                                    renderedButton.setIsNearby(localButton.isNearby());
-                                    renderedButton.setSwitchMode(localButton.getSwitchMode());
-                                }
-
-                                realm.executeTransaction(realm1 -> {
-                                    realm1.copyToRealmOrUpdate(renderedButton);
-
-                                    // NJD TODO - For some reason, i can't get the realm.addChangeListener()
-                                    // in MainActivity to pick up this change.. so using Otto Bus for now!
-                                    bus.post(new ButtonFoundEvent());
-                                });
-
-                                realm.close();
-
-                                subscriber.onComplete();
-                            }
-                        })
-
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread());
+                    // We need to copy over all locally persisted information onto new set
+                    // of buttons from cloud..
+                    // These cloud buttons are un-attached to Realm...
+                    Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
+                    if (null != localButton) {
+                        renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
+                        renderedButton.setAutoMode(localButton.isAutoMode());
+                        renderedButton.setIsNearby(localButton.isNearby());
+                        renderedButton.setSwitchMode(localButton.getSwitchMode());
                     }
-                });
+
+                    realm.executeTransaction(realm1 -> {
+                        realm1.copyToRealmOrUpdate(renderedButton);
+
+                        // NJD TODO - For some reason, i can't get the realm.addChangeListener()
+                        // in MainActivity to pick up this change.. so using Otto Bus for now!
+                        bus.post(new ButtonFoundEvent());
+                    });
+
+                    realm.close();
+
+                    subscriber.onComplete();
+                })
+
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread()));
     }
 
     private Single<Long> getSubscriptionToCloudEvents(final ParticleEventHandler handler) {

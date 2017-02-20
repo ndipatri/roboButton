@@ -1,8 +1,8 @@
 use <Threaded/Thread_Library.scad>
 
-$fn=25;
+$fn=75;
 
-module topCap() {
+module ignitionCap() {
     difference() {
         union() {
             cylinder(h=35, r=20.5);
@@ -45,58 +45,12 @@ module topCap() {
     }
 }
 
-module bottomCap() {
-    difference() {
-        union() {
-            cylinder(h=4, r=25);
-           
-            translate([0,0,4]) {
-                trapezoidThread(
-                    length=10, 		
-                    pitch=3, 			
-                    pitchRadius=22, 	
-                    threadHeightToPitch=0.5,
-                    profileRatio=0.5, 
-                    threadAngle=20,			
-                    RH=true, 				
-                    clearance=0.1, 			
-                    backlash=0.1, 			
-                    stepsPerTurn=24,			
-                    showVertices=false);      
-            }
-        }
-        
-        translate([0,0,3]) {
-            cylinder(h=14, r=18);
-        }
-    }
-}
 
-module middle() {
-
-        difference() {
-            // switch mount base
-            translate([-9,10,22]) {
-                cube([17.5, 12.5, 12.5]);
-            }  
-            // switch mount base cutout
-            translate([-8,10,23]) {
-                cube([15.5, 9, 9.5]);
-            }   
-            // switch mount toggle/wire cutout
-            translate([-6,10,21]) {
-                cube([11.5, 9, 14]);
-            }             
-        }
+module upperMiddle() {
 
         difference() {
             cylinder(h=130, r=25);
-            cylinder(h=132, r=22);          
-            
-            // controller cutout
-            translate([-21,-10,-5]) {
-                cube([42, 20, 140]);
-            }   
+            cylinder(h=132, r=22);            
             
             // lower female threads
             translate([0,0,-2]) {
@@ -132,21 +86,185 @@ module middle() {
         }
 }
 
-color("Green") {
-    translate([0,0,160]) {
-        topCap();
+module lowerMiddle() {
+
+        difference() {
+            // switch mount base
+            translate([-9,10,22]) {
+                cube([17.5, 12.5, 12.5]);
+            }  
+            // switch mount base cutout
+            translate([-8,10,23]) {
+                cube([15.5, 9, 9.5]);
+            }   
+            // switch mount toggle/wire cutout
+            translate([-6,10,21]) {
+                cube([11.5, 9, 14]);
+            }             
+        }
+
+        difference() {
+            cylinder(h=130, r=25);
+            cylinder(h=132, r=21); 
+            
+            // lower female threads
+            translate([0,0,-2]) {
+                trapezoidThread(
+                    length=15, 		
+                    pitch=3, 			
+                    pitchRadius=23, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);      
+            }     
+        }
+        
+        difference() {
+            // upper male threads
+            translate([0,0,126]) {
+                trapezoidThread(
+                    length=15, 		
+                    pitch=3, 			
+                    pitchRadius=22, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);   
+            }     
+                         
+            // top cutout
+            translate([0,0,120]) {
+                cylinder(h=30, r=18);          
+            } 
+        }
+}
+
+module lightCapBody() {
+    difference() {
+        union() {
+            // upper male threads
+            translate([0,0,11]) {
+                trapezoidThread(
+                    length=10, 		
+                    pitch=3, 			
+                    pitchRadius=22, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);      
+            }
+            
+             // lower male threads
+            translate([0,0,-4]) {
+                trapezoidThread(
+                    length=15, 		
+                    pitch=3, 			
+                    pitchRadius=28, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);   
+            }              
+        }
+        
+        // cable passthrough
+        translate([0,0,-5]) {
+            cylinder(h=30, r=12);
+        }
+        
+        // LED cutout
+        translate([0,0,-17]) {
+            cylinder(h=20, r=22.25);
+        }  
     }
 }
+
+module lightCapLid() {
+    
+    difference() {
+        union() {
+            difference() {     
+          
+                // body
+                cylinder(h=20, r=32);
+        
+                 // female threads
+                trapezoidThread(
+                    length=23, 		
+                    pitch=3, 			
+                    pitchRadius=28, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);   
+        
+                // cutout
+                translate([0,0,-5]) {
+                    cylinder(h=30, r=28);
+                }  
+            }
+            
+            // cover
+            cylinder(h=1, r=32);  
+        }
+        
+        // cable passthrough
+        translate([0,0,-5]) {
+            cylinder(h=30, r=12);
+        }  
+    }      
+}
+
+
+//color("Green") {
+//    translate([0,0,310]) {
+//        ignitionCap();
+//    }
+//}
 
 color("Yellow") {
-    bottomCap();
+    lightCapBody();
 }
 
-color("Purple") {
-    translate([0,0,25]) {
-        middle();
+translate([0,0,-28]) {
+    color("Green") {
+        lightCapLid();
     }
 }
+
+
+//color("Purple") {
+//    translate([0,0,25]) {
+//        lowerMiddle();
+//    }
+//}
+//
+//color("Red") {
+//    translate([0,0,175]) {
+//        upperMiddle();
+//    }
+//}
 
 
 
