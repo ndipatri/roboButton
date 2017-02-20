@@ -36,6 +36,7 @@ import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.ObservableSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.functions.Function;
+import io.reactivex.internal.operators.observable.ObservableAll;
 import io.reactivex.schedulers.Schedulers;
 
 /**
@@ -115,6 +116,7 @@ public class BeaconProximityHelper {
                 String oauthToken = null;
                 try {
                     Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
+                    // This is usually not a network call, but sometimes it can be...
                     oauthToken = GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
                             selectedGoogleAccount,
                             OAUTH_SCOPE_PROXIMITY);
@@ -153,6 +155,8 @@ public class BeaconProximityHelper {
     // need ot see what happens when we attempt to register a registered beacon.. if it returns the beacon anyway, we can
     // do this and remove 'activateBeacon' method altogether and bring it into this method.
     private Observable<Beacon> registerAndActivateBeacon(final Beacon apiBeacon) {
+
+        Log.d("New beacon found.  Registering and activating...");
 
         return getOAuthToken()
                 .flatMap(googleAccountToken -> beaconProximityAPI.registerBeacon(apiBeacon, googleAccountToken))
@@ -342,9 +346,7 @@ public class BeaconProximityHelper {
 
         // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
-        return getOAuthToken()
-                .flatMap(googleAccountToken -> initializeProximityAPIForBeacon(apiBeacon))
-                .cache()
+        return initializeProximityAPIForBeacon(apiBeacon)
                 .flatMap(beacon -> getOAuthToken())
                 .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(batchDeleteResponse -> getOAuthToken())

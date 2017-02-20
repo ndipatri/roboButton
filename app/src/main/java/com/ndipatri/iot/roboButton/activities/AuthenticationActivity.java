@@ -43,12 +43,7 @@ public class AuthenticationActivity extends Activity {
 
         ((RBApplication) getApplicationContext()).getGraph().inject(this);
 
-        chooseGoogleAccountButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pickUserAccount();
-            }
-        });
+        chooseGoogleAccountButton.setOnClickListener(v -> pickUserAccount());
     }
 
     private void pickUserAccount() {

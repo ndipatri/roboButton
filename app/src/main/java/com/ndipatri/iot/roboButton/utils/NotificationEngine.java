@@ -31,6 +31,7 @@ import java.util.Map;
 import javax.inject.Inject;
 
 import io.realm.Realm;
+import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 /**
@@ -95,7 +96,7 @@ public class NotificationEngine {
         relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
 
         if (null != relevantButtons) {
-            relevantButtons.addChangeListener(element -> updateNotifications());
+            relevantButtons.addChangeListener(element -> NotificationEngine.this.updateNotifications());
         }
 
         updateNotifications();

@@ -35,7 +35,7 @@ String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
 #define PIXEL_PIN D2
-#define PIXEL_COUNT 24
+#define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
 
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
@@ -198,7 +198,7 @@ void connectToCloud() {
 
     delay(1000); // give light ring time to update.
 
-    updateColorRing(50,0,50); // magenta
+    updateColorRing(10,0,10); // magenta
     delay(3000); // give light ringt time to update.
 
     displayText("Connecting ...");
@@ -232,15 +232,15 @@ void updateLights() {
 
     if (state.equals(BUTTON_STATE_DISABLED)) {
         digitalWrite(LED, LOW);
-        updateColorRing(0,0,50);
+        updateColorRing(0,0,10);
     } else
     if (state.equals(BUTTON_STATE_ON)) {
         digitalWrite(LED, HIGH);
-        updateColorRing(0,50,0);
+        updateColorRing(0,10,0);
     } else
     if (state.equals(BUTTON_STATE_OFF)) {
         digitalWrite(LED, LOW);
-        updateColorRing(50,0,0);
+        updateColorRing(10,0,0);
     }
 }
 
