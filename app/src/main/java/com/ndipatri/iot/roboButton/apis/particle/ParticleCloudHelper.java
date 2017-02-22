@@ -25,18 +25,12 @@ import io.particle.android.sdk.cloud.ParticleDevice;
 import io.particle.android.sdk.cloud.ParticleEvent;
 import io.particle.android.sdk.cloud.ParticleEventHandler;
 import io.reactivex.Completable;
-import io.reactivex.CompletableEmitter;
-import io.reactivex.CompletableOnSubscribe;
-import io.reactivex.CompletableSource;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
-import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
 import io.reactivex.SingleOnSubscribe;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.functions.Cancellable;
-import io.reactivex.functions.Function;
 import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
 
@@ -67,24 +61,21 @@ public class ParticleCloudHelper {
     }
 
     private Completable initParticleCloud() {
-        return Completable.create(new CompletableOnSubscribe() {
-            @Override
-            public void subscribe(CompletableEmitter subscriber) throws Exception {
+        return Completable.create(subscriber -> {
 
-                try {
-                    ParticleCloudSDK.init(context);
-                    // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
-                    // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
-                    ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
+            try {
+                ParticleCloudSDK.init(context);
+                // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
+                // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
+                ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
 
-                    //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
-                } catch (ParticleCloudException e) {
-                    Log.e("Exception while initializing Particle cloud.", e);
-                    subscriber.onError(e);
-                }
-
-                subscriber.onComplete();
+                //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
+            } catch (ParticleCloudException e) {
+                Log.e("Exception while initializing Particle cloud.", e);
+                subscriber.onError(e);
             }
+
+            subscriber.onComplete();
         })
 
         .cache()
@@ -168,24 +159,21 @@ public class ParticleCloudHelper {
 
             initParticleCloud().andThen(
 
-                    Completable.create(new CompletableOnSubscribe() {
-                        @Override
-                        public void subscribe(CompletableEmitter subscriber) throws Exception {
+                    Completable.create(subscriber -> {
 
-                            if (cloudSubscription == null) {
-                                Log.d("Already unsubscribed from Particle Cloud.");
-                            } else {
+                        if (cloudSubscription == null) {
+                            Log.d("Already unsubscribed from Particle Cloud.");
+                        } else {
 
-                                try {
-                                    ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
-                                } catch (ParticleCloudException e) {
-                                    subscriber.onError(e);
-                                }
-                                cloudSubscription = null;
+                            try {
+                                ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription.longValue());
+                            } catch (ParticleCloudException e) {
+                                subscriber.onError(e);
                             }
-
-                            subscriber.onComplete();
+                            cloudSubscription = null;
                         }
+
+                        subscriber.onComplete();
                     })
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
@@ -304,24 +292,21 @@ public class ParticleCloudHelper {
             realm.close();
 
             if (null != existingButton) {
-                refreshCompletable = Completable.create(new CompletableOnSubscribe() {
-                    @Override
-                    public void subscribe(CompletableEmitter subscriber) throws Exception {
+                refreshCompletable = Completable.create(subscriber -> {
 
-                        Realm thisRealm = Realm.getDefaultInstance();
-                        Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
+                    Realm thisRealm = Realm.getDefaultInstance();
+                    Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
 
-                        thisRealm.executeTransaction(realm1 -> {
-                            updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
-                            realm1.copyToRealmOrUpdate(updatedButton);
-                        });
+                    thisRealm.executeTransaction(realm1 -> {
+                        updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
+                        realm1.copyToRealmOrUpdate(updatedButton);
+                    });
 
-                        Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
+                    Log.d("Local button updated with new state '" + updatedButton.getState() + "'.");
 
-                        thisRealm.close();
+                    thisRealm.close();
 
-                        subscriber.onComplete();
-                    }
+                    subscriber.onComplete();
                 });
             } else {
                 Log.d("Received createOrUpdate for unknown button.  Refreshing state of the world...");
@@ -375,9 +360,7 @@ public class ParticleCloudHelper {
     private Single<Long> getSubscriptionToCloudEvents(final ParticleEventHandler handler) {
         return initParticleCloud()
                 .andThen(
-                    Single.create(new SingleOnSubscribe<Long>() {
-                        @Override
-                        public void subscribe(SingleEmitter<Long> subscriber) throws Exception {
+                        Single.create((SingleEmitter<Long> subscriber) -> {
                             Long subscriptionId = null;
                             try {
                                 subscriptionId = ParticleCloudSDK.getCloud().subscribeToMyDevicesEvents(null, handler);
@@ -386,10 +369,9 @@ public class ParticleCloudHelper {
                             }
 
                             subscriber.onSuccess(subscriptionId);
-                        }
-                    })
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
+                        })
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
                 );
     }
 
@@ -403,10 +385,7 @@ public class ParticleCloudHelper {
     }
 
     private Observable<ParticleDevice> getDevices() {
-        return Observable.create(new ObservableOnSubscribe<ParticleDevice>() {
-
-            @Override
-            public void subscribe(ObservableEmitter<ParticleDevice> subscriber) throws Exception {
+        return Observable.create((ObservableEmitter<ParticleDevice> subscriber) -> {
 
                 List<ParticleDevice> deviceList;
                 try {
@@ -420,7 +399,6 @@ public class ParticleCloudHelper {
                 }
 
                 subscriber.onComplete();
-            }
         })
 
         .subscribeOn(Schedulers.io())
@@ -450,39 +428,36 @@ public class ParticleCloudHelper {
 
     private Single<Button> renderButton(final ParticleDevice particleDevice) {
 
-        return Single.create(new SingleOnSubscribe<Button>() {
-            @Override
-            public void subscribe(SingleEmitter<Button> subscriber) throws Exception {
+        return Single.create((SingleEmitter<Button> subscriber) -> {
 
-                String deviceName = "unknown";
-                try {
-                    deviceName = particleDevice.getName();
-                    Log.d("Rendering button for '" + deviceName + "'.");
+            String deviceName = "unknown";
+            try {
+                deviceName = particleDevice.getName();
+                Log.d("Rendering button for '" + deviceName + "'.");
 
-                    Button renderedButton = new Button();
-                    renderedButton.setId(particleDevice.getID());
-                    renderedButton.setName(deviceName);
+                Button renderedButton = new Button();
+                renderedButton.setId(particleDevice.getID());
+                renderedButton.setName(deviceName);
 
-                    if (particleDevice.isConnected()) {
-                        if (particleDevice.getVariables().keySet().contains("state")) {
-                            String compositeState = particleDevice.getStringVariable("state");
-                            Log.d("Composite state for '" + deviceName + "'is '" + compositeState + "'. ");
-                            updateButtonWithCompositeState(renderedButton, compositeState);
-                        } else {
-
-                            Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
-                            return;
-                        }
+                if (particleDevice.isConnected()) {
+                    if (particleDevice.getVariables().keySet().contains("state")) {
+                        String compositeState = particleDevice.getStringVariable("state");
+                        Log.d("Composite state for '" + deviceName + "'is '" + compositeState + "'. ");
+                        updateButtonWithCompositeState(renderedButton, compositeState);
                     } else {
-                        renderedButton.setState(ButtonState.offline.name());
+
+                        Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
+                        return;
                     }
-
-                    Log.d("Button rendered.");
-                    subscriber.onSuccess(renderedButton);
-
-                } catch (Exception e) {
-                    Log.e("Error while rendering button '" + deviceName + ".  Ignoring.");
+                } else {
+                    renderedButton.setState(ButtonState.offline.name());
                 }
+
+                Log.d("Button rendered.");
+                subscriber.onSuccess(renderedButton);
+
+            } catch (Exception e) {
+                Log.e("Error while rendering button '" + deviceName + ".  Ignoring.");
             }
         })
 

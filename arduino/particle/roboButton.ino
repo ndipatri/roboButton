@@ -198,7 +198,7 @@ void connectToCloud() {
 
     delay(1000); // give light ring time to update.
 
-    updateColorRing(10,0,10); // magenta
+    updateColorRing(50,0,50); // magenta
     delay(3000); // give light ringt time to update.
 
     displayText("Connecting ...");
@@ -232,15 +232,15 @@ void updateLights() {
 
     if (state.equals(BUTTON_STATE_DISABLED)) {
         digitalWrite(LED, LOW);
-        updateColorRing(0,0,10);
+        updateColorRing(0,0,50);
     } else
     if (state.equals(BUTTON_STATE_ON)) {
         digitalWrite(LED, HIGH);
-        updateColorRing(0,10,0);
+        updateColorRing(0,50,0);
     } else
     if (state.equals(BUTTON_STATE_OFF)) {
         digitalWrite(LED, LOW);
-        updateColorRing(10,0,0);
+        updateColorRing(50,0,0);
     }
 }
 
