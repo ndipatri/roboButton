@@ -91,7 +91,7 @@ public class BeaconProximityHelper {
      * Declares that the given Activity will be making ProximityAPI calls that require
      * authentication.  It's best to bug user for authentication only when a specific Activity
      * requires it.
-     *
+     * <p>
      * Activities that will be calling methods on this helper that require user account
      * authorization should first call this method.
      */
@@ -106,39 +106,35 @@ public class BeaconProximityHelper {
     }
 
     private Observable<String> getOAuthToken() {
-        return Observable.create(new ObservableOnSubscribe<String>() {
+        return Observable.create((ObservableEmitter<String> subscriber) -> {
 
-            @Override
-            public void subscribe(ObservableEmitter<String> subscriber) throws Exception {
+            String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth();
 
-                String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth();
+            String oauthToken = null;
+            try {
+                Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
+                // This is usually not a network call, but sometimes it can be...
+                oauthToken = GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
+                        selectedGoogleAccount,
+                        OAUTH_SCOPE_PROXIMITY);
 
-                String oauthToken = null;
-                try {
-                    Log.d("Retrieving Google OAuth token for Account '" + selectedGoogleAccount + "'...");
-                    // This is usually not a network call, but sometimes it can be...
-                    oauthToken = GoogleAuthUtil.getToken(RBApplication.getInstance().getApplicationContext(),
-                            selectedGoogleAccount,
-                            OAUTH_SCOPE_PROXIMITY);
-
-                    if (null == oauthToken) {
-                        Log.e("Retrieved null OAuth token.");
-                        RBApplication.getInstance().clearGoogleAccountForOAuth();
-                        subscriber.onError(new InvalidParameterException());
-                    }
-                } catch (Exception ex) {
-                    Log.e("Exception retrieving OAuth token.", ex);
-
+                if (null == oauthToken) {
+                    Log.e("Retrieved null OAuth token.");
                     RBApplication.getInstance().clearGoogleAccountForOAuth();
-                    subscriber.onError(ex);
+                    subscriber.onError(new InvalidParameterException());
                 }
+            } catch (Exception ex) {
+                Log.e("Exception retrieving OAuth token.", ex);
 
-                subscriber.onNext(oauthToken);
-                subscriber.onComplete();
+                RBApplication.getInstance().clearGoogleAccountForOAuth();
+                subscriber.onError(ex);
             }
+
+            subscriber.onNext(oauthToken);
+            subscriber.onComplete();
         })
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<Beacon> activateBeacon(final Beacon apiBeacon) {
@@ -168,7 +164,7 @@ public class BeaconProximityHelper {
     /**
      * We lazy-initialize and register any beacons we encounter.  They do not need provisioning
      * ahead of time.
-     *
+     * <p>
      * Requires user google account to be authorized. We assume this has already been
      * done.
      *
@@ -182,7 +178,7 @@ public class BeaconProximityHelper {
                 .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
 
                 .onErrorResumeNext(throwable -> {
-                    if (((HttpException)throwable).code() == 404) {
+                    if (((HttpException) throwable).code() == 404) {
                         return registerAndActivateBeacon(apiBeacon);
                     } else {
                         return Observable.error(throwable);
@@ -197,10 +193,10 @@ public class BeaconProximityHelper {
                         return activateBeacon(apiBeacon);
 
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
-                               // at one point, the Proximity API would return a Beacon object
-                               // with NOT_FOUND status, but eventually the API began returning
-                               // 404 HTTP response.. I keep this here just in case.
-                               retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+                            // at one point, the Proximity API would return a Beacon object
+                            // with NOT_FOUND status, but eventually the API began returning
+                            // 404 HTTP response.. I keep this here just in case.
+                            retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
 
                         return registerAndActivateBeacon(apiBeacon);
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
@@ -218,7 +214,7 @@ public class BeaconProximityHelper {
     /**
      * This does not require the user to authorize with their google account.  Any user can retrieve
      * attachment information.
-     *
+     * <p>
      * A timed-cache is used here so multiple calls can be made in a short period of time.
      *
      * @param eddystoneBeacon
@@ -275,13 +271,13 @@ public class BeaconProximityHelper {
                                 return getOAuthToken()
                                         .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken)
                                         .flatMap((batchDeleteResponse -> {
-
                                             Log.e("ProximityAPI: Cleared out bad attachment.");
                                             return Observable.empty();
                                         })));
                             } else {
                                 Log.e("ProximityAPI: Retrieved attachment.");
                                 attachmentCache.cacheAttachment(apiBeacon, attachment);
+
                                 return Observable.just(attachment);
                             }
                         } else {
@@ -304,43 +300,33 @@ public class BeaconProximityHelper {
     private Observable<AttachmentInfo> renderAttachmentInfo(EddystoneBeacon updatedBeacon) {
 
         return namespaceObservable
-                .flatMap(new Function<String, ObservableSource<AttachmentInfo>>() {
-                    @Override
-                    public ObservableSource<AttachmentInfo> apply(String namespace) throws Exception {
+                .flatMap(namespace -> Observable.create((ObservableEmitter<AttachmentInfo> subscriber) -> {
 
-                        return Observable.create(new ObservableOnSubscribe<AttachmentInfo>() {
+                    BeaconAttachment beaconAttachment = new BeaconAttachment();
 
-                            @Override
-                            public void subscribe(ObservableEmitter<AttachmentInfo> subscriber) throws Exception {
+                    beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
+                    beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
 
-                                BeaconAttachment beaconAttachment = new BeaconAttachment();
-
-                                beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
-                                beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
-
-                                final AttachmentInfo attachment = new AttachmentInfo();
-                                try {
-                                    attachment.namespacedType = String.format("%s/%s", namespace, "string");
-                                    byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-                                    attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
-                                } catch (IOException e) {
-                                    Log.e("Unable to serialize BeaconAttachment.", e);
-                                    subscriber.onError(e);
-                                }
-
-                                Log.d("Rendered beacon attachment '" + beaconAttachment + "'.");
-
-                                subscriber.onNext(attachment);
-                                subscriber.onComplete();
-                            }
-                        });
+                    final AttachmentInfo attachment = new AttachmentInfo();
+                    try {
+                        attachment.namespacedType = String.format("%s/%s", namespace, "string");
+                        byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
+                        attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
+                    } catch (IOException e) {
+                        Log.e("Unable to serialize BeaconAttachment.", e);
+                        subscriber.onError(e);
                     }
-                })
+
+                    Log.d("Rendered beacon attachment '" + beaconAttachment + "'.");
+
+                    subscriber.onNext(attachment);
+                    subscriber.onComplete();
+                }))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
-    public Completable updateBeacon (final EddystoneBeacon updatedBeacon) {
+    public Completable updateBeacon(final EddystoneBeacon updatedBeacon) {
 
         final Beacon apiBeacon = new Beacon(updatedBeacon);
 
@@ -352,7 +338,7 @@ public class BeaconProximityHelper {
                 .flatMap(batchDeleteResponse -> getOAuthToken())
                 .zipWith(renderAttachmentInfo(updatedBeacon), (googleAccountToken, attachmentInfo) -> {
                     return beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken);
-                 })
+                })
                 .flatMap(attachmentInfoObservable -> attachmentInfoObservable)
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d("Updated Beacon '" + updatedBeacon + "'");
@@ -371,15 +357,15 @@ public class BeaconProximityHelper {
                     subscriber.onComplete();
                 })
 
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private class AttachmentCache {
 
         protected long attachmentLifeMillis;
 
-        public AttachmentCache(long attachmentLifeMillis)  {
+        public AttachmentCache(long attachmentLifeMillis) {
             this.attachmentLifeMillis = attachmentLifeMillis;
         }
 
