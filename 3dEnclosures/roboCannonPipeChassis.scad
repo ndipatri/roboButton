@@ -255,34 +255,50 @@ module lightCapLid() {
     }      
 }
 
+module mount() {
+    
+    difference() {
+        translate([-28,12,2]) {
+            cube([55.5, 20, 129.5]);
+        }        
+        cylinder(h=140, r=26);
+    }    
+}
+
 
 //color("Green") {
 //    translate([0,0,310]) {
 //        ignitionCap();
 //    }
 //}
-
+//
 //color("Red") {
 //    translate([0,0,175]) {
 //        upperMiddle();
 //    }
 //}
-
+//
 //color("Purple") {
 //    translate([0,0,25]) {
 //        lowerMiddle();
 //    }
 //}
-
-color("Yellow") {
-    lightCapBody();
-}
-
+//
+//color("Yellow") {
+//    lightCapBody();
+//}
+//
 //translate([0,0,-28]) {
 //    color("Green") {
 //        lightCapLid();
 //    }
 //}
+
+color("Red") {
+    translate([50,50,25]) {
+        mount();
+    }    
+}
 
 
 
