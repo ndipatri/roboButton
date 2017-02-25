@@ -70,16 +70,30 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/rangeUnitsTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_alignParentRight="true"
+            android:layout_alignParentTop="true"
+            android:text="meters"
+            android:paddingTop="5dp"
+            android:paddingRight="5dp"
+            android:textColor="@color/black"
+            android:textSize="10sp" />
+
+        <TextView
             android:id="@+id/rangeTextView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentRight="true"
             android:layout_alignParentTop="true"
+            android:layout_toLeftOf="@+id/rangeUnitsTextView"
             android:text="10"
             android:paddingTop="5dp"
             android:paddingRight="5dp"
             android:textColor="@color/black"
             android:textSize="12sp" />
+
 
     </RelativeLayout>
 </LinearLayout>

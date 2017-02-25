@@ -116,8 +116,8 @@ public class StillnessDetector {
 
                 boolean needNotification;
                 if (motionChangeX > deltaThresholdX ||
-                        motionChangeY > deltaThresholdY ||
-                        motionChangeZ > deltaThresholdZ) {
+                    motionChangeY > deltaThresholdY ||
+                    motionChangeZ > deltaThresholdZ) {
 
                     Log.d("Motion detected!");
 
@@ -148,12 +148,7 @@ public class StillnessDetector {
         });
     }
 
-    protected Runnable restartMotionSensorRunnable = new Runnable() {
-        @Override
-        public void run() {
-            restartMotionSensor();
-        }
-    };
+    protected Runnable restartMotionSensorRunnable = () -> restartMotionSensor();
 
     public void stopMotionSensor() {
         sensorManager.unregisterListener(sensorEventListener);

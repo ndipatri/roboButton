@@ -57,10 +57,15 @@ public abstract class BeaconDiscoveryProvider {
         onStopBeaconDiscovery();
     }
 
-    protected void processBeaconLost(EddystoneBeacon beacon) {
+    protected void declarAllBeaconsLost() {
+        beaconDao.declareAllLost();
+        bus.post(new BeaconLostEvent());
+    }
+
+    protected void declarLost(EddystoneBeacon beacon) {
         Log.d("Lost beacon! (" + beacon + "')");
         beacon.declareLost(beaconDao);
-        bus.post(new BeaconLostEvent(beacon));
+        bus.post(new BeaconLostEvent());
     }
 
     protected void processBeaconFound(final EddystoneBeacon beacon) {
@@ -110,7 +115,7 @@ public abstract class BeaconDiscoveryProvider {
         beacon.setDistanceThreshold(distanceThreshold);
 
         beaconDao.updateBeacon(beacon);
-        bus.post(new BeaconFoundEvent(beacon));
+        bus.post(new BeaconFoundEvent());
     }
 
     protected Optional<EddystoneBeacon> getExistingBeacon(String hardwareAddress) {
