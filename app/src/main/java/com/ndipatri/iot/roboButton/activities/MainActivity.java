@@ -183,7 +183,7 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconDescriptionTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
 
             if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
-                nearbyBeaconTemperatureTextView.setText(Float.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
+                nearbyBeaconTemperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
                 nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
             } else {
                 nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);

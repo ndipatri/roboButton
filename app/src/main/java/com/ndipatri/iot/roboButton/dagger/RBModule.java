@@ -5,6 +5,7 @@ import android.content.Context;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.AltBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.GenericBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
@@ -89,7 +90,8 @@ public class RBModule {
     @Provides
     @Singleton
     BeaconDiscoveryProvider provideRegionDiscoveryProvider(BusProvider bus, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
+        //return new GenericBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
+        return new AltBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
     }
 
     @Provides

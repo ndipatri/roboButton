@@ -285,7 +285,7 @@ public class BeaconProximityHelper {
 
                             BeaconAttachment newAttachment = new BeaconAttachment();
                             newAttachment.setBeaconDescription(context.getString(R.string.a_new_beacon));
-                            newAttachment.setBeaconRange(100);
+                            newAttachment.setBeaconRange(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT);
 
                             attachmentCache.cacheAttachment(apiBeacon, newAttachment);
 
@@ -352,7 +352,7 @@ public class BeaconProximityHelper {
 
                     attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
 
-                    bus.post(new BeaconFoundEvent(updatedBeacon));
+                    bus.post(new BeaconFoundEvent());
 
                     subscriber.onComplete();
                 })

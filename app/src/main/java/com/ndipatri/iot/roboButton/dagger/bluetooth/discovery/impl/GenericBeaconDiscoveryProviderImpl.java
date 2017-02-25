@@ -15,10 +15,10 @@ import android.content.pm.PackageManager;
 import android.os.ParcelUuid;
 
 import com.google.common.base.Optional;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.ByteUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -183,7 +183,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 Optional<EddystoneBeacon> eddystoneBeaconOptional = getExistingBeacon(device.getAddress());
                 if (eddystoneBeaconOptional.isPresent()) {
                     Log.d("onScanResult(): for previously-found beacon '" + eddystoneBeaconOptional.get() + "'.");
-                    processBeaconLost(eddystoneBeaconOptional.get());
+                    declarLost(eddystoneBeaconOptional.get());
                 }
             }
 
@@ -318,7 +318,7 @@ public class GenericBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider 
                 int tempFractional = (buf.get() & 0xff);
                 float temperature = tempIntegral + (tempFractional / 256.0f);
                 if (temperature != EddystoneConstants.TEMPERATURE_NOT_SUPPORTED) {
-                    eddystoneBeacon.setTemperature(temperature);
+                    eddystoneBeacon.setTemperature((int) temperature);
                 }
 
                 processBeaconFound(eddystoneBeacon);

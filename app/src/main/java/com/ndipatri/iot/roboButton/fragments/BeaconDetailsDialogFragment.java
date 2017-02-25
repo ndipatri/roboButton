@@ -154,7 +154,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
 
         sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());
-        sensitivitySeekbar.setMax(100); // a range value between 0 and 100
+        sensitivitySeekbar.setMax(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT); // a range value between 0 and 5
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
 
             @Override
@@ -195,8 +195,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onError(Throwable e) {
-                // NJD TODO - need to detect auth exception...
-                //beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
                 String msg = "Failed to createOrUpdate beacon.";
                 Log.e(msg);

@@ -17,20 +17,20 @@ public class EddystoneBeacon implements Comparable {
 
     private static RoboLogger Log = new RoboLogger(EddystoneBeacon.class);
 
-    public static final int DEFAULT_DISTANCE_THRESHOLD = 20;
+    public static final int BEACON_MAX_RANGE_DEFAULT = 5;
 
     // Distance above or below threshold where schmitt trigger will fire.
-    public static final int SCHMITT_TRIGGER_PIVOT = 8;
+    public static final int SCHMITT_TRIGGER_PIVOT = 1;
 
     private String hardwareAddress;
     private String namespaceHex;
     private String instanceHex;
     private Optional<Short> batteryVoltage = Optional.absent();
-    private Optional<Float> temperature = Optional.absent();
+    private Optional<Integer> temperature = Optional.absent();
     private Integer currentDistance = null;
     private boolean inRange = false;
     private String description;
-    private Integer distanceThreshold = DEFAULT_DISTANCE_THRESHOLD;
+    private Integer distanceThreshold = BEACON_MAX_RANGE_DEFAULT;
 
     public EddystoneBeacon(EddystoneBeacon beacon) {
         this.hardwareAddress = beacon.hardwareAddress;
@@ -110,14 +110,10 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public Optional<Integer> getTemperatureInFahrenheit() {
-        if (temperature.isPresent()) {
-            return Optional.of(Math.round(temperature.get() * 1.8f + 32));
-        } else {
-            return Optional.absent();
-        }
+        return temperature;
     }
 
-    public void setTemperature(float temperature) {
+    public void setTemperature(int temperature) {
         this.temperature = Optional.of(temperature);
     }
 
@@ -142,11 +138,7 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public void setCurrentDistance(Integer currentDistance) {
-        if (null == this.currentDistance) {
-            this.currentDistance = currentDistance;
-        } else {
-            this.currentDistance = (currentDistance + this.currentDistance) / 2;
-        }
+        this.currentDistance = currentDistance;
 
         int distanceThreshold = getDistanceThreshold();
 
@@ -154,8 +146,8 @@ public class EddystoneBeacon implements Comparable {
         // schmitt trigger --> https://en.wikipedia.org/wiki/Schmitt_trigger
         // 'isInRange' is the lower value in the typical schmitt trigger diagram..
         //
-        this.inRange = currentDistance < (inRange ? distanceThreshold + SCHMITT_TRIGGER_PIVOT :
-                                                    distanceThreshold - SCHMITT_TRIGGER_PIVOT);
+        this.inRange = currentDistance <= (inRange ? distanceThreshold + SCHMITT_TRIGGER_PIVOT :
+                                                     distanceThreshold - SCHMITT_TRIGGER_PIVOT);
     }
 
     public void setIsInRange(boolean inRange) {
