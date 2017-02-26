@@ -134,27 +134,6 @@ public class RBApplication extends Application {
         return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getInt(key, defaultValue);
     }
 
-    public void setStillnessTuning_PopulationSize(final int populationSize) {
-        setPreference("STILLNESS_TUNING_POPULATION_SIZE", populationSize);
-    }
-    public int getStillnessTuning_PopulationSize() {
-        return getIntegerPreference("STILLNESS_TUNING_POPULATION_SIZE", StillnessDetector.STILLNESS_TUNING_POPULATION_SIZE_DEFAULT);
-    }
-
-    public void setStillnessTuning_SamplesPerCycle(final int samplesPerCycle) {
-        setPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", samplesPerCycle);
-    }
-    public int getStillnessTuning_SamplesPerCycle() {
-        return getIntegerPreference("STILLNESS_TUNING_SAMPLES_PER_CYCLE", StillnessDetector.STILLNESS_SAMPLES_PER_CYCLE_DEFAULT);
-    }
-
-    public void setStillnessTuning_QuietInterval(final int quietInterval) {
-        setPreference("STILLNESS_TUNING_QUIET_INTERVAL", quietInterval);
-    }
-    public int getStillnessTuning_QuietInterval() {
-        return getIntegerPreference("STILLNESS_TUNING_QUIET_INTERVAL", StillnessDetector.STILLNESS_QUIET_INTERVAL_SECONDS_DEFAULT);
-    }
-
     public void setGoogleAccountForOAuth(final String googleAccount) {
         setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
     }
