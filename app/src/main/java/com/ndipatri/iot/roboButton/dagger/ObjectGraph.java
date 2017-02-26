@@ -15,7 +15,6 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
-import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
 import com.ndipatri.iot.roboButton.receivers.BluetoothStateChangeReceiver;
 import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
 import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
@@ -38,7 +37,6 @@ public interface ObjectGraph {
 
     void inject(ButtonFragment thingy);
 
-    void inject(StillnessTuningDialogFragment thingy);
     void inject(ButtonDetailsDialogFragment thingy);
     void inject(BeaconDetailsDialogFragment thingy);
     void inject(ViewNearbyBeaconsActivity thingy);

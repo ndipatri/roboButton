@@ -21,7 +21,6 @@ import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
-import com.ndipatri.iot.roboButton.fragments.StillnessTuningDialogFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
@@ -281,13 +280,6 @@ public class MainActivity extends RoboBaseActivity {
 
                 setProximalContextEnabled(!isProximalContextEnabled());
                 renderViews();
-
-                return true;
-
-            case R.id.stillness_tuning:
-
-                StillnessTuningDialogFragment dialog = new StillnessTuningDialogFragment();
-                dialog.show(getSupportFragmentManager().beginTransaction(), "stillness tuning dialog");
 
                 return true;
 
