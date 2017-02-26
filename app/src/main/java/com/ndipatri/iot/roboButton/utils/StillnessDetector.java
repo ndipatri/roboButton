@@ -1,235 +1,158 @@
 package com.ndipatri.iot.roboButton.utils;
 
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.os.Bundle;
-import android.text.TextUtils;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Handler;
 
-import com.android.annotations.NonNull;
-import com.android.annotations.Nullable;
-import com.google.android.gms.awareness.Awareness;
-import com.google.android.gms.awareness.fence.AwarenessFence;
-import com.google.android.gms.awareness.fence.DetectedActivityFence;
-import com.google.android.gms.awareness.fence.FenceState;
-import com.google.android.gms.awareness.fence.FenceUpdateRequest;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.common.api.PendingResult;
-import com.google.android.gms.common.api.ResultCallback;
-import com.google.android.gms.common.api.ResultCallbacks;
-import com.google.android.gms.common.api.Status;
+import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.events.UserActivityEvent;
+import com.squareup.otto.Subscribe;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class StillnessDetector {
-
-    public static final String STARTING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
-    public static final String STOPPING_STILL_AWARENESS_FENCE_ACTION = "startingStillAction";
-    public static final String STARTING_STILL_FENCE_KEY = "startingStillFence";
-    public static final String STOPPING_STILL_FENCE_KEY = "stoppingStillFence";
 
     private static RoboLogger Log = new RoboLogger(StillnessDetector.class);
 
     private BusProvider bus;
 
-    /**
-     * Provides the entry point to Google Play services.
-     */
-    protected GoogleApiClient googleApiClient;
+    private SensorManager sensorManager;
+    private Sensor motionSensor;
 
-    /**
-     * A receiver for DetectedActivity objects broadcast by the
-     * {@code ActivityDetectionIntentService}.
-     */
-    protected BroadcastReceiver awarenessBroadcastReceiver;
+    // Total sensor samples memory size
+    private int populationSize = 200;
 
-    private Context applicationContext;
+    // How many samples results in a reading
+    private int sampleSize = 50;
 
-    private boolean inMotion = false;
+    // This is how long we sleep in between cycles.
+    private int quietIntervalSeconds = 10;
 
-    public StillnessDetector(BusProvider bus, Context applicationContext) {
+    // These are the change thresholds that are used when comparing adjacent
+    // samples to determine motino.
+    private static final float deltaThresholdX = .20f;
+    private static final float deltaThresholdY = .20f;
+    private static final float deltaThresholdZ = .20f;
+
+    private List<Boolean> values = new ArrayList<>();
+
+    private Position previousPosition = null;
+
+    private int sampleCount = 0;
+
+    private Handler handler;
+
+    public StillnessDetector(BusProvider bus, Context context) {
         this.bus = bus;
-        this.bus.register(this);
-        this.applicationContext = applicationContext;
+        this.handler = new Handler();
 
-        createAwarenessAPIConnection();
+        this.bus.register(this);
+
+        sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+
+        startMotionSensor();
     }
 
     public boolean inMotion() {
-        return inMotion;
+        return getAverage(values);
     }
 
-    private void destroyAwarenessAPIConnection() {
-        unregisterAwarenessAPI();
-    }
+    private SensorEventListener sensorEventListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent sensorEvent) {
 
-    protected void createAwarenessAPIConnection() {
+            Position currentPosition = new Position(sensorEvent.values[0], sensorEvent.values[1], sensorEvent.values[2]);
+            sampleCount++;
 
-        Log.d("Starting Google API client...");
-        googleApiClient = new GoogleApiClient.Builder(applicationContext)
-                .addConnectionCallbacks(new GoogleApiClient.ConnectionCallbacks() {
-                    @Override
-                    public void onConnected(@Nullable Bundle bundle) {
-                        Log.d("GoogleClient connection successful.");
-                        initializeAwarenessAPI();
-                    }
+            if (null == previousPosition) {
+                previousPosition = currentPosition;
+                return;
+            }
 
-                    @Override
-                    public void onConnectionSuspended(int i) {
-                        // The connection to Google Play services was lost for some reason. We call connect() to
-                        // attempt to re-establish the connection.
-                        Log.d("GoogleClient connection suspended");
-                        googleApiClient.connect();
-                    }
-                })
-                .addOnConnectionFailedListener(new GoogleApiClient.OnConnectionFailedListener() {
-                    @Override
-                    public void onConnectionFailed(@NonNull ConnectionResult connectionResult) {
-                        Log.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.getErrorCode());
-                    }
-                })
-                .addApi(Awareness.API)
-                .build();
+            float motionChangeX = Math.abs(previousPosition.x - currentPosition.x)/Math.abs(previousPosition.x);
+            float motionChangeY = Math.abs(previousPosition.y - currentPosition.y)/Math.abs(previousPosition.y);
+            float motionChangeZ = Math.abs(previousPosition.z - currentPosition.z)/Math.abs(previousPosition.z);
 
-        if (!googleApiClient.isConnected()) {
-            if (!googleApiClient.isConnecting()) {
-                googleApiClient.connect();
+            boolean inMotion = false;
+            if (motionChangeX > deltaThresholdX ||
+                motionChangeY > deltaThresholdY ||
+                motionChangeZ > deltaThresholdZ) {
+
+                inMotion = true;
+            }
+
+            values.add(0, inMotion);
+
+            if (values.size() > populationSize) {
+                values.remove(values.size()-1);
+            }
+
+            if (sampleCount == sampleSize) {
+                Log.d("Sample acquired...");
+                Log.d(String.format("Motion changeX=%f, changeY=%f, changeZ=%f, inMotion=%b",
+                        motionChangeX,
+                        motionChangeY,
+                        motionChangeZ,
+                        inMotion));
+
+                bus.post(new UserActivityEvent());
+
+                stopMotionSensor();
+                new Handler().postDelayed(restartMotionSensorRunnable, quietIntervalSeconds*1000);
+                sampleCount = 0;
             }
         }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int i) {}
+    };
+
+    public void startMotionSensor() {
+        motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        sensorManager.registerListener(sensorEventListener, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
     }
 
-    protected void initializeAwarenessAPI() {
+    protected Runnable restartMotionSensorRunnable = () -> startMotionSensor();
 
-        awarenessBroadcastReceiver = new BroadcastReceiver() {
-
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                FenceState fenceState = FenceState.extract(intent);
-                String fenceKey = fenceState.getFenceKey();
-                Log.d(String.format("Received fence update with key=%s.", fenceKey));
-
-                if (TextUtils.equals(fenceState.getFenceKey(), STARTING_STILL_FENCE_KEY)) {
-                    switch (fenceState.getCurrentState()) {
-                        case FenceState.TRUE:
-                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is true ...");
-                            processInMotionStateChange(true);
-                            break;
-                        case FenceState.FALSE:
-                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is false ...");
-                        case FenceState.UNKNOWN:
-                            Log.d(STARTING_STILL_FENCE_KEY + " Fence is unknown ...");
-                            break;
-                    }
-                }
-
-                if (TextUtils.equals(fenceState.getFenceKey(), STOPPING_STILL_FENCE_KEY)) {
-                    switch (fenceState.getCurrentState()) {
-                        case FenceState.TRUE:
-                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is true ...");
-                            processInMotionStateChange(false);
-                            break;
-                        case FenceState.FALSE:
-                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is false ...");
-                        case FenceState.UNKNOWN:
-                            Log.d(STOPPING_STILL_FENCE_KEY + " Fence is unknown ...");
-                            break;
-                    }
-                }
-            }
-
-            protected void processInMotionStateChange(boolean inMotion) {
-                StillnessDetector.this.inMotion = inMotion;
-                bus.post(new UserActivityEvent());
-            }
-        };
-
-        createStartingStillFence();
-        createStoppingStillFence();
+    public void stopMotionSensor() {
+        sensorManager.unregisterListener(sensorEventListener);
+        handler.removeCallbacks(restartMotionSensorRunnable);
     }
 
-    private void createStartingStillFence() {
+    private class Position {
 
-        // The AwarenessAPI communicates Fence activity via Broadcast...
-        applicationContext.registerReceiver(awarenessBroadcastReceiver, new IntentFilter(STARTING_STILL_AWARENESS_FENCE_ACTION));
+        public Position(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
 
-        // Create PendingIntent for our Awareness Fence action...
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(applicationContext,
-                0,
-                new Intent(STARTING_STILL_AWARENESS_FENCE_ACTION),
-                PendingIntent.FLAG_UPDATE_CURRENT);
-
-        AwarenessFence stillFence = DetectedActivityFence.starting(DetectedActivityFence.STILL);
-
-        FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(STARTING_STILL_FENCE_KEY, stillFence, pendingIntent)
-                .build();
-
-        // Register for fence updates fence with our PendingIntent...
-        PendingResult fencePendingResult = Awareness.FenceApi.updateFences(googleApiClient, fenceUpdateRequest);
-
-        fencePendingResult.setResultCallback(new ResultCallback<Status>() {
-            @Override
-            public void onResult(@NonNull Status status) {
-                if (status.isSuccess()) {
-                    Log.d("StillStarting Fence was successfully registered.");
-                } else {
-                    Log.d("StillStarting Fence could not be registered: " + status);
-                }
-            }
-        });
+        float x;
+        float y;
+        float z;
     }
 
-    private void createStoppingStillFence() {
+    public boolean getAverage(List<Boolean> values) {
+        int sum = 0;
+        for (boolean value : values) {
+            sum += (value ? +1 : -1);
+        }
 
-        // The AwarenessAPI communicates Fence activity via Broadcast...
-        applicationContext.registerReceiver(awarenessBroadcastReceiver, new IntentFilter(STOPPING_STILL_AWARENESS_FENCE_ACTION));
-
-        // Create PendingIntent for our Awareness Fence action...
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(applicationContext,
-                0,
-                new Intent(STOPPING_STILL_AWARENESS_FENCE_ACTION),
-                PendingIntent.FLAG_UPDATE_CURRENT);
-
-        AwarenessFence stillFence = DetectedActivityFence.stopping(DetectedActivityFence.STILL);
-
-        FenceUpdateRequest fenceUpdateRequest = new FenceUpdateRequest.Builder()
-                .addFence(STOPPING_STILL_FENCE_KEY, stillFence, pendingIntent)
-                .build();
-
-        // Register for fence updates fence with our PendingIntent...
-        PendingResult fencePendingResult = Awareness.FenceApi.updateFences(googleApiClient, fenceUpdateRequest);
-
-        fencePendingResult.setResultCallback(new ResultCallback<Status>() {
-            @Override
-            public void onResult(@NonNull Status status) {
-                if (status.isSuccess()) {
-                    Log.d("StillStopping Fence was successfully registered.");
-                } else {
-                    Log.d("StillStopping Fence could not be registered: " + status);
-                }
-            }
-        });
+        return sum >= 0;
     }
 
-    private void unregisterAwarenessAPI() {
-        Awareness.FenceApi.updateFences(
-                googleApiClient,
-                new FenceUpdateRequest.Builder()
-                        .removeFence(STARTING_STILL_FENCE_KEY)
-                        .removeFence(STOPPING_STILL_FENCE_KEY)
-                        .build()).setResultCallback(new ResultCallbacks<Status>() {
-            @Override
-            public void onSuccess(@NonNull Status status) {
-                Log.d("Starting and Stopping Fences successfully removed.");
-                googleApiClient.disconnect();
-            }
-
-            @Override
-            public void onFailure(@NonNull Status status) {
-                Log.d("Starting and Stopping Fences COULD NOT be removed.");
-            }
-        });
+    @Subscribe
+    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
+        if (RBApplication.getInstance().isProximalContextEnabled())     {
+            stopMotionSensor();
+            startMotionSensor();
+        } else {
+            stopMotionSensor();
+        }
     }
 }
