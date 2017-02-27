@@ -74,6 +74,10 @@ public class SystemStateService extends Service {
 
     private Realm realm;
 
+    private Disposable stillnessDisposable;
+
+    private boolean inMotion;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -90,6 +94,20 @@ public class SystemStateService extends Service {
 
         registerForScreenWakeBroadcast();
         registerForBluetoothBroadcast();
+        stillnessDisposable = registerForStillnessDetection();
+    }
+
+    private Disposable registerForStillnessDetection() {
+        return stillnessDetector.getInMotionEvents().subscribe(
+                inMotion -> {
+                    Log.d("New Stillness Sample (" + inMotion + "')");
+                    SystemStateService.this.inMotion = inMotion;
+                    configureProvidersBasedOnSystemStateChange();
+                },
+
+                throwable -> {
+                    Log.e("Exception on inMotion steam.", throwable);
+                });
     }
 
     @Override
@@ -110,6 +128,10 @@ public class SystemStateService extends Service {
 
         unregisterForScreenWakeBroadcast();
         unregisterForBluetoothBroadcast();
+
+        if (null != stillnessDisposable) {
+            stillnessDisposable.dispose();
+        }
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
@@ -131,14 +153,14 @@ public class SystemStateService extends Service {
 
         if (bluetoothProvider.isBluetoothSupported() &&
             bluetoothProvider.isBluetoothEnabled() &&
-            (isScreenOn || stillnessDetector.inMotion())) {
+            (isScreenOn || inMotion)) {
 
             // We want to search for beacons even if proximalContext is
             // disabled as we display nearby beacon information regardless.
             shouldSearchForBeacons = true;
         }
 
-        if (isScreenOn || (RBApplication.getInstance().isProximalContextEnabled() && stillnessDetector.inMotion()))
+        if (isScreenOn || (RBApplication.getInstance().isProximalContextEnabled() && inMotion))
         {
             // If proximity is on, we need to have updated button state information even when in background
             // so the 'auto' feature works properly.

@@ -133,8 +133,9 @@ public class BeaconProximityHelper {
             subscriber.onNext(oauthToken);
             subscriber.onComplete();
         })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Observable<Beacon> activateBeacon(final Beacon apiBeacon) {
