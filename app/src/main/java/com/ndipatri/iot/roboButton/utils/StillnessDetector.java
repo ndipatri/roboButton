@@ -5,19 +5,18 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.os.Handler;
-
-import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
-import com.ndipatri.iot.roboButton.events.UserActivityEvent;
-import com.squareup.otto.Subscribe;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import io.reactivex.Observable;
+import io.reactivex.ObservableEmitter;
+import io.reactivex.ObservableOnSubscribe;
+import io.reactivex.disposables.Disposable;
+
 public class StillnessDetector {
 
-    private static RoboLogger Log = new RoboLogger(StillnessDetector.class);
+    private static RoboLogger LOG = new RoboLogger(StillnessDetector.class);
 
     private BusProvider bus;
 
@@ -27,106 +26,91 @@ public class StillnessDetector {
     // Total sensor samples memory size
     private int populationSize = 200;
 
-    // How many samples results in a reading
-    private int sampleSize = 50;
-
-    // This is how long we sleep in between cycles.
-    private int quietIntervalSeconds = 10;
-
-    // These are the change thresholds that are used when comparing adjacent
-    // samples to determine motino.
-    private static final float deltaThresholdX = .20f;
-    private static final float deltaThresholdY = .20f;
-    private static final float deltaThresholdZ = .20f;
-
-    private List<Boolean> values = new ArrayList<>();
-
-    private Position previousPosition = null;
-
-    private int sampleCount = 0;
-
-    private Handler handler;
+    private List<ObservableEmitter<Acceleration>> accelerationSubscribers = new ArrayList<>();
+    private Observable<Acceleration> accelerationObservable;
 
     public StillnessDetector(BusProvider bus, Context context) {
         this.bus = bus;
-        this.handler = new Handler();
 
         this.bus.register(this);
 
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
 
+        accelerationObservable = Observable.create(new ObservableOnSubscribe<Acceleration>() {
+            @Override
+            public void subscribe(ObservableEmitter<Acceleration> accelerationSubscriber) throws Exception {
+                LOG.d("Added motion subscriber.");
+                accelerationSubscribers.add(accelerationSubscriber);
+
+                accelerationSubscriber.setDisposable(new Disposable() {
+                    @Override
+                    public void dispose() {
+                        LOG.d("Removed motion subscriber.");
+                        accelerationSubscribers.remove(accelerationSubscriber);
+                    }
+
+                    @Override
+                    public boolean isDisposed() {
+                        return accelerationSubscribers.contains(accelerationSubscriber);
+                    }
+                });
+            }
+        });
+
         startMotionSensor();
     }
 
-    public boolean inMotion() {
-        return getAverage(values);
-    }
-
-    private SensorEventListener sensorEventListener = new SensorEventListener() {
-        @Override
-        public void onSensorChanged(SensorEvent sensorEvent) {
-
-            Position currentPosition = new Position(sensorEvent.values[0], sensorEvent.values[1], sensorEvent.values[2]);
-            sampleCount++;
-
-            if (null == previousPosition) {
-                previousPosition = currentPosition;
-                return;
-            }
-
-            float motionChangeX = Math.abs(previousPosition.x - currentPosition.x)/Math.abs(previousPosition.x);
-            float motionChangeY = Math.abs(previousPosition.y - currentPosition.y)/Math.abs(previousPosition.y);
-            float motionChangeZ = Math.abs(previousPosition.z - currentPosition.z)/Math.abs(previousPosition.z);
-
-            boolean inMotion = false;
-            if (motionChangeX > deltaThresholdX ||
-                motionChangeY > deltaThresholdY ||
-                motionChangeZ > deltaThresholdZ) {
-
-                inMotion = true;
-            }
-
-            values.add(0, inMotion);
-
-            if (values.size() > populationSize) {
-                values.remove(values.size()-1);
-            }
-
-            if (sampleCount == sampleSize) {
-                Log.d("Sample acquired...");
-                Log.d(String.format("Motion changeX=%f, changeY=%f, changeZ=%f, inMotion=%b",
-                        motionChangeX,
-                        motionChangeY,
-                        motionChangeZ,
-                        inMotion));
-
-                bus.post(new UserActivityEvent());
-
-                stopMotionSensor();
-                new Handler().postDelayed(restartMotionSensorRunnable, quietIntervalSeconds*1000);
-                sampleCount = 0;
-            }
-        }
-
-        @Override
-        public void onAccuracyChanged(Sensor sensor, int i) {}
-    };
-
-    public void startMotionSensor() {
+    private void startMotionSensor() {
         motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        sensorManager.registerListener(sensorEventListener, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        sensorManager.registerListener(new SensorEventListener() {
+            @Override
+            public void onSensorChanged(SensorEvent sensorEvent) {
+                for (ObservableEmitter<Acceleration> accelerationSubscriber : accelerationSubscribers) {
+                    accelerationSubscriber.onNext(new Acceleration(sensorEvent.values[0],
+                                                                   sensorEvent.values[1],
+                                                                   sensorEvent.values[2]));
+                }
+            }
+
+            @Override
+            public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+        }, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
     }
 
-    protected Runnable restartMotionSensorRunnable = () -> startMotionSensor();
+    public Observable<Boolean> getInMotionEvents() {
 
-    public void stopMotionSensor() {
-        sensorManager.unregisterListener(sensorEventListener);
-        handler.removeCallbacks(restartMotionSensorRunnable);
+        return accelerationObservable
+                // every two acceleration values
+                .buffer(2)
+
+                // we transform these into a boolean samples
+                .flatMap(accelerationPair -> Observable.just(accelerationPair.get(0).inMotion(accelerationPair.get(1))))
+
+                // every populationSize*.80, collection populationSize samples
+                .buffer(populationSize, (int) (populationSize * .80))
+
+                // now process this population
+                .flatMap(inMotionList -> {
+
+                    // average
+                    int sum = 0;
+                    for (boolean inMotion : inMotionList) {
+                        sum += (inMotion ? +1 : -1);
+                    }
+
+                    boolean inMotion = sum >= 0;
+                    LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size() + "' samples.");
+
+                    return Observable.just(inMotion);
+                })
+
+                // only emit if change from previous value
+                .distinctUntilChanged();
     }
 
-    private class Position {
+    private class Acceleration {
 
-        public Position(float x, float y, float z) {
+        public Acceleration(float x, float y, float z) {
             this.x = x;
             this.y = y;
             this.z = z;
@@ -135,24 +119,18 @@ public class StillnessDetector {
         float x;
         float y;
         float z;
-    }
 
-    public boolean getAverage(List<Boolean> values) {
-        int sum = 0;
-        for (boolean value : values) {
-            sum += (value ? +1 : -1);
-        }
+        /**
+         * @param other
+         * @return Returns true if the change between these two accelerations
+         * (a.k.a first derivative, velocity) represents a change in position (aka motion)
+         */
+        public boolean inMotion(Acceleration other) {
+            float motionChangeX = Math.abs(other.x - x) / Math.abs(other.x);
+            float motionChangeY = Math.abs(other.y - y) / Math.abs(other.y);
+            float motionChangeZ = Math.abs(other.z - z) / Math.abs(other.z);
 
-        return sum >= 0;
-    }
-
-    @Subscribe
-    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
-        if (RBApplication.getInstance().isProximalContextEnabled())     {
-            stopMotionSensor();
-            startMotionSensor();
-        } else {
-            stopMotionSensor();
+            return motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
         }
     }
 }
