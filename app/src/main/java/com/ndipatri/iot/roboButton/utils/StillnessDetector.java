@@ -83,7 +83,8 @@ public class StillnessDetector {
                 // every two acceleration values
                 .buffer(2)
 
-                // we transform these into a boolean samples
+                // we transform these into a boolean samples.. 'true' if the two acceleration
+                // values differ enough to be considered velocity...
                 .flatMap(accelerationPair -> Observable.just(accelerationPair.get(0).inMotion(accelerationPair.get(1))))
 
                 // every populationSize*.80, collection populationSize samples

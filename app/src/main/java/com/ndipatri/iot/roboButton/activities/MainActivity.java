@@ -23,6 +23,7 @@ import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
@@ -36,6 +37,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 
 public class MainActivity extends RoboBaseActivity {
@@ -79,6 +81,8 @@ public class MainActivity extends RoboBaseActivity {
 
     Set<String> addedButtonTags = new HashSet<>();
 
+    Disposable stillnessDisposable;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -99,6 +103,7 @@ public class MainActivity extends RoboBaseActivity {
         bus.register(this);
 
         realm = Realm.getDefaultInstance();
+        stillnessDisposable = registerForStillnessDetection();
     }
 
     @Override
@@ -120,6 +125,10 @@ public class MainActivity extends RoboBaseActivity {
         bus.unregister(this);
 
         removeButtons();
+
+        if (null != stillnessDisposable) {
+            stillnessDisposable.dispose();
+        }
     }
 
     protected void renderViews() {
@@ -199,13 +208,6 @@ public class MainActivity extends RoboBaseActivity {
             nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
             nearbyBeaconThresholdTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
 
-            // NJD TODO - StillnessDetector.. move following into subscribe block
-            if (true) {
-                nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-            } else {
-                nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-                nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
-            }
             nearbyBeaconUserStatusTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
         } else {
             hideStatusViews();
@@ -285,6 +287,20 @@ public class MainActivity extends RoboBaseActivity {
             default:
                 return super.onOptionsItemSelected(item);
         }
+    }
+
+    private Disposable registerForStillnessDetection() {
+        return stillnessDetector.getInMotionEvents().subscribe(
+                inMotion -> {
+                    if (inMotion) {
+                        nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
+                    } else {
+                        nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
+                        nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
+                    }
+                },
+
+                throwable -> {});
     }
 
     @Subscribe
