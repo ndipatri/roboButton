@@ -9,6 +9,7 @@ import android.content.ServiceConnection;
 import android.os.RemoteException;
 
 import com.google.common.base.Optional;
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
@@ -82,9 +83,7 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
     }
 
     private void initializeRegion() {
-
-        // first 10 bytes SHA-1 hash of domain (com.ndipatri)
-        Identifier nicksBeaconNamespaceId = Identifier.parse("0x4F0E468380A862A18008");
+        Identifier nicksBeaconNamespaceId = Identifier.parse(context.getResources().getString(R.string.beaconNamespaceId));
         scanRegion = new Region("nicks-beacon-region", nicksBeaconNamespaceId, null, null);
     }
 

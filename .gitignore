@@ -10,3 +10,4 @@ gen/com/ndipatri/roboButton/Manifest.java
 gen/com/ndipatri/roboButton/R.java
 build/intermediates/proguard-files/proguard-android-optimize.txt-2.2.1
 build/intermediates/proguard-files/proguard-android.txt-2.2.1
+gradle.properties
