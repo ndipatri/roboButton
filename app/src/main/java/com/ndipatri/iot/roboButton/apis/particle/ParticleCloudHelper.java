@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
 import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
@@ -68,9 +69,7 @@ public class ParticleCloudHelper {
                 ParticleCloudSDK.init(context);
                 // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
                 // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
-                ParticleCloudSDK.getCloud().logIn("ndipatri@gmail.com", "w6d@Pj6Le17o");
-
-                //ParticleCloudSDK.getCloud().signUpAndLogInWithCustomer("robobutton123@gmail.com", "vAztuHsjPH!6", "1775");
+                ParticleCloudSDK.getCloud().logIn(context.getResources().getString(R.string.particlePhotonLogin), context.getResources().getString(R.string.particlePhotonPassword));
             } catch (ParticleCloudException e) {
                 Log.e("Exception while initializing Particle cloud.", e);
                 subscriber.onError(e);

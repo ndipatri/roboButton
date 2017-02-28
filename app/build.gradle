@@ -42,6 +42,11 @@ android {
         applicationId "com.ndipatri.iot.roboButton"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
         proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+
+        // pull in properties from 'gradle.properties' in 'app' directory
+        resValue("string", "particlePhotonLogin", particlePhotonLogin)
+        resValue("string", "particlePhotonPassword", particlePhotonPassword)
+        resValue("string", "beaconNamespaceId", beaconNamespaceId)
     }
     packagingOptions {
         exclude 'META-INF/LICENSE.txt'
