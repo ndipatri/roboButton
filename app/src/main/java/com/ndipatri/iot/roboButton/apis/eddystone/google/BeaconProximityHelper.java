@@ -64,7 +64,7 @@ public class BeaconProximityHelper {
 
     private final BeaconProximityAPI beaconProximityAPI;
 
-    private AttachmentCache attachmentCache = new AttachmentCache(5 * 60 * 1000);
+    private AttachmentCache attachmentCache = new AttachmentCache();
 
     public BeaconProximityHelper(final BeaconProximityAPI beaconProximityAPI,
                                  final BusProvider bus,
@@ -374,11 +374,9 @@ public class BeaconProximityHelper {
 
     private class AttachmentCache {
 
-        protected long attachmentLifeMillis;
-
-        public AttachmentCache(long attachmentLifeMillis) {
-            this.attachmentLifeMillis = attachmentLifeMillis;
-        }
+        // Every 30 minutes to save on API calls... The only way this is a problem is if
+        // you have two devices changing the same beacon attachment info.
+        protected long attachmentLifeMillis = 30 * 60 * 1000;
 
         private class TimedAttachment {
             BeaconAttachment attachment;
