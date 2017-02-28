@@ -28,6 +28,8 @@ import java.io.InvalidClassException;
 import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import io.reactivex.Completable;
 import io.reactivex.Observable;
@@ -44,6 +46,8 @@ import io.reactivex.schedulers.Schedulers;
  * simple failure feedback with UI (currently Toasts).
  */
 public class BeaconProximityHelper {
+
+    private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 5000;
 
     private static RoboLogger Log = new RoboLogger(BeaconProximityHelper.class);
 
@@ -293,6 +297,10 @@ public class BeaconProximityHelper {
                             return Observable.just(newAttachment);
                         }
                     })
+
+                    .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS,
+                             Observable.create(subscriber -> subscriber.onError(new TimeoutException())))
+
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread());
         }
@@ -357,6 +365,8 @@ public class BeaconProximityHelper {
 
                     subscriber.onComplete();
                 })
+
+                .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
