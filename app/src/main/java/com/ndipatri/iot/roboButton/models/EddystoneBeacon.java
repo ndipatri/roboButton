@@ -19,9 +19,6 @@ public class EddystoneBeacon implements Comparable {
 
     public static final int BEACON_MAX_RANGE_DEFAULT = 5;
 
-    // Distance above or below threshold where schmitt trigger will fire.
-    public static final int SCHMITT_TRIGGER_PIVOT = 1;
-
     private String hardwareAddress;
     private String namespaceHex;
     private String instanceHex;
@@ -141,13 +138,7 @@ public class EddystoneBeacon implements Comparable {
         this.currentDistance = currentDistance;
 
         int distanceThreshold = getDistanceThreshold();
-
-        //
-        // schmitt trigger --> https://en.wikipedia.org/wiki/Schmitt_trigger
-        // 'isInRange' is the lower value in the typical schmitt trigger diagram..
-        //
-        this.inRange = currentDistance <= (inRange ? distanceThreshold + SCHMITT_TRIGGER_PIVOT :
-                                                     distanceThreshold - SCHMITT_TRIGGER_PIVOT);
+        this.inRange = currentDistance <= distanceThreshold;
     }
 
     public void setIsInRange(boolean inRange) {
