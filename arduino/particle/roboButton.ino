@@ -35,7 +35,7 @@ String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
 #define PIXEL_PIN D2
-#define PIXEL_COUNT 16
+#define PIXEL_COUNT 24
 #define PIXEL_TYPE WS2812B
 
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
