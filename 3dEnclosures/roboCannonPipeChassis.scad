@@ -13,7 +13,7 @@ module ignitionCap() {
             }
                   
             // lower male threads
-            translate([0,0,-25]) {
+            translate([0,0,-23]) {
                 trapezoidThread(
                     length=15, 		
                     pitch=3, 			
@@ -49,6 +49,87 @@ module ignitionCap() {
             cylinder(h=30, r=4);
         }        
     }
+}
+
+module spinConnectorHolder() {          
+
+    // slip ring retainer
+    difference() {
+        // main body
+        translate([0,0,-10]) {
+            cylinder(h=10, r=20);
+        } 
+        
+        // side cutout large
+        translate([5,-20,-10]) {     
+            cube([40, 40, 30]);
+        }
+        
+        // outer center cutout
+        translate([0,0,-9]) {
+            cylinder(h=10, r=6.25);
+        }    
+ 
+        // inner center cutout
+        translate([0,0,-13]) {
+            cylinder(h=10, r=3);
+        }  
+ 
+        // side cutout small
+        translate([0, -1,-12]) {     
+            cube([7, 2, 4]);
+        }      
+    }     
+
+
+     // upper
+    difference() {
+
+        cylinder(h=20, r=25);
+        cylinder(h=22, r=21);            
+                    
+        // upper female threads
+        translate([0,0,5]) {
+            trapezoidThread(
+                length=18, 		
+                pitch=3, 			
+                pitchRadius=23, 	
+                threadHeightToPitch=0.5,
+                profileRatio=0.5, 
+                threadAngle=20,			
+                RH=true, 				
+                clearance=0.1, 			
+                backlash=0.1, 			
+                stepsPerTurn=24,			
+                showVertices=false);      
+        }       
+    }   
+
+    // lower
+    difference() {  
+
+        // lower male threads
+        translate([0,0,-12]) {
+            trapezoidThread(
+                length=15, 		
+                pitch=3, 			
+                pitchRadius=22, 	
+                threadHeightToPitch=0.5,
+                profileRatio=0.5, 
+                threadAngle=20,			
+                RH=true, 				
+                clearance=0.1, 			
+                backlash=0.1, 			
+                stepsPerTurn=24,			
+                showVertices=false);      
+        }       
+   
+        // lower cutout
+        translate([0,0,-15]) {
+            cylinder(h=25, r=20);
+        }  
+    }   
+         
 }
 
 
@@ -266,9 +347,15 @@ module mount() {
 }
 
 
-//color("Green") {
-//    translate([0,0,310]) {
-//        ignitionCap();
+color("Green") {
+    translate([0,0,380]) {
+        ignitionCap();
+    }
+}
+
+//color("Red") {
+//    translate([0,0,330]) {
+//        spinConnectorHolder();
 //    }
 //}
 //
@@ -293,13 +380,13 @@ module mount() {
 //        lightCapLid();
 //    }
 //}
-
-color("Red") {
-    translate([50,50,25]) {
-        mount();
-    }    
-}
-
+//
+//color("Red") {
+//    translate([50,50,25]) {
+//        mount();
+//    }    
+//}
+//
 
 
 
