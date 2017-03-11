@@ -91,11 +91,6 @@
 -keep class org.apache.commons.codec.** { *; }
 -keepclassmembers class org.apache.commons.codec.** { public *; }
 
--keepclassmembers class ** {
-    @com.squareup.otto.Subscribe public *;
-    @com.squareup.otto.Produce public *;
-}
-
 -keep class org.joda.time.DateTime { *; }
 -keepclassmembers class org.joda.time.DateTime { public *; }
 

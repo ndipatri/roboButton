@@ -1,5 +1,6 @@
 package com.ndipatri.iot.roboButton.fragments;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
@@ -10,10 +11,10 @@ import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
 import com.ndipatri.iot.roboButton.models.Button;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.views.ProgressView;
 
@@ -23,35 +24,14 @@ import butterknife.InjectView;
 import butterknife.Views;
 import io.realm.Realm;
 
-/**
- * It is assumed that this Fragment is created with the 'buttonId' of a button that is currently
- * communicating with our application.
- * <p>
- * This fragment maintains a visual representation of the current state of the associated button.
- * <p>
- * By tapping on the button, you request to toggle the current state of the device.  While this
- * request is pending, the button will be shown 'yellow'.  The 'ON' state is green; the 'OFF' state
- * is red.  A request is executed by emitting a 'ButtonStateChangeRequest event on the Otto bus.
- * <p>
- * Long-pressing on the button launches the ButtonDetailsDialogFragment.
- * <p>
- * In addition to responding to user input, this fragment also listens for incoming 'ButtonStateChange'
- * events over the Otto bus.
- * <p>
- * The current button state is maintained by the ButtonDao; this fragment is stateless.
- * <p>
- * This fragment does not have to worry about button communication fails.  When the real button is no longer
- * communicating with this application, this fragment will be destroyed automatically.
- */
 public class ButtonFragment extends Fragment {
 
     private static RoboLogger Log = new RoboLogger(ButtonFragment.class);
 
     @Inject
-    BusProvider bus;
+    ButtonDao buttonDao;
 
-    // This is a 'live' Realm object.  As such, it should not be modified
-    // only observed.
+    // This is a 'live' Realm object.
     private Button liveButton;
 
     private Realm realm;
@@ -105,9 +85,8 @@ public class ButtonFragment extends Fragment {
         super.onResume();
 
         realm = Realm.getDefaultInstance();
-        bus.register(this);
 
-        liveButton = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        liveButton = buttonDao.getButtonById(realm, getButtonId());
         if (null != liveButton) {
 
             getView().setOnClickListener(v -> {
@@ -115,12 +94,17 @@ public class ButtonFragment extends Fragment {
                     Log.d("Button Pressed!");
                     imageView.setAlpha(.75f); // so the user has immediate feedback before
                                               // actual button state changes to 'pending' state.
-                    bus.post(new ToggleButtonStateRequest(ButtonFragment.this.getButtonId()));
+                    Intent toggleIntent = new Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION);
+                    toggleIntent.putExtra(SystemStateService.BUTTON_ID, getButtonId());
+                    getActivity().sendBroadcast(toggleIntent);
                 }
             });
 
             // Here we track any changes to our live button!
-            liveButton.addChangeListener(element -> ButtonFragment.this.updateButtonVisualState());
+            liveButton.addChangeListener(element -> {
+                Log.d("Button change detected ...");
+                ButtonFragment.this.updateButtonVisualState();
+            });
 
         } else {
             // Expect to be destroyed
@@ -135,7 +119,6 @@ public class ButtonFragment extends Fragment {
         super.onPause();
 
         realm.close();
-        bus.unregister(this);
     }
 
     public String getButtonId() {

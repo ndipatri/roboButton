@@ -20,7 +20,6 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -30,6 +29,7 @@ import butterknife.InjectView;
 import butterknife.Views;
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
+import io.realm.Realm;
 
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
@@ -48,15 +48,15 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     TextView rangeTextView;
 
     @Inject
-    BusProvider bus;
-
-    @Inject
     BeaconProximityHelper beaconProximityHelper;
 
     @Inject
-    protected BeaconDao beaconDao;
+    BeaconDao beaconDao;
 
-    protected EddystoneBeacon beacon;
+    private Realm realm;
+
+    // This serves as a DTO not a DAO.. so it's detached.
+    protected EddystoneBeacon detachedBeacon;
 
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
@@ -89,19 +89,32 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
+        Optional<EddystoneBeacon> beaconToUpdateOptional = beaconDao.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
+        if (!beaconToUpdateOptional.isPresent()) {
+            Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
+            dismiss();
+
+            return null;
+        }
+
+        // We're now using this as a simple DTO.. not a DAO..
+        detachedBeacon = realm.copyFromRealm(beaconToUpdateOptional.get());
+
         builder.setTitle(dialogTitle)
                 //.setCustomTitle(titleView)
                 .setView(dialogView)
                 .setNeutralButton("Done", (dialog, which) -> {
 
-                    EddystoneBeacon updatedBeacon = new EddystoneBeacon(beacon);
-                    updatedBeacon.setDescription(descriptionEditText.getText().toString());
-                    updatedBeacon.setDistanceThreshold(Integer.parseInt(rangeTextView.getText().toString()));
+                    String updatedDescription = descriptionEditText.getText().toString();
+                    int updatedDistanceThreshold = Integer.parseInt(rangeTextView.getText().toString());
 
-                    if (!beacon.getDescription().equals(updatedBeacon.getDescription()) ||
-                        !beacon.getDistanceThreshold().equals(updatedBeacon.getDistanceThreshold())) {
+                    if (!detachedBeacon.getDescription().equals(updatedDescription) ||
+                        !detachedBeacon.getDistanceThreshold().equals(updatedDistanceThreshold)) {
 
-                        updateBeacon(updatedBeacon);
+                        detachedBeacon.setDescription(updatedDescription);
+                        detachedBeacon.setDistanceThreshold(updatedDistanceThreshold);
+
+                        updateBeacon(detachedBeacon);
                     }
                 });
 
@@ -116,44 +129,28 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onPause() {
-        super.onPause();
-        bus.unregister(this);
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        bus.register(this);
-    }
-
-    @Override
     public void onAttach(Context context) {
         super.onAttach(context);
 
         beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(context);
+
+        realm = Realm.getDefaultInstance();
     }
 
-    protected Optional<EddystoneBeacon> getBeacon() {
-        return beaconDao.getBeacon(getBeaconHardwareAddress());
+    @Override
+    public void onDetach() {
+        super.onDetach();
+
+        realm.close();
     }
 
     protected void setupViews() {
-        final Optional<EddystoneBeacon> beaconOptional = getBeacon();
+        descriptionEditText.setText(detachedBeacon.getDescription());
 
-        if (!beaconOptional.isPresent()) {
-            Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
-            dismiss();
-        }
-
-        beacon = beaconOptional.get();
-
-        descriptionEditText.setText(beacon.getDescription());
-
-        rangeTextView.setText(Integer.toString(beacon.getDistanceThreshold()));
+        rangeTextView.setText(Integer.toString(detachedBeacon.getDistanceThreshold()));
         rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
 
-        sensitivitySeekbar.setProgress(beacon.getDistanceThreshold());
+        sensitivitySeekbar.setProgress(detachedBeacon.getDistanceThreshold());
         sensitivitySeekbar.setMax(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT); // a range value between 0 and 5
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
 

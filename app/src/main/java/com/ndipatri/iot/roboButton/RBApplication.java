@@ -1,46 +1,43 @@
 package com.ndipatri.iot.roboButton;
 
 import android.app.Application;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.PowerManager;
+import android.preference.PreferenceManager;
+import android.util.Log;
 
+import com.f2prateek.rx.preferences2.Preference;
+import com.f2prateek.rx.preferences2.RxSharedPreferences;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
-import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
-import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
-import com.ndipatri.iot.roboButton.utils.ActivityWatcher;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
 
 import javax.inject.Inject;
 
 import io.realm.Realm;
+import io.realm.RealmConfiguration;
 
 public class RBApplication extends Application {
 
     private static RoboLogger Log = new RoboLogger(RBApplication.class);
 
-    public static final String APPLICATION_PREFS = "RoboButton.prefs";
-
-    // This is useful for knowing when to send/clear-out notifications
-    private boolean inBackground = true;
+    private ApplicationWatcher.APP_STATE appState = ApplicationWatcher.APP_STATE.BACKGROUND;
 
     private ObjectGraph graph;
 
     private static RBApplication instance = null;
-    // endregion
 
     public RBApplication() {
         instance = this;
     }
 
+    private RxSharedPreferences sharedPreferences;
+
     @Inject
-    BusProvider bus;
+    protected ApplicationWatcher applicationWatcher;
 
     @Override
     public void onCreate() {
@@ -49,34 +46,21 @@ public class RBApplication extends Application {
         getGraph().inject(this);
 
         Realm.init(this);
+        RealmConfiguration config = new RealmConfiguration
+                .Builder()
+                .deleteRealmIfMigrationNeeded()
+                .build();
 
-        ActivityWatcher activityWatcher = new ActivityWatcher();
-        activityWatcher.registerActivityWatcherCallbacks(new ActivityWatcher.ActivityWatcherCallbacks() {
+        sharedPreferences = RxSharedPreferences.create(PreferenceManager.getDefaultSharedPreferences(this));
 
-            @Override
-            public void onAnyActivityStarted() {
-
-                if (inBackground) {
-                    inBackground = false;
-                    onForeground();
-                }
-            }
-
-            @Override
-            public void onLastActivityStopped() {
-                inBackground = true;
-                onBackground();
-            }
+        applicationWatcher.getAppState().subscribe(appState -> {
+            Log.d("Application state updated (" + appState + ").");
+            RBApplication.this.appState = appState;
         });
-        registerActivityLifecycleCallbacks(activityWatcher);
     }
 
     public boolean isInBackground() {
-        return inBackground;
-    }
-
-    public void setGraph(ObjectGraph graph) {
-        this.graph = graph;
+        return appState == ApplicationWatcher.APP_STATE.BACKGROUND;
     }
 
     public synchronized ObjectGraph getGraph() {
@@ -87,87 +71,54 @@ public class RBApplication extends Application {
         return graph;
     }
 
-    public synchronized void clearGraph() {
-        graph = null;
-    }
-
     public static RBApplication getInstance() {
         return instance;
     }
 
-    protected void onForeground() {
-        Log.d("Application foregrounded...");
-
-        bus.post(new ApplicationFocusChangeEvent());
-    }
-
-    protected void onBackground() {
-        Log.d("Application backgrounded...");
-
-        bus.post(new ApplicationFocusChangeEvent());
-    }
-
-    protected void setPreference(final String key, final int value) {
-        SharedPreferences preferences = getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE);
-        preferences.edit().putInt(key, value).apply();
-    }
-
-    protected void setPreference(final String key, final boolean value) {
-        SharedPreferences preferences = getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE);
-        preferences.edit().putBoolean(key, value).apply();
-    }
-
-    protected void setPreference(final String key, final String value) {
-        SharedPreferences preferences = getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE);
-        preferences.edit().putString(key, value).apply();
-    }
-
-    protected String getStringPreference(final String key, final String defaultValue) {
-        return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getString(key, defaultValue);
-    }
-
-    protected boolean getBooleanPreference(final String key, final boolean defaultValue) {
-        return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getBoolean(key, defaultValue);
-    }
-
-    protected int getIntegerPreference(final String key, final int defaultValue) {
-        return getSharedPreferences(APPLICATION_PREFS, Context.MODE_PRIVATE).getInt(key, defaultValue);
-    }
-
     public void setGoogleAccountForOAuth(final String googleAccount) {
-        setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", googleAccount);
+        getGoogleAccountForOAuth().set(googleAccount);
     }
 
     public void clearGoogleAccountForOAuth() {
-        setPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
+        setGoogleAccountForOAuth(null);
     }
 
-    public String getGoogleAccountForOAuth() {
-        return getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null);
+    public Preference<String> getGoogleAccountForOAuth() {
+        return sharedPreferences.getString("GOOGLE_ACCOUNT_FOR_OAUTH", null);
     }
 
     public boolean hasGoogleAccountForOAuth() {
-        return !Strings.isNullOrEmpty(getStringPreference("GOOGLE_ACCOUNT_FOR_OAUTH", null));
+        return !Strings.isNullOrEmpty(getGoogleAccountForOAuth().get());
     }
 
-    public boolean getAutoModeEnabled() {
-        return getBooleanPreference("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
+    public boolean isAutoModeEnabled() {
+        //noinspection ConstantConditions
+        // default value guaranteed
+        return getAutoModeEnabled().get();
+    }
+
+    public Preference<Boolean> getAutoModeEnabled() {
+        return sharedPreferences.getBoolean("AUTO_MODE_ENABLED_FLAG", getResources().getBoolean(R.bool.auto_mode_enabled_default));
     }
 
     public void setAutoModeEnabled(final boolean autoModeEnabledFlag) {
-        setPreference("AUTO_MODE_ENABLED_FLAG", autoModeEnabledFlag);
+        getAutoModeEnabled().set(autoModeEnabledFlag);
     }
 
     public boolean isProximalContextEnabled() {
-        return getBooleanPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", getResources().getBoolean(R.bool.proximal_context_enabled_default));
+        //noinspection ConstantConditions
+        // default value guaranteed
+        return getProximalContextEnabled().get();
+    }
+
+    public Preference<Boolean> getProximalContextEnabled() {
+        return sharedPreferences.getBoolean("PROXIMAL_CONTEXT_ENABLED_FLAG", getResources().getBoolean(R.bool.proximal_context_enabled_default));
     }
 
     public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
-        setPreference("PROXIMAL_CONTEXT_ENABLED_FLAG", proximalContextEnabledFlag);
+        getProximalContextEnabled().set(proximalContextEnabledFlag);
 
         startService(new Intent(this, SystemStateService.class));
-
-        bus.post(new ProximalContextModeChange());
     }
 
     public boolean isScreenOn() {

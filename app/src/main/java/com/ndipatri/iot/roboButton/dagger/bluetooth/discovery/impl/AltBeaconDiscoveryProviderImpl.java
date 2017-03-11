@@ -1,6 +1,5 @@
 package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
 
-
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
@@ -15,7 +14,6 @@ import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.altbeacon.beacon.Beacon;
@@ -28,7 +26,7 @@ import org.altbeacon.beacon.RangeNotifier;
 import org.altbeacon.beacon.Region;
 import org.altbeacon.beacon.service.RangedBeacon;
 
-import java.util.Collection;
+import io.realm.Realm;
 
 public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
@@ -42,17 +40,14 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
     protected BeaconProximityHelper beaconProximityHelper;
 
-    private BusProvider bus;
-
     private boolean isConnectedToBeaconService = false;
     private boolean isScanning = false;
 
     private Region scanRegion;
 
-    public AltBeaconDiscoveryProviderImpl(Context context, BusProvider bus, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        super(context, bus, beaconDao, beaconProximityHelper);
+    public AltBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
+        super(context, beaconDao, beaconProximityHelper);
         this.context = context;
-        this.bus = bus;
         this.beaconDao = beaconDao;
         this.beaconProximityHelper = beaconProximityHelper;
 
@@ -199,23 +194,19 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         protected void regionExited(Region region) {
             try {
                 beaconManager.stopRangingBeaconsInRegion(region);
-                declarAllBeaconsLost();
+                beaconDao.declareAllLost();
             } catch (RemoteException e) {
                 Log.e("Unable to stop ranging.", e);
             }
         }
     };
 
-    protected RangeNotifier rangeNotifier = new RangeNotifier() {
+    protected RangeNotifier rangeNotifier = (nearbyBeacons, region) -> {
 
-        @Override
-        public void didRangeBeaconsInRegion(Collection<Beacon> nearbyBeacons, Region region) {
+        Log.d("Ranging update.  Nearby Beacons='" + nearbyBeacons + "', Region='" + region + "'.");
 
-            Log.d("Ranging update.  Nearby Beacons='" + nearbyBeacons + "', Region='" + region + "'.");
-
-            for (Beacon nearbyBeacon : nearbyBeacons) {
-                processNearbyBeacon(nearbyBeacon);
-            }
+        for (Beacon nearbyBeacon : nearbyBeacons) {
+            processNearbyBeacon(nearbyBeacon);
         }
     };
 
@@ -223,36 +214,42 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         // UID Frame
         if (nearbyBeacon.getServiceUuid() == 0xfeaa && nearbyBeacon.getBeaconTypeCode() == 0x00) {
 
-            Identifier namespaceId = nearbyBeacon.getId1();
-            Identifier instanceId = nearbyBeacon.getId2();
+            Realm realm = Realm.getDefaultInstance();
+            try {
 
-            EddystoneBeacon discoveredEddystoneBeacon;
+                Identifier namespaceId = nearbyBeacon.getId1();
+                Identifier instanceId = nearbyBeacon.getId2();
 
-            Optional<EddystoneBeacon> eddystoneBeaconOptional = getExistingBeacon(nearbyBeacon.getBluetoothAddress());
-            if (eddystoneBeaconOptional.isPresent()) {
-                discoveredEddystoneBeacon = eddystoneBeaconOptional.get();
-            } else {
-                discoveredEddystoneBeacon =
-                        new EddystoneBeacon(nearbyBeacon.getBluetoothAddress(),
-                                namespaceId.toHexString().substring(2), // remove leading '0x'
-                                instanceId.toHexString().substring(2),  // remove leading '0x'
-                                context);
+                EddystoneBeacon detachedEddystoneBeacon;
+
+                Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, nearbyBeacon.getBluetoothAddress());
+                if (eddystoneBeaconOptional.isPresent()) {
+                    detachedEddystoneBeacon = realm.copyFromRealm(eddystoneBeaconOptional.get());
+                } else {
+                    detachedEddystoneBeacon =
+                            new EddystoneBeacon(nearbyBeacon.getBluetoothAddress(),
+                                    namespaceId.toHexString().substring(2), // remove leading '0x'
+                                    instanceId.toHexString().substring(2),  // remove leading '0x'
+                                    context);
+                }
+
+                int currentDistance = (int) nearbyBeacon.getDistance();
+                detachedEddystoneBeacon.setCurrentDistance(currentDistance);
+                Log.d("EddystoneBeacon detected at distance '" + currentDistance + "', (" + detachedEddystoneBeacon + "), (rssi='" + nearbyBeacon.getRssi() + "')!");
+
+                // Do we have telemetry data?
+                if (nearbyBeacon.getExtraDataFields().size() > 0) {
+                    long batteryMilliVolts = nearbyBeacon.getExtraDataFields().get(1);
+                    detachedEddystoneBeacon.setBatteryVoltage((short) batteryMilliVolts);
+
+                    int tempFahenheit = (int) ((nearbyBeacon.getExtraDataFields().get(2)) / 100);
+                    detachedEddystoneBeacon.setTemperature(tempFahenheit);
+                }
+
+                processBeaconFound(detachedEddystoneBeacon);
+            } finally {
+                realm.close();
             }
-
-            int currentDistance = (int) nearbyBeacon.getDistance();
-            discoveredEddystoneBeacon.setCurrentDistance(currentDistance);
-            Log.d("EddystoneBeacon detected at distance '" + currentDistance + "', (" + discoveredEddystoneBeacon + "), (rssi='" + nearbyBeacon.getRssi() + "')!");
-
-            // Do we have telemetry data?
-            if (nearbyBeacon.getExtraDataFields().size() > 0) {
-                long batteryMilliVolts = nearbyBeacon.getExtraDataFields().get(1);
-                discoveredEddystoneBeacon.setBatteryVoltage((short) batteryMilliVolts);
-
-                int tempFahenheit = (int) ((nearbyBeacon.getExtraDataFields().get(2))/100);
-                discoveredEddystoneBeacon.setTemperature(tempFahenheit);
-            }
-
-            processBeaconFound(discoveredEddystoneBeacon);
         }
     }
 }

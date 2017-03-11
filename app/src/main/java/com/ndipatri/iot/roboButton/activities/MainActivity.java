@@ -1,6 +1,7 @@
 package com.ndipatri.iot.roboButton.activities;
 
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -8,26 +9,19 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 
+import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
-import com.ndipatri.iot.roboButton.events.ButtonLostEvent;
-import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
-import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.services.SystemStateService;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
-import com.squareup.otto.Subscribe;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -39,6 +33,7 @@ import butterknife.InjectView;
 import butterknife.Views;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
+import io.realm.RealmResults;
 
 public class MainActivity extends RoboBaseActivity {
 
@@ -46,12 +41,16 @@ public class MainActivity extends RoboBaseActivity {
     BeaconDao beaconDao;
 
     @Inject
-    BusProvider bus;
+    ButtonDao buttonDao;
 
     @Inject
     StillnessDetector stillnessDetector;
 
     private Realm realm;
+
+    private RealmResults<EddystoneBeacon> allBeacons;
+
+    private RealmResults<Button> allConnectedButtons;
 
     private static RoboLogger Log = new RoboLogger(MainActivity.class);
 
@@ -82,6 +81,8 @@ public class MainActivity extends RoboBaseActivity {
     Set<String> addedButtonTags = new HashSet<>();
 
     Disposable stillnessDisposable;
+    Disposable screenWakeDisposable;
+    Disposable proximalContextChangedDisposable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,17 +101,33 @@ public class MainActivity extends RoboBaseActivity {
     public void onResume() {
         super.onResume();
 
-        bus.register(this);
-
         realm = Realm.getDefaultInstance();
+
         stillnessDisposable = registerForStillnessDetection();
+        screenWakeDisposable = registerForScreenWakeBroadcast();
+        proximalContextChangedDisposable = registerForProximalContextChanged();
+    }
+
+    private Disposable registerForProximalContextChanged() {
+        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
+            Log.d("ProximalContextEnabled change detected ...");
+            renderViews();
+        });
     }
 
     @Override
     protected void onResumeFragments() {
         super.onResumeFragments();
 
-        realm.addChangeListener(element -> renderViews());
+        allBeacons = beaconDao.getAllBeacons(realm);
+        allBeacons.addChangeListener(element -> {
+            Log.d("Change detected in beacons...");
+            renderViews();
+        });
+
+        allConnectedButtons = buttonDao.getAllConnectedButtons(realm);
+        allConnectedButtons.addChangeListener(element -> renderViews());
+
         renderViews();
     }
 
@@ -122,12 +139,15 @@ public class MainActivity extends RoboBaseActivity {
 
         realm.removeAllChangeListeners();
         realm.close();
-        bus.unregister(this);
 
         removeButtons();
 
         if (null != stillnessDisposable) {
             stillnessDisposable.dispose();
+        }
+
+        if (null != screenWakeDisposable) {
+            screenWakeDisposable.dispose();
         }
     }
 
@@ -136,12 +156,12 @@ public class MainActivity extends RoboBaseActivity {
         Log.d("renderViews");
 
         // Collect current state...
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
         boolean beaconNearby = closestBeaconOptional.isPresent();
 
-        boolean isProximalContextEnabled = RBApplication.getInstance().isProximalContextEnabled();
+        boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled().get();
 
-        Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
+        Collection<Button> relevantButtons = buttonDao.getAllRelevantButtons(realm);
 
         boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
 
@@ -273,13 +293,13 @@ public class MainActivity extends RoboBaseActivity {
 
             case R.id.toggle_auto_control:
 
-                setAutoModeEnabled(!isAutoModeEnabled());
+                RBApplication.getInstance().setAutoModeEnabled(!isAutoModeEnabled());
 
                 return true;
 
             case R.id.toggle_proximal_context:
 
-                setProximalContextEnabled(!isProximalContextEnabled());
+                RBApplication.getInstance().setProximalContextEnabled(!isProximalContextEnabled());
                 renderViews();
 
                 return true;
@@ -292,6 +312,7 @@ public class MainActivity extends RoboBaseActivity {
     private Disposable registerForStillnessDetection() {
         return stillnessDetector.getInMotionEvents().subscribe(
                 inMotion -> {
+                    Log.d("inMotion Changed! (" + inMotion + ")");
                     if (inMotion) {
                         nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
                     } else {
@@ -303,36 +324,15 @@ public class MainActivity extends RoboBaseActivity {
                 throwable -> {});
     }
 
-    @Subscribe
-    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
-        renderViews();
-    }
+    private Disposable registerForScreenWakeBroadcast() {
+        IntentFilter screenStateFilter = new IntentFilter();
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
 
-    @Subscribe
-    public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        renderViews();
+        return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
+            renderViews();
+        });
     }
-
-    @Subscribe
-    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
-        renderViews();
-    }
-
-    @Subscribe
-    public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
-        renderViews();
-    }
-
-    @Subscribe
-    public void onButtonLostEvent(ButtonLostEvent ButtonLostEvent) {
-        renderViews();
-    }
-
-    @Subscribe
-    public void onButtonFoundEvent(ButtonFoundEvent ButtonFoundEvent) {
-        renderViews();
-    }
-
 
     private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
 
@@ -383,20 +383,12 @@ public class MainActivity extends RoboBaseActivity {
         return "button_" + buttonId;
     }
 
-    protected boolean isAutoModeEnabled() {
-        return RBApplication.getInstance().getAutoModeEnabled();
-    }
-
-    protected boolean isProximalContextEnabled() {
+    private boolean isProximalContextEnabled() {
         return RBApplication.getInstance().isProximalContextEnabled();
     }
 
-    protected void setAutoModeEnabled(boolean enabled) {
-        RBApplication.getInstance().setAutoModeEnabled(enabled);
-    }
-
-    protected void setProximalContextEnabled(boolean enabled) {
-        RBApplication.getInstance().setProximalContextEnabled(enabled);
+    private boolean isAutoModeEnabled() {
+        return RBApplication.getInstance().isAutoModeEnabled();
     }
 }
 

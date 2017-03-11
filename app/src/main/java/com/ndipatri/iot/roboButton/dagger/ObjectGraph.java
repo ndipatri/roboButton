@@ -14,9 +14,6 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
-import com.ndipatri.iot.roboButton.receivers.BluetoothStateChangeReceiver;
-import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
-import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
@@ -54,9 +51,6 @@ public interface ObjectGraph {
     void inject(BeaconDiscoveryProvider thingy);
 
     void inject(NotificationEngine thingy);
-    void inject(ToggleReceiver thingy);
-    void inject(EnableReceiver thingy);
-    void inject(BluetoothStateChangeReceiver thingy);
 
     final class Initializer {
         public static ObjectGraph init(Context context) {

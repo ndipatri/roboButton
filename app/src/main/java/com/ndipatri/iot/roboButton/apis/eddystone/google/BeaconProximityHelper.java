@@ -11,14 +11,12 @@ import com.jakewharton.retrofit2.adapter.rxjava2.HttpException;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRequest;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.joda.time.DateTime;
@@ -34,12 +32,9 @@ import java.util.concurrent.TimeoutException;
 import io.reactivex.Completable;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
-import io.reactivex.ObservableOnSubscribe;
-import io.reactivex.ObservableSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.functions.Function;
-import io.reactivex.internal.operators.observable.ObservableAll;
 import io.reactivex.schedulers.Schedulers;
+import io.realm.Realm;
 
 /**
  * This provides convenience methods for using Google's Proximity API.  This class handles
@@ -56,8 +51,6 @@ public class BeaconProximityHelper {
 
     private Observable<String> namespaceObservable;
 
-    private BusProvider bus;
-
     private Context context;
 
     private BeaconDao beaconDao;
@@ -67,11 +60,9 @@ public class BeaconProximityHelper {
     private AttachmentCache attachmentCache = new AttachmentCache();
 
     public BeaconProximityHelper(final BeaconProximityAPI beaconProximityAPI,
-                                 final BusProvider bus,
                                  final BeaconDao beaconDao,
                                  final Context context) {
         this.beaconProximityAPI = beaconProximityAPI;
-        this.bus = bus;
         this.beaconDao = beaconDao;
         this.context = context;
 
@@ -112,7 +103,7 @@ public class BeaconProximityHelper {
     private Observable<String> getOAuthToken() {
         return Observable.create((ObservableEmitter<String> subscriber) -> {
 
-            String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth();
+            String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth().get();
 
             String oauthToken = null;
             try {
@@ -335,6 +326,7 @@ public class BeaconProximityHelper {
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
+    // Please be sure the passed Beacon is a DTO (detached) not DAO (attached to Realm)
     public Completable updateBeacon(final EddystoneBeacon updatedBeacon) {
 
         final Beacon apiBeacon = new Beacon(updatedBeacon);
@@ -352,18 +344,26 @@ public class BeaconProximityHelper {
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d("Updated Beacon '" + updatedBeacon + "'");
 
-                    beaconDao.updateBeacon(updatedBeacon);
+                    Realm realm = Realm.getDefaultInstance();
 
-                    BeaconAttachment beaconAttachment = new BeaconAttachment();
+                    try {
+                        // We need to get beacon DAO on this thread...
+                        Optional<EddystoneBeacon> oldEddystoneBeaconOptional = beaconDao.getBeaconById(realm, updatedBeacon.getHardwareAddress());
+                        if (oldEddystoneBeaconOptional.isPresent()) {
+                            realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(oldEddystoneBeaconOptional.get()));
 
-                    beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
-                    beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
+                            BeaconAttachment beaconAttachment = new BeaconAttachment();
 
-                    attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
+                            beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
+                            beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
 
-                    bus.post(new BeaconFoundEvent());
+                            attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
 
-                    subscriber.onComplete();
+                            subscriber.onComplete();
+                        }
+                    } finally {
+                        realm.close();
+                    }
                 })
 
                 .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)

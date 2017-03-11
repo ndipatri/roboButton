@@ -85,23 +85,5 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".receivers.ToggleReceiver" >
-            <intent-filter>
-                <action android:name="com.ndipatri.iot.roboButton.intent.action.TOGGLE" />
-            </intent-filter>
-        </receiver>
-
-        <receiver android:name=".receivers.EnableReceiver" >
-            <intent-filter>
-                <action android:name="com.ndipatri.iot.roboButton.intent.action.ENABLE" />
-            </intent-filter>
-        </receiver>
-
-        <receiver android:name=".receivers.BluetoothStateChangeReceiver" >
-            <intent-filter>
-                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
-            </intent-filter>
-        </receiver>
-
     </application>
 </manifest>

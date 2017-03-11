@@ -18,8 +18,6 @@ public class StillnessDetector {
 
     private static RoboLogger LOG = new RoboLogger(StillnessDetector.class);
 
-    private BusProvider bus;
-
     private SensorManager sensorManager;
     private Sensor motionSensor;
 
@@ -29,11 +27,7 @@ public class StillnessDetector {
     private List<ObservableEmitter<Acceleration>> accelerationSubscribers = new ArrayList<>();
     private Observable<Acceleration> accelerationObservable;
 
-    public StillnessDetector(BusProvider bus, Context context) {
-        this.bus = bus;
-
-        this.bus.register(this);
-
+    public StillnessDetector(Context context) {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
 
         accelerationObservable = Observable.create(new ObservableOnSubscribe<Acceleration>() {
