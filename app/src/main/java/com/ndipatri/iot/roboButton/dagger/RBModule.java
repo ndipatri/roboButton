@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.dagger;
 
 import android.content.Context;
 
+import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
@@ -10,8 +11,9 @@ import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProv
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.LocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
@@ -32,8 +34,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    BusProvider provideBus() {
-        return new BusProvider();
+    ApplicationWatcher provideActivityWatcher() {
+        return new ApplicationWatcher(RBApplication.getInstance());
     }
 
     @Provides
@@ -45,27 +47,26 @@ public class RBModule {
     @Provides
     @Singleton
     BeaconProximityHelper provideProximityBeaconHelper(BeaconProximityAPI beaconProximityAPI,
-                                                       BusProvider bus,
                                                        BeaconDao beaconDao) {
-        return new BeaconProximityHelper(beaconProximityAPI, bus, beaconDao, context);
+        return new BeaconProximityHelper(beaconProximityAPI, beaconDao, context);
     }
 
     @Provides
     @Singleton
-    ParticleCloudHelper provideParticleCloudHelper(BusProvider bus) {
-        return new ParticleCloudHelper(bus, context);
+    ParticleCloudHelper provideParticleCloudHelper(ButtonDao buttonDao) {
+        return new ParticleCloudHelper(context, buttonDao);
     }
 
     @Provides
     @Singleton
-    NotificationEngine provideNotificationHelper(BusProvider bus) {
-        return new NotificationEngine(context, bus);
+    NotificationEngine provideNotificationHelper(ApplicationWatcher applicationWatcher, ButtonDao buttonDao, BeaconDao beaconDao) {
+        return new NotificationEngine(context, applicationWatcher, buttonDao, beaconDao);
     }
 
     @Provides
     @Singleton
-    LocationHelper provideLocationHelper(BusProvider bus) {
-        return new LocationHelper(bus);
+    LocationHelper provideLocationHelper() {
+        return new LocationHelper();
     }
 
     @Provides
@@ -76,26 +77,31 @@ public class RBModule {
 
     @Provides
     @Singleton
+    ButtonDao provideButtonDao() {
+        return new ButtonDao();
+    }
+
+    @Provides
+    @Singleton
     BluetoothProvider provideBluetoothProvider() {
         return new BluetoothProviderImpl();
     }
 
     @Provides
     @Singleton
-    StillnessDetector provideStillnessDetector(BusProvider bus) {
-        return new StillnessDetector(bus, context);
+    StillnessDetector provideStillnessDetector() {
+        return new StillnessDetector(context);
     }
 
     @Provides
     @Singleton
-    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BusProvider bus, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        return new AltBeaconDiscoveryProviderImpl(context, bus, beaconDao, beaconProximityHelper);
+    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
+        return new AltBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
     }
 
     @Provides
-    BeaconListAdapter provideBeaconListAdapter(final BusProvider busProvider,
-                                               final BeaconDao beaconDao) {
+    BeaconListAdapter provideBeaconListAdapter(final BeaconDao beaconDao) {
 
-        return new BeaconListAdapter(context, busProvider, beaconDao);
+        return new BeaconListAdapter(context, beaconDao);
     }
 }

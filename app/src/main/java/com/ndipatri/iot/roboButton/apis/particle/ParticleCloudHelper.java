@@ -1,15 +1,15 @@
 package com.ndipatri.iot.roboButton.apis.particle;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
+import android.support.v4.content.LocalBroadcastManager;
 
 import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ButtonFoundEvent;
-import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.models.Button;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.joda.time.DateTime;
@@ -19,7 +19,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import io.particle.android.sdk.cloud.ParticleCloudException;
 import io.particle.android.sdk.cloud.ParticleCloudSDK;
@@ -40,26 +39,26 @@ public class ParticleCloudHelper {
 
     private static RoboLogger Log = new RoboLogger(ParticleCloudHelper.class);
 
+    public static final String USER_REQUEST_TIMEOUT = "USER_REQUEST_TIMEOUT";
+
     private static final long PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS = 15000;
 
-    private BusProvider bus;
-
     private Context context;
+
+    private ButtonDao buttonDao;
 
     private Long cloudSubscription = null;
 
     private Handler auditHandler = null;
     private Runnable auditRunnable = null;
 
-    public ParticleCloudHelper(final BusProvider bus,
-                               final Context context) {
-        this.bus = bus;
+    public ParticleCloudHelper(final Context context,
+                               final ButtonDao buttonDao) {
         this.context = context;
+        this.buttonDao = buttonDao;
 
         auditHandler = new Handler(Looper.getMainLooper());
         auditRunnable = getAuditRunnable();
-
-        bus.register(this);
     }
 
     private Completable initParticleCloud() {
@@ -195,78 +194,80 @@ public class ParticleCloudHelper {
                         Completable.create(subscriber -> {
 
                             Realm realm = Realm.getDefaultInstance();
+                            try {
 
-                            Button oldButton = realm.where(Button.class).equalTo("id", updatedButton.getId()).findFirst();
-                            if (null != oldButton) {
-
-                                try {
-                                    boolean stateChanged =
-                                            !updatedButton.getState().equals(oldButton.getState()) ||
-                                            !updatedButton.getSwitchMode().equals(oldButton.getSwitchMode());
-
-                                    // First we createOrUpdate information locally persisted.
-                                    realm.executeTransaction(realm1 -> {
-                                        oldButton.setAssociatedBeaconId(updatedButton.getAssociatedBeaconId());
-                                        oldButton.setAutoMode(updatedButton.isAutoMode());
-                                        oldButton.setSwitchMode(updatedButton.getSwitchMode());
-                                        oldButton.setState(updatedButton.getState());
-                                        oldButton.setIsNearby(updatedButton.isNearby());
-
-                                        realm1.copyToRealmOrUpdate(oldButton);
-                                    });
-
-                                    if (stateChanged) {
-
-                                        // Check for 'pending' state changes. Need to transform these
-                                        // before sending to Particle Cloud... If the change
-                                        // actually succeeds, we'll get a notification and update
-                                        // our local persistence layer then
-                                        // (e.g. convert 'off_pending' to 'off')
-                                        boolean pendingState = false;
-                                        if (updatedButton.getState().equals(ButtonState.on_pending.name())) {
-                                            updatedButton.setState(ButtonState.on.name());
-                                            pendingState = true;
-                                        } else if (updatedButton.getState().equals(ButtonState.off_pending.name())) {
-                                            updatedButton.setState(ButtonState.off.name());
-                                            pendingState = true;
-                                        }
-                                        String updatedButtonStateString = renderPayloadFromButton(updatedButton);
-
-                                        Log.d("Setting state: '" + updatedButtonStateString + "'...");
-                                        if (pendingState) {
-                                            scheduleButtonTimeoutAudit();
-                                        }
-                                        int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
-                                        if (success != 1) {
-                                            subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
-                                        }
-                                    } else {
-                                        Log.d("No change in state detected.. Not requesting Particle cloud state change.");
-                                    }
-                                } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
-                                    subscriber.onError(e);
-                                }
-
-                                if (oldButton.getName() == null || !oldButton.getName().equals(updatedButton.getName())) {
-                                    // we don't want a name change failure to interrupt our state change
-                                    // operation .. so only do this when necessary!
+                                Button oldButton = buttonDao.getButtonById(realm, updatedButton.getId());
+                                if (null != oldButton) {
 
                                     try {
-                                        // The 'setName' particleDevice function is purely a cloud function, so if
-                                        // it succeeds we can assume this new value immediately.
-                                        particleDevice.setName(updatedButton.getName());
+                                        boolean stateChanged =
+                                                !updatedButton.getState().equals(oldButton.getState()) ||
+                                                        !updatedButton.getSwitchMode().equals(oldButton.getSwitchMode());
 
+                                        // First we createOrUpdate information locally persisted.
                                         realm.executeTransaction(realm1 -> {
-                                            oldButton.setName(updatedButton.getName());
+                                            oldButton.setAssociatedBeacon(updatedButton.getAssociatedBeacon());
+                                            oldButton.setAutoMode(updatedButton.isAutoMode());
+                                            oldButton.setSwitchMode(updatedButton.getSwitchMode());
+                                            oldButton.setState(updatedButton.getState());
+
                                             realm1.copyToRealmOrUpdate(oldButton);
                                         });
-                                    } catch (ParticleCloudException e) {
+
+                                        if (stateChanged) {
+
+                                            // Check for 'pending' state changes. Need to transform these
+                                            // before sending to Particle Cloud... If the change
+                                            // actually succeeds, we'll get a notification and update
+                                            // our local persistence layer then
+                                            // (e.g. convert 'off_pending' to 'off')
+                                            boolean pendingState = false;
+                                            if (updatedButton.getState().equals(ButtonState.on_pending.name())) {
+                                                updatedButton.setState(ButtonState.on.name());
+                                                pendingState = true;
+                                            } else if (updatedButton.getState().equals(ButtonState.off_pending.name())) {
+                                                updatedButton.setState(ButtonState.off.name());
+                                                pendingState = true;
+                                            }
+                                            String updatedButtonStateString = renderPayloadFromButton(updatedButton);
+
+                                            Log.d("Setting state: '" + updatedButtonStateString + "'...");
+                                            if (pendingState) {
+                                                scheduleButtonTimeoutAudit();
+                                            }
+                                            int success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString));
+                                            if (success != 1) {
+                                                subscriber.onError(new Exception("Function 'updateState' was unsuccessful."));
+                                            }
+                                        } else {
+                                            Log.d("No change in state detected.. Not requesting Particle cloud state change.");
+                                        }
+                                    } catch (ParticleCloudException | IOException | ParticleDevice.FunctionDoesNotExistException e) {
                                         subscriber.onError(e);
                                     }
-                                }
-                            }
 
-                            realm.close();
+                                    if (oldButton.getName() == null || !oldButton.getName().equals(updatedButton.getName())) {
+                                        // we don't want a name change failure to interrupt our state change
+                                        // operation .. so only do this when necessary!
+
+                                        try {
+                                            // The 'setName' particleDevice function is purely a cloud function, so if
+                                            // it succeeds we can assume this new value immediately.
+                                            particleDevice.setName(updatedButton.getName());
+
+                                            realm.executeTransaction(realm1 -> {
+                                                oldButton.setName(updatedButton.getName());
+                                                realm1.copyToRealmOrUpdate(oldButton);
+                                            });
+                                        } catch (ParticleCloudException e) {
+                                            subscriber.onError(e);
+                                        }
+                                    }
+                                }
+
+                            } finally {
+                                realm.close();
+                            }
 
                             subscriber.onComplete();
                         })
@@ -290,14 +291,14 @@ public class ParticleCloudHelper {
             // Our cloud event is specific enough that we can simply createOrUpdate our local cache
             // directly.
             Realm realm = Realm.getDefaultInstance();
-            Button existingButton = realm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
+            Button existingButton = buttonDao.getButtonById(realm, particleEvent.deviceId);
             realm.close();
 
             if (null != existingButton) {
                 refreshCompletable = Completable.create(subscriber -> {
 
                     Realm thisRealm = Realm.getDefaultInstance();
-                    Button updatedButton = thisRealm.where(Button.class).equalTo("id", particleEvent.deviceId).findFirst();
+                    Button updatedButton = buttonDao.getButtonById(thisRealm, particleEvent.deviceId);
 
                     thisRealm.executeTransaction(realm1 -> {
                         updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
@@ -334,20 +335,15 @@ public class ParticleCloudHelper {
                     // We need to copy over all locally persisted information onto new set
                     // of buttons from cloud..
                     // These cloud buttons are un-attached to Realm...
-                    Button localButton = realm.where(Button.class).equalTo("id", renderedButton.getId()).findFirst();
+                    Button localButton = buttonDao.getButtonById(realm, renderedButton.getId());
                     if (null != localButton) {
-                        renderedButton.setAssociatedBeaconId(localButton.getAssociatedBeaconId());
+                        renderedButton.setAssociatedBeacon(localButton.getAssociatedBeacon());
                         renderedButton.setAutoMode(localButton.isAutoMode());
-                        renderedButton.setIsNearby(localButton.isNearby());
                         renderedButton.setSwitchMode(localButton.getSwitchMode());
                     }
 
                     realm.executeTransaction(realm1 -> {
                         realm1.copyToRealmOrUpdate(renderedButton);
-
-                        // NJD TODO - For some reason, i can't get the realm.addChangeListener()
-                        // in MainActivity to pick up this change.. so using Otto Bus for now!
-                        bus.post(new ButtonFoundEvent());
                     });
 
                     realm.close();
@@ -506,10 +502,6 @@ public class ParticleCloudHelper {
         }
     }
 
-    private Realm getRealmInstance() {
-        return Realm.getDefaultInstance();
-    }
-
     // We look for any buttons that have been in a 'pending' state for too long.
     private void scheduleButtonTimeoutAudit() {
 
@@ -520,7 +512,7 @@ public class ParticleCloudHelper {
             Realm realm = Realm.getDefaultInstance();
 
             realm.executeTransactionAsync(bgRealm -> {
-                Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
+                Collection<Button> pendingButtons = buttonDao.getAllButtonsInPendingState(bgRealm);
 
                 for (Button pendingButton : pendingButtons) {
 
@@ -537,7 +529,7 @@ public class ParticleCloudHelper {
 
                         bgRealm.copyToRealmOrUpdate(pendingButton);
 
-                        bus.post(new UserRequestTimeoutEvent());
+                        LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(USER_REQUEST_TIMEOUT));
                     }
                 }
             });
@@ -552,7 +544,7 @@ public class ParticleCloudHelper {
             Realm realm = Realm.getDefaultInstance();
 
             realm.executeTransactionAsync(bgRealm -> {
-                Collection<Button> pendingButtons = Button.getAllButtonsInPendingState(bgRealm);
+                Collection<Button> pendingButtons = buttonDao.getAllButtonsInPendingState(bgRealm);
 
                 for (Button pendingButton : pendingButtons) {
 
@@ -569,7 +561,7 @@ public class ParticleCloudHelper {
 
                         bgRealm.copyToRealmOrUpdate(pendingButton);
 
-                        bus.post(new UserRequestTimeoutEvent());
+                        LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(USER_REQUEST_TIMEOUT));
                     }
                 }
                 realm.close();

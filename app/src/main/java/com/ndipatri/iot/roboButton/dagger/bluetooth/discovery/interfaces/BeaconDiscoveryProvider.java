@@ -2,14 +2,12 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
 
-import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
+import io.realm.Realm;
 
 /**
  * Implementations of this class are responsible for beacon scanning.
@@ -25,7 +23,6 @@ public abstract class BeaconDiscoveryProvider {
     private static RoboLogger Log = new RoboLogger(BeaconDiscoveryProvider.class);
 
     protected final Context context;
-    protected final BusProvider bus;
     protected final BeaconDao beaconDao;
     protected final BeaconProximityHelper beaconProximityHelper;
 
@@ -33,9 +30,8 @@ public abstract class BeaconDiscoveryProvider {
     protected abstract void onStopBeaconDiscovery();
     public abstract boolean isScanning();
 
-    public BeaconDiscoveryProvider(final Context context, final BusProvider bus, final BeaconDao beaconDao, final BeaconProximityHelper beaconProximityHelper) {
+    public BeaconDiscoveryProvider(final Context context, final BeaconDao beaconDao, final BeaconProximityHelper beaconProximityHelper) {
         this.context = context;
-        this.bus = bus;
         this.beaconDao = beaconDao;
         this.beaconProximityHelper = beaconProximityHelper;
 
@@ -57,17 +53,7 @@ public abstract class BeaconDiscoveryProvider {
         onStopBeaconDiscovery();
     }
 
-    protected void declarAllBeaconsLost() {
-        beaconDao.declareAllLost();
-        bus.post(new BeaconLostEvent());
-    }
-
-    protected void declarLost(EddystoneBeacon beacon) {
-        Log.d("Lost beacon! (" + beacon + "')");
-        beacon.declareLost(beaconDao);
-        bus.post(new BeaconLostEvent());
-    }
-
+    // It is assumed the passed beacon is a DTO (detached)
     protected void processBeaconFound(final EddystoneBeacon beacon) {
         Log.d("Found beacon! (" + beacon + "')");
 
@@ -114,11 +100,10 @@ public abstract class BeaconDiscoveryProvider {
         beacon.setDescription(description);
         beacon.setDistanceThreshold(distanceThreshold);
 
-        beaconDao.updateBeacon(beacon);
-        bus.post(new BeaconFoundEvent());
-    }
-
-    protected Optional<EddystoneBeacon> getExistingBeacon(String hardwareAddress) {
-        return beaconDao.getBeacon(hardwareAddress);
+        Realm realm = Realm.getDefaultInstance();
+        realm.executeTransactionAsync(realm1 -> {
+            realm1.copyToRealmOrUpdate(beacon);
+        });
+        realm.close();
     }
 }

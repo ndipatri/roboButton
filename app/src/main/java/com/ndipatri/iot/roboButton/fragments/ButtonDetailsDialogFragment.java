@@ -17,13 +17,12 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import javax.inject.Inject;
@@ -56,10 +55,10 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     Switch attachedSwitch;
 
     @Inject
-    BusProvider bus;
+    protected BeaconDao beaconDao;
 
     @Inject
-    protected BeaconDao beaconDao;
+    protected ButtonDao buttonDao;
 
     @Inject
     protected ParticleCloudHelper particleCloudHelper;
@@ -100,7 +99,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         Views.inject(this, dialogView);
 
-        final Button buttonToUpdate = realm.where(Button.class).equalTo("id", getButtonId()).findFirst();
+        final Button buttonToUpdate = buttonDao.getButtonById(realm, getButtonId());
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -125,12 +124,13 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                     if (attachedSwitch.getVisibility() == View.VISIBLE) {
                         if (!attachedSwitch.isChecked()) {
-                            detachedButton.setAssociatedBeaconId(null);
+                            detachedButton.setAssociatedBeacon(null);
                         } else {
-                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
                             if (closestBeaconOptional.isPresent()) {
-                                Beacon beacon = new Beacon(closestBeaconOptional.get());
-                                detachedButton.setAssociatedBeaconId(beacon.getBeaconName());
+                                detachedButton.setAssociatedBeacon(closestBeaconOptional.get());
+                            } else {
+                                detachedButton.setAssociatedBeacon(null);
                             }
                         }
                     }
@@ -168,7 +168,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         super.onAttach(context);
 
         realm = Realm.getDefaultInstance();
-        bus.register(this);
     }
 
     @Override
@@ -176,7 +175,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         super.onDetach();
 
         realm.close();
-        bus.unregister(this);
     }
 
     protected void setupViews() {
@@ -187,8 +185,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         momentarySwitch.setChecked(detachedButton.getSwitchMode().equals(ButtonMode.momentary.name()));
         enabledSwitch.setChecked(detachedButton.isEnabled());
 
-        if (null == detachedButton.getAssociatedBeaconId()) {
-            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+        if (null == detachedButton.getAssociatedBeacon()) {
+            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
 
             if (!closestBeaconOptional.isPresent()) {
                 attachedSwitch.setVisibility(View.GONE);

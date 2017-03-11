@@ -9,12 +9,10 @@ import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.squareup.otto.Subscribe;
 
-import java.util.List;
+import io.realm.Realm;
+import io.realm.RealmResults;
 
 /**
  * This class assumes that RegionDiscovery is already underway.
@@ -24,50 +22,29 @@ public class BeaconListAdapter extends BaseAdapter {
     private static RoboLogger Log = new RoboLogger(BeaconListAdapter.class);
 
     protected final Context context;
-    protected final BusProvider busProvider;
-    protected final BeaconDao beaconDao;
 
-    private List<EddystoneBeacon> eddystoneBeaconList;
+    private RealmResults<EddystoneBeacon> eddystoneBeaconList;
     private LayoutInflater inflater;
+    private Realm realm;
+    private BeaconDao beaconDao;
 
-    public BeaconListAdapter(final Context context,
-                             final BusProvider busProvider,
-                             final BeaconDao beaconDao) {
+    public BeaconListAdapter(final Context context, final BeaconDao beaconDao) {
 
         this.context = context;
-        this.busProvider = busProvider;
         this.beaconDao = beaconDao;
 
         this.inflater = LayoutInflater.from(context);
-
-        updateBeaconList();
     }
 
     public void start() {
-        busProvider.register(this);
+        realm = Realm.getDefaultInstance();
+
+        eddystoneBeaconList = beaconDao.getAllBeaconsOrderedByDistance(realm);
+        eddystoneBeaconList.addChangeListener(element -> notifyDataSetChanged());
     }
 
     public void stop() {
-        busProvider.unregister(this);
-    }
-
-    @Subscribe
-    public void onBeaconFound(BeaconFoundEvent beaconFoundEvent) {
-        Log.d("onRegionFound(): " + beaconFoundEvent);
-        updateBeaconList();
-        notifyDataSetChanged();
-    }
-
-    @Subscribe
-    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
-        Log.d("onRegionLost(): " + beaconLostEvent);
-        updateBeaconList();
-        notifyDataSetChanged();
-    }
-
-    private void updateBeaconList() {
-        eddystoneBeaconList = beaconDao.getAllNearbyBeaconsOrderedByDistance();
-        Log.d("updateBeaconList(): " + eddystoneBeaconList);
+        realm.close();
     }
 
     @Override

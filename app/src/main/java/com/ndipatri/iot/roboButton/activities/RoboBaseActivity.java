@@ -1,34 +1,31 @@
 package com.ndipatri.iot.roboButton.activities;
 
 import android.Manifest;
-import android.app.Activity;
-import android.app.Fragment;
+import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.support.v4.app.FragmentActivity;
 import android.widget.Toast;
 
+import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
-import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
-import com.ndipatri.iot.roboButton.events.UserRequestTimeoutEvent;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.GrantFineLocationAccessDialogFragment;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.squareup.otto.Subscribe;
 
 import javax.inject.Inject;
+
+import io.reactivex.disposables.Disposable;
 
 public class RoboBaseActivity extends FragmentActivity {
 
     private static RoboLogger Log = new RoboLogger(RoboBaseActivity.class);
-
-    @Inject
-    BusProvider bus;
 
     @Inject
     protected BluetoothProvider bluetoothProvider;
@@ -36,13 +33,14 @@ public class RoboBaseActivity extends FragmentActivity {
     protected EnableBluetoothDialogFragment enableBluetoothDialogFragment;
     protected GrantFineLocationAccessDialogFragment grantFineLocationAccessDialogFragment;
 
+    private Disposable bluetoothStateChangeDisposable;
+    private Disposable userRequetTimeoutDisposable;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         ((RBApplication) getApplicationContext()).getGraph().inject(this);
-
-        bus.register(ottoBusListener);
     }
 
     @Override
@@ -51,31 +49,42 @@ public class RoboBaseActivity extends FragmentActivity {
 
         promptUserForBluetoothActivationIfNecessary();
         promptUserForLocationPermissionIfNecessary();
+        bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
+        userRequetTimeoutDisposable = registerForUserRequestTimeoutBroadcast();
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onPause() {
+        super.onPause();
 
-        bus.unregister(ottoBusListener);
+        if (null != bluetoothStateChangeDisposable) {
+            bluetoothStateChangeDisposable.dispose();
+        }
+
+        if (null != userRequetTimeoutDisposable) {
+            userRequetTimeoutDisposable.dispose();
+        }
     }
 
-    // We do this because Otto doesn't dive down into base classes for the
-    // @Subscribe annotation...
-    private Object ottoBusListener = new Object() {
+    private Disposable registerForBluetoothStateChangeBroadcast() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED);
 
-        @Subscribe
-        public void onBluetoothStateChangeEvent(BluetoothStateChangeEvent event) {
+        return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
             if (null != enableBluetoothDialogFragment) {
                 promptUserForBluetoothActivationIfNecessary();
             }
-        }
+        });
+    }
 
-        @Subscribe
-        public void onUserRequestTimeoutEvent(UserRequestTimeoutEvent event) {
+    private Disposable registerForUserRequestTimeoutBroadcast() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(ParticleCloudHelper.USER_REQUEST_TIMEOUT);
+
+        return RxBroadcast.fromLocalBroadcast(this, filter).subscribe(intent -> {
             Toast.makeText(RoboBaseActivity.this, "Request Failed.  Try again.", Toast.LENGTH_SHORT).show();
-        }
-    };
+        });
+    }
 
     protected void promptUserForBluetoothActivationIfNecessary() {
 

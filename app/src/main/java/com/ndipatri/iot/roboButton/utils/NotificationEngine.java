@@ -13,25 +13,18 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.ApplicationFocusChangeEvent;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.ProximalContextModeChange;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.receivers.EnableReceiver;
-import com.ndipatri.iot.roboButton.receivers.ToggleReceiver;
-import com.squareup.otto.Subscribe;
+import com.ndipatri.iot.roboButton.services.SystemStateService;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.inject.Inject;
-
+import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 /**
@@ -45,9 +38,13 @@ public class NotificationEngine {
     private static RoboLogger Log = new RoboLogger(NotificationEngine.class);
 
     private Context context;
-    private BusProvider bus;
 
     private Realm realm;
+
+    private ButtonDao buttonDao;
+    private BeaconDao beaconDao;
+
+    private ApplicationWatcher applicationWatcher;
 
     // During this time, we ignore all but the last notification request for a particular
     // Button.
@@ -55,23 +52,24 @@ public class NotificationEngine {
 
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
-    private RealmResults<Button> relevantButtons;
+    private RealmResults<Button> liveNearbyButtons;
 
-    // We need to keep track of closest beacon.  We need to know when this
-    // changes...
-    EddystoneBeacon currentClosestBeacon = null;
+    // This is a 'live' Realm object.
+    private EddystoneBeacon liveClosestBeacon;
 
     // We need to 'debounce' notifications for any single Button to avoid chatter.
     Map<Button, Runnable> pendingNotifications = new HashMap<>();
 
-    @Inject
-    BeaconDao beaconDao;
-
     private Handler mainThreadHandler;
 
-    public NotificationEngine(Context context, BusProvider bus) {
+    private Disposable proximalContextChangedDisposable;
+    private Disposable applicationStateChangeDisposable;
+
+    public NotificationEngine(final Context context, final ApplicationWatcher applicationWatcher, final ButtonDao buttonDao, final BeaconDao beaconDao) {
         this.context = context;
-        this.bus = bus;
+        this.applicationWatcher = applicationWatcher;
+        this.buttonDao = buttonDao;
+        this.beaconDao = beaconDao;
 
         ((RBApplication) RBApplication.getInstance().getApplicationContext()).getGraph().inject(this);
 
@@ -80,60 +78,39 @@ public class NotificationEngine {
     }
 
     public void start() {
-        bus.register(this);
         realm = Realm.getDefaultInstance();
 
-        updateRelevantList();
+        liveNearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        liveNearbyButtons.addChangeListener(element -> NotificationEngine.this.updateNotifications());
+
+        updateNotifications();
+
+        proximalContextChangedDisposable = registerForProximalContextChanged();
+        applicationStateChangeDisposable = registerForApplicationStateChanged();
+    }
+
+    private Disposable registerForProximalContextChanged() {
+        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
+            updateNotifications();
+        });
+    }
+
+    private Disposable registerForApplicationStateChanged() {
+        return applicationWatcher.getAppState().subscribe(applicationState -> {
+            updateNotifications();
+        });
     }
 
     public void stop() {
-        relevantButtons = null;
+        liveNearbyButtons = null;
         realm.close();
-        bus.unregister(this);
-    }
 
-    private void updateRelevantList() {
-        relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
-
-        if (null != relevantButtons) {
-            relevantButtons.addChangeListener(element -> NotificationEngine.this.updateNotifications());
+        if (null != proximalContextChangedDisposable) {
+            proximalContextChangedDisposable.dispose();
         }
 
-        updateNotifications();
-    }
-
-    @Subscribe
-    public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        processBeaconUpdate();
-    }
-
-    @Subscribe
-    public void onBeaconLost(BeaconLostEvent beaconLostEvent) {
-        processBeaconUpdate();
-    }
-
-    @Subscribe
-    public void onApplicationFocusChangeEvent(ApplicationFocusChangeEvent event) {
-        updateNotifications();
-    }
-
-    @Subscribe
-    public void onProximalContextModeChange(ProximalContextModeChange proximalContextModeChange) {
-        updateNotifications();
-    }
-
-    private void processBeaconUpdate() {
-        Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
-        if (closestBeaconOptional.isPresent()) {
-
-            EddystoneBeacon newClosestBeacon = closestBeaconOptional.get();
-
-            if (null == currentClosestBeacon || !newClosestBeacon.equals(currentClosestBeacon)) {
-                updateRelevantList();
-                currentClosestBeacon = newClosestBeacon;
-            }
-        } else {
-            currentClosestBeacon = null;
+        if (null != applicationStateChangeDisposable) {
+            applicationStateChangeDisposable.dispose();
         }
     }
 
@@ -142,10 +119,10 @@ public class NotificationEngine {
         clearAllNotifications();
 
         if (RBApplication.getInstance().isInBackground() && RBApplication.getInstance().isProximalContextEnabled()) {
-            Collection<Button> relevantButtons = Button.getAllRelevantButtons(realm, beaconDao);
+            Collection<Button> relevantButtons = buttonDao.getAllRelevantButtons(realm);
 
             if (null != relevantButtons) {
-                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon();
+                Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
                 for (Button relevantButton : relevantButtons) {
 
                     Runnable existingButtonNotifcation = pendingNotifications.get(relevantButton);
@@ -209,21 +186,11 @@ public class NotificationEngine {
             contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
             notification.contentView = contentView;
 
-            if (button.getState().equals(ButtonState.disabled.name())) {
-                Intent enableIntent = new Intent(context, EnableReceiver.class);
-                enableIntent.putExtra(EnableReceiver.BUTTON_ID, button.getId());
-                enableIntent.setAction(EnableReceiver.ENABLE_ACTION);
-                PendingIntent enablePendingIntent = PendingIntent.getBroadcast(context, notifId, enableIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+            Intent toggleIntent = new Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION);
+            toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.getId());
+            PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 
-                contentView.setOnClickPendingIntent(R.id.detailTextView, enablePendingIntent);
-            } else {
-                Intent toggleIntent = new Intent(context, ToggleReceiver.class);
-                toggleIntent.putExtra(ToggleReceiver.BUTTON_ID, button.getId());
-                toggleIntent.setAction(ToggleReceiver.TOGGLE_ACTION);
-                PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notifId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
-
-                contentView.setOnClickPendingIntent(R.id.detailTextView, togglePendingIntent);
-            }
+            contentView.setOnClickPendingIntent(R.id.detailTextView, togglePendingIntent);
 
             Intent activityIntent = new Intent(context, MainActivity.class);
             PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notifId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);

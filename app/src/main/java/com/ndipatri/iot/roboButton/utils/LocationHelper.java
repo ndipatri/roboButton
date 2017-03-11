@@ -21,18 +21,12 @@ public class LocationHelper {
 
     private static RoboLogger Log = new RoboLogger(LocationHelper.class);
 
-    protected BusProvider bus;
-
     protected LocationListener locationListener;
 
     /**
      * Provides the entry point to Google Play services.
      */
     protected GoogleApiClient googleApiClient;
-
-    public LocationHelper(BusProvider bus) {
-        this.bus = bus;
-    }
 
     public void getLocation(LocationListener locationListener) {
         this.locationListener = locationListener;

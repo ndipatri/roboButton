@@ -2,41 +2,39 @@ package com.ndipatri.iot.roboButton.models;
 
 
 import android.content.Context;
-import android.support.annotation.NonNull;
 
 import com.google.common.base.Optional;
 import com.google.common.primitives.Bytes;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Hex;
 
-public class EddystoneBeacon implements Comparable {
+import io.realm.RealmObject;
+import io.realm.annotations.PrimaryKey;
 
-    private static RoboLogger Log = new RoboLogger(EddystoneBeacon.class);
+public class EddystoneBeacon extends RealmObject {
 
     public static final int BEACON_MAX_RANGE_DEFAULT = 5;
 
+    @PrimaryKey
     private String hardwareAddress;
+
     private String namespaceHex;
     private String instanceHex;
-    private Optional<Short> batteryVoltage = Optional.absent();
-    private Optional<Integer> temperature = Optional.absent();
+    private Short batteryVoltage = null;
+    private Integer temperature = null;
     private Integer currentDistance = null;
     private boolean inRange = false;
+
+    // indicates that the 'inRange' values has been updated.  Meant as a flag
+    // for processes watching for this state change.
+    private boolean rangeStateChanged = false;
+
     private String description;
     private Integer distanceThreshold = BEACON_MAX_RANGE_DEFAULT;
 
-    public EddystoneBeacon(EddystoneBeacon beacon) {
-        this.hardwareAddress = beacon.hardwareAddress;
-        this.namespaceHex = beacon.namespaceHex;
-        this.instanceHex = beacon.instanceHex;
-        this.description = beacon.description;
-        this.currentDistance = beacon.currentDistance;
-        this.inRange = beacon.inRange;
-    }
+    public EddystoneBeacon() {}
 
     public EddystoneBeacon(final String hardwareAddress,
                            final String namespaceHex,
@@ -46,26 +44,6 @@ public class EddystoneBeacon implements Comparable {
         this.namespaceHex = namespaceHex;
         this.instanceHex = instanceHex;
         this.description = context.getString(R.string.a_new_beacon);
-    }
-
-    @Override
-    public int compareTo(@NonNull Object that) {
-
-        final int CLOSER = -1;
-        final int EQUAL = 0;
-        final int FARTHER = 1;
-
-        // We don't compare the same beacon
-        if (this.equals(that)) return EQUAL;
-
-        EddystoneBeacon thatBeacon = (EddystoneBeacon)that;
-
-        if (this.currentDistance != null && thatBeacon.currentDistance != null)  {
-            // The higher the currentDistance, the higher in the list it should appear
-            return (this.currentDistance < thatBeacon.currentDistance ? CLOSER : FARTHER);
-        }
-
-        return 0;
     }
 
     public byte[] getAdvertiseId() {
@@ -99,19 +77,19 @@ public class EddystoneBeacon implements Comparable {
     }
 
     public Optional<Short> getBatteryVoltage() {
-        return batteryVoltage;
+        return Optional.fromNullable(batteryVoltage);
     }
 
     public void setBatteryVoltage(short batteryVoltage) {
-        this.batteryVoltage = Optional.of(batteryVoltage);
+        this.batteryVoltage = batteryVoltage;
     }
 
     public Optional<Integer> getTemperatureInFahrenheit() {
-        return temperature;
+        return Optional.fromNullable(temperature);
     }
 
     public void setTemperature(int temperature) {
-        this.temperature = Optional.of(temperature);
+        this.temperature = temperature;
     }
 
     public String getDescription() {
@@ -138,21 +116,22 @@ public class EddystoneBeacon implements Comparable {
         this.currentDistance = currentDistance;
 
         int distanceThreshold = getDistanceThreshold();
-        this.inRange = currentDistance <= distanceThreshold;
-    }
 
-    public void setIsInRange(boolean inRange) {
-        this.inRange = inRange;
+        boolean oldInRange = this.inRange;
+        this.inRange = currentDistance <= distanceThreshold;
+        this.rangeStateChanged = oldInRange != this.inRange;
     }
 
     public boolean isInRange() {
         return this.inRange;
     }
 
-    public void declareLost(BeaconDao beaconDao) {
-        setIsInRange(false);
+    public boolean isRangeStateChanged() {
+        return rangeStateChanged;
+    }
 
-        beaconDao.updateBeacon(this);
+    public void setRangeStateChanged(boolean rangeStateChanged) {
+        this.rangeStateChanged = rangeStateChanged;
     }
 
     @Override

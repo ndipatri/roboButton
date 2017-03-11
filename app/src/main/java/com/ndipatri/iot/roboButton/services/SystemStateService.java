@@ -2,41 +2,31 @@ package com.ndipatri.iot.roboButton.services;
 
 import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.Handler;
 import android.os.IBinder;
 import android.widget.Toast;
 
+import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.events.BeaconFoundEvent;
-import com.ndipatri.iot.roboButton.events.BeaconLostEvent;
-import com.ndipatri.iot.roboButton.events.BluetoothStateChangeEvent;
-import com.ndipatri.iot.roboButton.events.ButtonEnabledStateRequest;
-import com.ndipatri.iot.roboButton.events.StopAllButtonCommunicationsEvent;
-import com.ndipatri.iot.roboButton.events.ToggleButtonStateRequest;
-import com.ndipatri.iot.roboButton.events.UserActivityEvent;
 import com.ndipatri.iot.roboButton.models.Button;
-import com.ndipatri.iot.roboButton.utils.BusProvider;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.StillnessDetector;
-import com.squareup.otto.Subscribe;
-
-import java.util.Collection;
 
 import javax.inject.Inject;
 
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
+import io.realm.RealmResults;
 
 /**
  * This synthesizes various system state to determine when we should be scanning for beacons
@@ -46,14 +36,11 @@ public class SystemStateService extends Service {
 
     private static RoboLogger Log = new RoboLogger(SystemStateService.class);
 
-    @Inject
-    BusProvider bus;
+    public static final String BUTTON_TOGGLE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.TOGGLE";
+    public static final String BUTTON_ID = "com.ndipatri.iot.roboButton.BUTTON_ID";
 
     @Inject
     StillnessDetector stillnessDetector;
-
-    @Inject
-    BeaconDao beaconDao;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -67,6 +54,12 @@ public class SystemStateService extends Service {
     @Inject
     protected NotificationEngine notificationEngine;
 
+    @Inject
+    protected BeaconDao beaconDao;
+
+    @Inject
+    protected ButtonDao buttonDao;
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -75,6 +68,10 @@ public class SystemStateService extends Service {
     private Realm realm;
 
     private Disposable stillnessDisposable;
+    private Disposable screenWakeDisposable;
+    private Disposable bluetoothStateChangeDisposable;
+    private Disposable buttonToggleDisposable;
+    Disposable proximalContextChangedDisposable;
 
     private boolean inMotion;
 
@@ -88,13 +85,15 @@ public class SystemStateService extends Service {
 
         realm = Realm.getDefaultInstance();
 
-        bus.register(this);
-
         notificationEngine.start();
 
-        registerForScreenWakeBroadcast();
-        registerForBluetoothBroadcast();
+        registerForNearbyButtons();
+
         stillnessDisposable = registerForStillnessDetection();
+        screenWakeDisposable = registerForScreenWakeBroadcast();
+        bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
+        buttonToggleDisposable = registerForButtonToggleBroadcast();
+        proximalContextChangedDisposable = registerForProximalContextChanged();
     }
 
     private Disposable registerForStillnessDetection() {
@@ -110,6 +109,44 @@ public class SystemStateService extends Service {
                 });
     }
 
+    private Disposable registerForScreenWakeBroadcast() {
+        IntentFilter screenStateFilter = new IntentFilter();
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
+
+        return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
+            Log.d("ScreenWakeBroadcast received ...");
+            configureProvidersBasedOnSystemStateChange();
+        });
+    }
+
+    private Disposable registerForBluetoothStateChangeBroadcast() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED);
+
+        return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
+            Log.d("BluetoothStateChangeBroadcast received ...");
+            configureProvidersBasedOnSystemStateChange();
+        });
+    }
+
+    private Disposable registerForButtonToggleBroadcast() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BUTTON_TOGGLE_INTENT_ACTION);
+
+        return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
+            Log.d("ButtonToggleBroadcast received ...");
+            toggleButton(intent.getStringExtra(BUTTON_ID));
+        });
+    }
+
+    private Disposable registerForProximalContextChanged() {
+        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
+            Log.d("ProximalContextEnabled change detected (" + proximalContextEnabled + ") ...");
+            configureProvidersBasedOnSystemStateChange();
+        });
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
@@ -119,18 +156,28 @@ public class SystemStateService extends Service {
         beaconDiscoveryProvider.stopBeaconDiscovery();
         particleCloudHelper.unsubscribeFromCloudEvents();
 
-        bus.post(new StopAllButtonCommunicationsEvent());
-
         realm.close();
-        bus.unregister(this);
 
         notificationEngine.stop();
 
-        unregisterForScreenWakeBroadcast();
-        unregisterForBluetoothBroadcast();
-
         if (null != stillnessDisposable) {
             stillnessDisposable.dispose();
+        }
+
+        if (null != screenWakeDisposable) {
+            screenWakeDisposable.dispose();
+        }
+
+        if (null != bluetoothStateChangeDisposable) {
+            bluetoothStateChangeDisposable.dispose();
+        }
+
+        if (null != buttonToggleDisposable) {
+            buttonToggleDisposable.dispose();
+        }
+
+        if (null != proximalContextChangedDisposable) {
+            proximalContextChangedDisposable.dispose();
         }
     }
 
@@ -180,81 +227,11 @@ public class SystemStateService extends Service {
         }
     }
 
-    private void registerForScreenWakeBroadcast() {
-        IntentFilter screenStateFilter = new IntentFilter();
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        this.registerReceiver(screenWakeReceiver, screenStateFilter);
-    }
-
-    private void registerForBluetoothBroadcast() {
-        IntentFilter filter1 = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
-        this.registerReceiver(bluetoothReceiver, filter1);
-    }
-
-    private void unregisterForScreenWakeBroadcast() {
-        this.unregisterReceiver(screenWakeReceiver);
-    }
-
-    private void unregisterForBluetoothBroadcast() {
-        this.unregisterReceiver(bluetoothReceiver);
-    }
-
-    private BroadcastReceiver screenWakeReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Log.d("Screen state change");
-
-            bus.post(new UserActivityEvent());
-        }
-    };
-
-    private final BroadcastReceiver bluetoothReceiver = new BroadcastReceiver() {
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            final String action = intent.getAction();
-
-            if (action.equals(BluetoothAdapter.ACTION_STATE_CHANGED)) {
-                final int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
-                switch(state) {
-
-                    case BluetoothAdapter.STATE_OFF:
-                        break;
-
-                    case BluetoothAdapter.STATE_TURNING_OFF:
-                        Log.d("bluetooth adapter turned off.. restarting");
-                        new Handler().postDelayed(() -> {
-                            BluetoothAdapter.getDefaultAdapter().enable();
-                        }, 500);
-                        break;
-
-                    case BluetoothAdapter.STATE_ON:
-                        break;
-
-                    case BluetoothAdapter.STATE_TURNING_ON:
-                        break;
-                }
-            }
-        }
-    };
-
-    @Subscribe
-    public void onUserActivityEvent(UserActivityEvent userActivityEvent) {
-        configureProvidersBasedOnSystemStateChange();
-    }
-
-    @Subscribe
-    public void onBluetoothStateChange(BluetoothStateChangeEvent event) {
-        configureProvidersBasedOnSystemStateChange();
-    }
-
-    @Subscribe
-    public void onToggleButtonStateRequest(ToggleButtonStateRequest toggleButtonStateRequest) {
+    public void toggleButton(String buttonId) {
 
         Log.d("Request to toggle button.");
 
-        Button existingButton = realm.where(Button.class).equalTo("id", toggleButtonStateRequest.buttonId).findFirst();
+        Button existingButton = buttonDao.getButtonById(realm, buttonId);
 
         if (null != existingButton) {
 
@@ -289,77 +266,31 @@ public class SystemStateService extends Service {
         }
     }
 
-    @Subscribe
-    public void onButtonEnabledStateRequest(final ButtonEnabledStateRequest buttonEnabledStateRequest) {
+    private RealmResults<Button> registerForNearbyButtons() {
+        RealmResults<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        nearbyButtons.addChangeListener(element -> {
+            updateProximityStateOfAllButtons();
+            configureProvidersBasedOnSystemStateChange();
+        });
 
-        Log.d("Request to '" + (buttonEnabledStateRequest.enabled ? "enable" : "disable") + "' button.");
-
-        Button existingButton = realm.where(Button.class).equalTo("id", buttonEnabledStateRequest.buttonId).findFirst();
-
-        if (null != existingButton) {
-
-            // We're now using this as a simple DTO.. not a DAO..
-            Button detachedButton = realm.copyFromRealm(existingButton);
-
-            if (detachedButton.setEnabled(buttonEnabledStateRequest.enabled)) {
-
-                particleCloudHelper.updateButton(detachedButton).subscribe(new CompletableObserver() {
-                    @Override
-                    public void onSubscribe(Disposable d) {
-
-                    }
-
-                    @Override
-                    public void onComplete() {
-
-                    }
-
-                    @Override
-                    public void onError(Throwable throwable) {
-                        String msg = "Failed to '" + (detachedButton.isEnabled() ? "enabled" : "disable") + "' remote button state.";
-                        Log.e(msg, throwable);
-                        if (!RBApplication.getInstance().isInBackground()) {
-                            Toast.makeText(SystemStateService.this, msg, Toast.LENGTH_SHORT).show();
-                        }
-
-                    }
-                });
-            }
-        }
-    }
-
-    @Subscribe
-    public void onBeaconFoundEvent(BeaconFoundEvent beaconFoundEvent) {
-        updateProximityStateOfAllButtons();
-
-        configureProvidersBasedOnSystemStateChange();
-    }
-
-    @Subscribe
-    public void onBeaconLostEvent(BeaconLostEvent beaconLostEvent) {
-        updateProximityStateOfAllButtons();
-
-        configureProvidersBasedOnSystemStateChange();
+        return nearbyButtons;
     }
 
     private void updateProximityStateOfAllButtons() {
 
-        Collection<Button> nearbyButtons = Button.getAllNearbyButtons(realm, beaconDao);
-
-        for (Button connectedButton : Button.getAllConnectedButtons(realm)) {
+        for (Button connectedButton : buttonDao.getAllConnectedButtons(realm)) {
 
             String desiredState = null;
 
-            final boolean buttonIsNearby = (null != nearbyButtons) && nearbyButtons.contains(connectedButton);
-
             if (RBApplication.getInstance().isProximalContextEnabled() &&
-                RBApplication.getInstance().getAutoModeEnabled() &&
-                connectedButton.isAutoMode()) {
+                RBApplication.getInstance().isAutoModeEnabled() &&
+                connectedButton.isAutoMode() &&
+                connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
-                if (buttonIsNearby) {
+                if (connectedButton.getAssociatedBeacon().isInRange()) {
                     Log.d("Button is nearby... (" + connectedButton + ").");
 
-                    if (!connectedButton.isEnabled() && !connectedButton.isNearby()) {
+                    if (!connectedButton.isEnabled()) {
                         // button is disabled and newly nearby
                         Log.d("AutoMode: Enabling Nearby Button '" + connectedButton + "'...");
                         desiredState = ButtonState.off.name();
@@ -367,7 +298,7 @@ public class SystemStateService extends Service {
                 } else {
                     Log.d("Button is remote...");
 
-                    if (connectedButton.isEnabled() && connectedButton.isNearby()) {
+                    if (connectedButton.isEnabled()) {
                         // button is enabled and newly remote
                         Log.d("AutoMode: Disabling Remote Button '" + connectedButton + "'...");
                         desiredState = ButtonState.disabled.name();
@@ -378,25 +309,11 @@ public class SystemStateService extends Service {
             // We're now using this as a simple DTO.. not a DAO..
             Button detachedButton = realm.copyFromRealm(connectedButton);
 
-            boolean buttonUpdateNeeded = false;
-
             if (null != desiredState) {
 
                 Log.d("Button has state change...");
                 detachedButton.setState(desiredState);
-                buttonUpdateNeeded = true;
-            }
 
-            if (buttonIsNearby != detachedButton.isNearby()) {
-
-                Log.d("Button is newly " + (buttonIsNearby ? "nearby." : "remote."));
-                detachedButton.setIsNearby(buttonIsNearby);
-                buttonUpdateNeeded = true;
-            }
-
-            if (buttonUpdateNeeded) {
-
-                Log.d("Button update needed ...");
                 final String buttonName = detachedButton.getName();
 
                 particleCloudHelper.updateButton(detachedButton).subscribe(
@@ -424,5 +341,12 @@ public class SystemStateService extends Service {
                 );
             }
         }
+
+        // How reset the 'rangeStateChanged' flag on all beacons.
+        realm.executeTransaction(realm1 -> {
+            for (EddystoneBeacon beacon : beaconDao.getAllBeacons(realm)) {
+                beacon.setRangeStateChanged(false);
+            }
+        });
     }
 }
