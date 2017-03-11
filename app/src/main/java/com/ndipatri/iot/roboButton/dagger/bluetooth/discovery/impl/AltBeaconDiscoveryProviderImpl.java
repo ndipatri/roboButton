@@ -66,6 +66,8 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
             mBluetoothAdapter.enable();
 
             beaconManager = BeaconManager.getInstanceForApplication(context);
+            beaconManager.setForegroundScanPeriod(5000);
+            beaconManager.setBackgroundScanPeriod(5000);
 
             // Detect the main identifier (UID) frame:
             beaconManager.getBeaconParsers().add(new BeaconParser().setBeaconLayout(BeaconParser.EDDYSTONE_UID_LAYOUT));
@@ -184,7 +186,6 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         protected void regionEntered(Region region) {
             try {
                 beaconManager.addRangeNotifier(rangeNotifier);
-                RangedBeacon.setSampleExpirationMilliseconds(3000);
                 beaconManager.startRangingBeaconsInRegion(region);
             } catch (RemoteException e) {
                 Log.e("Unable to start ranging.", e);

@@ -33,6 +33,13 @@ public class BeaconDao {
                 .first(null));
     }
 
+    // It is assumed the passed Realm will be closed properly elsewhere.
+    public RealmResults<EddystoneBeacon> getNearbyBeacons(Realm realm) {
+        return realm.where(EddystoneBeacon.class)
+                .equalTo("inRange", true)
+                .findAll();
+    }
+
     public RealmResults<EddystoneBeacon> getAllBeaconsOrderedByDistance(Realm realm) {
         return realm.where(EddystoneBeacon.class)
                 .lessThan("currentDistance", BEACON_OUT_OF_RANGE_VALUE)

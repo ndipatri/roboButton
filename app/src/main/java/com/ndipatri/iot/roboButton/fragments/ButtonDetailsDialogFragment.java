@@ -128,7 +128,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         } else {
                             final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
                             if (closestBeaconOptional.isPresent()) {
-                                detachedButton.setAssociatedBeacon(closestBeaconOptional.get());
+
+                                EddystoneBeacon detachedBeacon = realm.copyFromRealm(closestBeaconOptional.get());
+                                detachedButton.setAssociatedBeacon(detachedBeacon);
                             } else {
                                 detachedButton.setAssociatedBeacon(null);
                             }
@@ -148,6 +150,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
                         @Override
                         public void onError(Throwable e) {
+                            Log.e("Exception while createOrUpdate Button.", e);
                             Toast.makeText(RBApplication.getInstance().getApplicationContext(), "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show();
                         }
                     });

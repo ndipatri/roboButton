@@ -25,7 +25,10 @@ import javax.inject.Inject;
 
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
+import io.realm.OrderedCollectionChangeSet;
+import io.realm.OrderedRealmCollectionChangeListener;
 import io.realm.Realm;
+import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 /**
@@ -71,9 +74,11 @@ public class SystemStateService extends Service {
     private Disposable screenWakeDisposable;
     private Disposable bluetoothStateChangeDisposable;
     private Disposable buttonToggleDisposable;
-    Disposable proximalContextChangedDisposable;
+    private Disposable proximalContextChangedDisposable;
 
     private boolean inMotion;
+
+    private RealmResults<EddystoneBeacon> nearbyBeacons;
 
     @Override
     public void onCreate() {
@@ -87,7 +92,7 @@ public class SystemStateService extends Service {
 
         notificationEngine.start();
 
-        registerForNearbyButtons();
+        registerForNearbyBeacons();
 
         stillnessDisposable = registerForStillnessDetection();
         screenWakeDisposable = registerForScreenWakeBroadcast();
@@ -179,6 +184,8 @@ public class SystemStateService extends Service {
         if (null != proximalContextChangedDisposable) {
             proximalContextChangedDisposable.dispose();
         }
+
+        unregisterForNearbyBeacons();
     }
 
     // Recall that this can be called multiple times during the lifetime of the app...
@@ -266,14 +273,21 @@ public class SystemStateService extends Service {
         }
     }
 
-    private RealmResults<Button> registerForNearbyButtons() {
-        RealmResults<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
-        nearbyButtons.addChangeListener(element -> {
+    private RealmResults<EddystoneBeacon> registerForNearbyBeacons() {
+        nearbyBeacons = beaconDao.getNearbyBeacons(realm);
+        nearbyBeacons.addChangeListener(element -> {
+            Log.d("NearbyBeacons list updated...(" + nearbyBeacons + ").");
             updateProximityStateOfAllButtons();
             configureProvidersBasedOnSystemStateChange();
         });
 
-        return nearbyButtons;
+        return nearbyBeacons;
+    }
+
+    private void unregisterForNearbyBeacons() {
+        if (null != nearbyBeacons) {
+            nearbyBeacons.removeAllChangeListeners();
+        }
     }
 
     private void updateProximityStateOfAllButtons() {
@@ -342,11 +356,17 @@ public class SystemStateService extends Service {
             }
         }
 
+
+        // otherwise, below change would create positive feedback loop...
+        unregisterForNearbyBeacons();
+
         // How reset the 'rangeStateChanged' flag on all beacons.
         realm.executeTransaction(realm1 -> {
             for (EddystoneBeacon beacon : beaconDao.getAllBeacons(realm)) {
                 beacon.setRangeStateChanged(false);
             }
         });
+
+        registerForNearbyBeacons();
     }
 }
