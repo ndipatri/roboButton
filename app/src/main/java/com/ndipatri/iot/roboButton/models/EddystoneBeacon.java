@@ -6,6 +6,8 @@ import android.content.Context;
 import com.google.common.base.Optional;
 import com.google.common.primitives.Bytes;
 import com.ndipatri.iot.roboButton.R;
+import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Hex;
@@ -14,6 +16,8 @@ import io.realm.RealmObject;
 import io.realm.annotations.PrimaryKey;
 
 public class EddystoneBeacon extends RealmObject {
+
+    private static RoboLogger Log = new RoboLogger(EddystoneBeacon.class);
 
     public static final int BEACON_MAX_RANGE_DEFAULT = 5;
 
@@ -120,6 +124,10 @@ public class EddystoneBeacon extends RealmObject {
         boolean oldInRange = this.inRange;
         this.inRange = currentDistance <= distanceThreshold;
         this.rangeStateChanged = oldInRange != this.inRange;
+
+        if (this.rangeStateChanged) {
+            Log.d("rangeStateChanged for Beacon (" + this + ").");
+        }
     }
 
     public boolean isInRange() {

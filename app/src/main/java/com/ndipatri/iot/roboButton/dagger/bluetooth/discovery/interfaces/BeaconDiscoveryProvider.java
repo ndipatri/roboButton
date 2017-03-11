@@ -97,6 +97,8 @@ public abstract class BeaconDiscoveryProvider {
     }
 
     protected void updateBeaconAndPostEvent(EddystoneBeacon beacon, String description, int distanceThreshold) {
+        Log.d("Updating beacon (" + beacon + ").");
+
         beacon.setDescription(description);
         beacon.setDistanceThreshold(distanceThreshold);
 
