@@ -137,7 +137,8 @@ public class MainActivity extends RoboBaseActivity {
 
         Log.d("onPause()");
 
-        realm.removeAllChangeListeners();
+        allConnectedButtons.removeAllChangeListeners();
+        allBeacons.removeAllChangeListeners();
         realm.close();
 
         removeButtons();
@@ -148,6 +149,10 @@ public class MainActivity extends RoboBaseActivity {
 
         if (null != screenWakeDisposable) {
             screenWakeDisposable.dispose();
+        }
+
+        if (null != proximalContextChangedDisposable) {
+            proximalContextChangedDisposable.dispose();
         }
     }
 
