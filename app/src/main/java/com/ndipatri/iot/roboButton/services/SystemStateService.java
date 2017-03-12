@@ -25,10 +25,7 @@ import javax.inject.Inject;
 
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
-import io.realm.OrderedCollectionChangeSet;
-import io.realm.OrderedRealmCollectionChangeListener;
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 /**
@@ -357,7 +354,7 @@ public class SystemStateService extends Service {
         }
 
 
-        // otherwise, below change would create positive feedback loop...
+        // otherwise, below change would create positive feedback loop with Realm notification ...
         unregisterForNearbyBeacons();
 
         // How reset the 'rangeStateChanged' flag on all beacons.

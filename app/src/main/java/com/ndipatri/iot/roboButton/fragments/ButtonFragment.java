@@ -118,6 +118,10 @@ public class ButtonFragment extends Fragment {
     public void onPause() {
         super.onPause();
 
+        if (null != liveButton) {
+            liveButton.removeAllChangeListeners();
+        }
+
         realm.close();
     }
 
