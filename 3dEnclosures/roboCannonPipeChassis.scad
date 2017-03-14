@@ -3,17 +3,31 @@ use <Threaded/Thread_Library.scad>
 $fn=75;
 
 module ignitionCap() {
+         
+    // beacon side wall
+    translate([-9, -19, -40]) {
+        rotate([0, 0, -20]) {
+            cube([2, 40, 30]);
+        }
+    }
+    
+    translate([-19, -10, -10]) {
+        rotate([0, 0, -20]) {
+            cube([7, 32, 2]);
+        }
+    }    
+    
     difference() {
         union() {
-            translate([0,0,-10]) {
-                cylinder(h=60, r=20.5);
+            translate([0,0,-40]) {
+                cylinder(h=80, r=20.5);
             }
-            translate([0,0,-10]) {
-                cylinder(h=40, r=25);
+            translate([0,0,-40]) {
+                cylinder(h=70, r=25);
             }
                   
             // lower male threads
-            translate([0,0,-23]) {
+            translate([0,0,-53]) {
                 trapezoidThread(
                     length=15, 		
                     pitch=3, 			
@@ -26,7 +40,7 @@ module ignitionCap() {
                     backlash=0.1, 			
                     stepsPerTurn=24,			
                     showVertices=false);  
-            }          
+            }              
         }
 
         // top inner-cutout
@@ -35,103 +49,21 @@ module ignitionCap() {
         }
 
         // bottom cutout
-        translate([0,0,-28]) {
-            cylinder(h=50, r=18);
+        translate([0,0,-58]) {
+            cylinder(h=80, r=18);
         }
 
         // Toggle cut-out
-        translate([-6,-6,0]) {
+        translate([2,-9,0]) {
             cylinder(h=30, r=4);
         }
         
         // Switch cut-out
-        translate([5,5,0]) {
+        translate([7,6,0]) {
             cylinder(h=30, r=4);
         }        
     }
 }
-
-module spinConnectorHolder() {          
-
-    // slip ring retainer
-    difference() {
-        // main body
-        translate([0,0,-10]) {
-            cylinder(h=10, r=20);
-        } 
-        
-        // side cutout large
-        translate([5,-20,-10]) {     
-            cube([40, 40, 30]);
-        }
-        
-        // outer center cutout
-        translate([0,0,-9]) {
-            cylinder(h=10, r=6.25);
-        }    
- 
-        // inner center cutout
-        translate([0,0,-13]) {
-            cylinder(h=10, r=3);
-        }  
- 
-        // side cutout small
-        translate([0, -1,-12]) {     
-            cube([7, 2, 4]);
-        }      
-    }     
-
-
-     // upper
-    difference() {
-
-        cylinder(h=20, r=25);
-        cylinder(h=22, r=21);            
-                    
-        // upper female threads
-        translate([0,0,5]) {
-            trapezoidThread(
-                length=18, 		
-                pitch=3, 			
-                pitchRadius=23, 	
-                threadHeightToPitch=0.5,
-                profileRatio=0.5, 
-                threadAngle=20,			
-                RH=true, 				
-                clearance=0.1, 			
-                backlash=0.1, 			
-                stepsPerTurn=24,			
-                showVertices=false);      
-        }       
-    }   
-
-    // lower
-    difference() {  
-
-        // lower male threads
-        translate([0,0,-12]) {
-            trapezoidThread(
-                length=15, 		
-                pitch=3, 			
-                pitchRadius=22, 	
-                threadHeightToPitch=0.5,
-                profileRatio=0.5, 
-                threadAngle=20,			
-                RH=true, 				
-                clearance=0.1, 			
-                backlash=0.1, 			
-                stepsPerTurn=24,			
-                showVertices=false);      
-        }       
-   
-        // lower cutout
-        translate([0,0,-15]) {
-            cylinder(h=25, r=20);
-        }  
-    }   
-         
-}
-
 
 module upperMiddle() {
 
@@ -353,11 +285,6 @@ color("Green") {
     }
 }
 
-//color("Red") {
-//    translate([0,0,330]) {
-//        spinConnectorHolder();
-//    }
-//}
 //
 //color("Red") {
 //    translate([0,0,175]) {
