@@ -27,6 +27,8 @@ import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 import io.realm.RealmResults;
+import rx.functions.Action1;
+import rx.subjects.ReplaySubject;
 
 /**
  * This synthesizes various system state to determine when we should be scanning for beacons
