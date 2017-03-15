@@ -1,52 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout
-    android:id="@+id/buttonFragmentFrameLayout"
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:progressView="http://schemas.android.com/apk/res-auto"
-    android:layout_width="190dp"
-    android:layout_height="190dp"
-    android:layout_margin="20dp"
-    android:layout_gravity="center">
+    android:id="@+id/buttonFragmentFrameLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
-    <ImageView
-        android:id="@+id/buttonImageView"
+    <RelativeLayout
+        android:layout_width="190dp"
+        android:layout_height="190dp"
+        android:layout_centerInParent="true">
 
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginBottom="2dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginLeft="3dp"
-        android:layout_marginRight="3dp"
-        android:src="@drawable/yellow_button"/>
+        <ImageView
+            android:id="@+id/buttonImageView"
 
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/grey_circle"/>
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="2dp"
+            android:layout_marginLeft="3dp"
+            android:layout_marginRight="3dp"
+            android:layout_marginTop="4dp"
+            android:src="@drawable/yellow_button" />
 
-    <TextView
-        android:id="@+id/buttonLabelTextView"
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/grey_circle" />
 
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
+        <TextView
+            android:id="@+id/buttonLabelTextView"
 
-        android:paddingBottom="40dp"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold"/>
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
 
-    <com.ndipatri.iot.roboButton.views.ProgressView
-        android:id="@+id/progressView"
+            android:paddingBottom="40dp"
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-        android:layout_width="match_parent"
+        <com.ndipatri.iot.roboButton.views.ProgressView
+            android:id="@+id/progressView"
 
-        android:layout_height="match_parent"
-        android:layout_centerInParent="true"
+            android:layout_width="match_parent"
 
-        android:layout_margin="5dp"
+            android:layout_height="match_parent"
+            android:layout_centerInParent="true"
 
-        progressView:animationDurationMillis="500"
-        progressView:strokeWidth="7dp"/>
+            android:layout_margin="5dp"
 
+            progressView:animationDurationMillis="500"
+            progressView:strokeWidth="7dp" />
+
+    </RelativeLayout>
 </RelativeLayout>

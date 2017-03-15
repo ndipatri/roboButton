@@ -6,12 +6,15 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 
+import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
+import io.reactivex.Observer;
 import io.reactivex.disposables.Disposable;
 
 public class StillnessDetector {
@@ -26,6 +29,9 @@ public class StillnessDetector {
 
     private List<ObservableEmitter<Acceleration>> accelerationSubscribers = new ArrayList<>();
     private Observable<Acceleration> accelerationObservable;
+
+    // Last emitted value.
+    private boolean inMotion;
 
     public StillnessDetector(Context context) {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -93,7 +99,7 @@ public class StillnessDetector {
                         sum += (inMotion ? +1 : -1);
                     }
 
-                    boolean inMotion = sum >= 0;
+                    inMotion = sum >= 0;
                     LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size() + "' samples.");
 
                     return Observable.just(inMotion);
@@ -101,6 +107,10 @@ public class StillnessDetector {
 
                 // only emit if change from previous value
                 .distinctUntilChanged();
+    }
+
+    public boolean inMotion() {
+        return inMotion;
     }
 
     private class Acceleration {
