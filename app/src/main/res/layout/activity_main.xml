@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <android.support.percent.PercentRelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:background="@color/black"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/black"
     android:gravity="center_vertical"
     android:orientation="vertical">
 
@@ -31,135 +31,41 @@
             android:id="@+id/indeterminateProgressBar"
             android:layout_width="45dp"
             android:layout_height="45dp"
-            android:paddingRight="10dp"
             android:layout_centerVertical="true"
-            android:layout_toLeftOf="@+id/scanningTextView"/>
+            android:layout_toLeftOf="@+id/scanningTextView"
+            android:paddingRight="10dp" />
 
-        <ScrollView
-            android:id="@+id/nearbyButtonScrollView"
+        <android.support.v4.view.ViewPager
+            android:id="@+id/buttonViewPager"
 
             android:layout_width="match_parent"
+
             android:layout_height="match_parent"
+            android:layout_centerInParent="true"
 
-            android:fillViewport="true"
+            android:soundEffectsEnabled="true">
 
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/mainViewGroup"
+            <android.support.v4.view.PagerTitleStrip
+                android:id="@+id/pager_title_strip"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="vertical"/>
-        </ScrollView>
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:background="#33b5e5"
+                android:paddingBottom="4dp"
+                android:paddingTop="4dp"
+                android:textColor="#fff" />
+        </android.support.v4.view.ViewPager>
 
     </RelativeLayout>
 
-    <TextView
-        android:id="@+id/nearbyBeaconDescriptionTextView"
+    <fragment android:name="com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment"
+        android:id="@+id/beaconStatusFragment"
 
         android:layout_width="240dp"
         android:layout_height="wrap_content"
 
         android:layout_below="@+id/topContentFrameLayout"
         android:layout_centerHorizontal="true"
-        android:gravity="center_vertical|center_horizontal"
-        android:layout_marginLeft="5dp"
-        android:layout_marginBottom="6dp"
-
-        android:text="TV Room is nearby and great."
-
-        android:singleLine="true"
-        android:ellipsize="end"
-        android:fadingEdge="horizontal"
-        android:drawablePadding="5dp"
-
-        android:textColor="@color/off_white"
-
-        android:textSize="16sp"
-
-        android:textStyle="bold"
-        android:visibility="visible"
-        app:layout_heightPercent="10%" />
-
-    <TextView
-        android:id="@+id/nearbyBeaconTemperatureTextView"
-
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_toRightOf="@+id/nearbyBeaconDescriptionTextView"
-
-        android:gravity="center_vertical"
-
-        android:layout_marginLeft="5dp"
-        android:layout_marginBottom="6dp"
-
-        android:text="(temp)"
-
-        android:singleLine="true"
-        android:ellipsize="end"
-        android:fadingEdge="horizontal"
-
-        android:textColor="@color/grey"
-
-        android:textSize="12sp"
-
-        android:visibility="visible"
-        app:layout_heightPercent="10%" />
-
-    <TextView
-        android:id="@+id/nearbyBeaconDistanceTextView"
-
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_toLeftOf="@+id/nearbyBeaconThresholdTextView"
-
-        android:layout_marginRight="5dp"
-        android:layout_marginTop="10dp"
-
-        android:text="range 10"
-
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
-
-    <TextView
-        android:id="@+id/nearbyBeaconThresholdTextView"
-
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_toLeftOf="@+id/nearbyBeaconDescriptionTextView"
-
-        android:layout_marginTop="10dp"
-
-        android:text="range 10"
-
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
-
-    <TextView
-        android:id="@+id/nearbyBeaconUserStatusTextView"
-
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/nearbyBeaconDistanceTextView"
-        android:layout_toLeftOf="@+id/nearbyBeaconDescriptionTextView"
-
-        android:text="user is inactive"
-
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
+        android:layout_marginBottom="6dp"/>
 
 </android.support.percent.PercentRelativeLayout>

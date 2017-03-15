@@ -1,31 +1,22 @@
 package com.ndipatri.iot.roboButton.activities;
 
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
+import android.support.v4.app.Fragment;
+import android.support.v4.app.FragmentManager;
+import android.support.v4.app.FragmentStatePagerAdapter;
+import android.support.v4.view.ViewPager;
 import android.view.View;
 import android.widget.TextView;
 
-import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
-import com.ndipatri.iot.roboButton.enums.ButtonState;
-import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
-
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -43,34 +34,16 @@ public class MainActivity extends RoboBaseActivity {
     @Inject
     ButtonDao buttonDao;
 
-    @Inject
-    StillnessDetector stillnessDetector;
-
     private Realm realm;
 
     private RealmResults<EddystoneBeacon> allBeacons;
 
-    private RealmResults<Button> allConnectedButtons;
+    private RealmResults<Button> relevantButtons;
 
     private static RoboLogger Log = new RoboLogger(MainActivity.class);
 
-    @InjectView(R.id.nearbyBeaconDescriptionTextView)
-    TextView nearbyBeaconDescriptionTextView;
-
-    @InjectView(R.id.nearbyBeaconTemperatureTextView)
-    TextView nearbyBeaconTemperatureTextView;
-
-    @InjectView(R.id.nearbyBeaconDistanceTextView)
-    TextView nearbyBeaconDistanceTextView;
-
-    @InjectView(R.id.nearbyBeaconThresholdTextView)
-    TextView nearbyBeaconThresholdTextView;
-
-    @InjectView(R.id.nearbyBeaconUserStatusTextView)
-    TextView nearbyBeaconUserStatusTextView;
-
-    @InjectView(R.id.nearbyButtonScrollView)
-    View nearbyButtonScrollView;
+    @InjectView(R.id.buttonViewPager)
+    ViewPager buttonViewPager;
 
     @InjectView(R.id.scanningTextView)
     TextView scanningTextView;
@@ -78,10 +51,6 @@ public class MainActivity extends RoboBaseActivity {
     @InjectView(R.id.indeterminateProgressBar)
     View indeterminateProgressBar;
 
-    Set<String> addedButtonTags = new HashSet<>();
-
-    Disposable stillnessDisposable;
-    Disposable screenWakeDisposable;
     Disposable proximalContextChangedDisposable;
 
     @Override
@@ -103,16 +72,7 @@ public class MainActivity extends RoboBaseActivity {
 
         realm = Realm.getDefaultInstance();
 
-        stillnessDisposable = registerForStillnessDetection();
-        screenWakeDisposable = registerForScreenWakeBroadcast();
         proximalContextChangedDisposable = registerForProximalContextChanged();
-    }
-
-    private Disposable registerForProximalContextChanged() {
-        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
-            Log.d("ProximalContextEnabled change detected ...");
-            renderViews();
-        });
     }
 
     @Override
@@ -125,9 +85,7 @@ public class MainActivity extends RoboBaseActivity {
             renderViews();
         });
 
-        allConnectedButtons = buttonDao.getAllConnectedButtons(realm);
-        allConnectedButtons.addChangeListener(element -> renderViews());
-
+        updateRelevantButtonsBasedOnProximityState();
         renderViews();
     }
 
@@ -137,23 +95,55 @@ public class MainActivity extends RoboBaseActivity {
 
         Log.d("onPause()");
 
-        allConnectedButtons.removeAllChangeListeners();
+        relevantButtons.removeAllChangeListeners();
         allBeacons.removeAllChangeListeners();
         realm.close();
-
-        removeButtons();
-
-        if (null != stillnessDisposable) {
-            stillnessDisposable.dispose();
-        }
-
-        if (null != screenWakeDisposable) {
-            screenWakeDisposable.dispose();
-        }
 
         if (null != proximalContextChangedDisposable) {
             proximalContextChangedDisposable.dispose();
         }
+    }
+
+    protected Disposable registerForProximalContextChanged() {
+        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
+            Log.d("ProximalContextEnabled change detected ...");
+
+            updateRelevantButtonsBasedOnProximityState();
+            renderViews();
+        });
+    }
+
+    protected void updateRelevantButtonsBasedOnProximityState() {
+
+        if (null != relevantButtons) {
+            relevantButtons.removeAllChangeListeners();
+        }
+
+        if (isProximalContextEnabled()) {
+            relevantButtons = buttonDao.getAllNearbyButtons(realm);
+        } else {
+            // we care about all buttons
+            relevantButtons = buttonDao.getAllConnectedButtons(realm);
+        }
+        relevantButtons.addChangeListener(element -> renderViews());
+
+        buttonViewPager.setAdapter(new ButtonFragmentPagerAdapter(relevantButtons, getSupportFragmentManager()));
+        buttonViewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+            @Override
+            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
+                Log.d("onPageScrolled");
+            }
+
+            @Override
+            public void onPageSelected(int position) {
+                Log.d("onPageSelected");
+            }
+
+            @Override
+            public void onPageScrollStateChanged(int state) {
+                Log.d("onPageScrollStateChanged");
+            }
+        });
     }
 
     protected void renderViews() {
@@ -164,29 +154,23 @@ public class MainActivity extends RoboBaseActivity {
         Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
         boolean beaconNearby = closestBeaconOptional.isPresent();
 
-        boolean isProximalContextEnabled = RBApplication.getInstance().getProximalContextEnabled().get();
-
-        Collection<Button> relevantButtons = buttonDao.getAllRelevantButtons(realm);
-
-        boolean onlineButtonsExist = null != relevantButtons && !relevantButtons.isEmpty();
+        boolean onlineButtonsExist = !relevantButtons.isEmpty();
 
         // Upper part of screen
         if (onlineButtonsExist) {
             indeterminateProgressBar.setVisibility(View.GONE);
             scanningTextView.setVisibility(View.GONE);
 
-            nearbyButtonScrollView.setVisibility(View.VISIBLE);
-
-            renderButtonFragmentIfNotAlready(relevantButtons);
+            buttonViewPager.setVisibility(View.VISIBLE);
         } else {
             Log.d("No relevant buttons ...");
-            nearbyButtonScrollView.setVisibility(View.GONE);
+            buttonViewPager.setVisibility(View.GONE);
 
             indeterminateProgressBar.setVisibility(View.VISIBLE);
             scanningTextView.setVisibility(View.VISIBLE);
 
             int scanningTextResId = R.string.please_wait;
-            if (isProximalContextEnabled) {
+            if (isProximalContextEnabled()) {
                 scanningTextResId = R.string.scanning_for_beacons;
 
                 if (beaconNearby) {
@@ -198,202 +182,30 @@ public class MainActivity extends RoboBaseActivity {
 
             scanningTextView.setText(scanningTextResId);
         }
+    }
 
-        // Lower part of screen
-        if (beaconNearby) {
+    private static class ButtonFragmentPagerAdapter extends FragmentStatePagerAdapter {
 
-            final EddystoneBeacon closestBeacon = closestBeaconOptional.get();
+        private RealmResults<Button> relevantButtons;
 
-            nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
-            nearbyBeaconDescriptionTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-            nearbyBeaconDescriptionTextView.setOnClickListener(v -> {
-                BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
-                dialog.show(getSupportFragmentManager().beginTransaction(), "beacon details dialog");
+        public ButtonFragmentPagerAdapter(final RealmResults<Button> relevantButtons, final FragmentManager manager) {
+            super(manager);
+
+            this.relevantButtons = relevantButtons;
+            relevantButtons.addChangeListener(element -> {
+                notifyDataSetChanged();
             });
-            nearbyBeaconDescriptionTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
-
-            if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
-                nearbyBeaconTemperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
-                nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
-            } else {
-                nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
-            }
-            nearbyBeaconTemperatureTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
-
-            int beaconDistance = closestBeacon.getCurrentDistance();
-            int beaconThreshold = closestBeacon.getDistanceThreshold();
-
-            nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
-            nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
-            nearbyBeaconDistanceTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
-
-            nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
-            nearbyBeaconThresholdTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
-
-            nearbyBeaconUserStatusTextView.setAlpha(isProximalContextEnabled ? 1 : .5f);
-        } else {
-            hideStatusViews();
-        }
-    }
-
-    protected void hideStatusViews() {
-        nearbyBeaconDescriptionTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-    }
-
-    private int getDistanceColor(int beaconDistance, int beaconThreshold) {
-
-        float ratio = beaconDistance / (float) beaconThreshold;
-        Log.d(String.format("ration %f", ratio));
-
-        int distanceColor = getColor(R.color.green);
-        if (ratio > .40) {
-            distanceColor = getColor(R.color.yellow);
-        }
-        if (ratio > .65) {
-            distanceColor = getColor(R.color.red);
         }
 
-        return distanceColor;
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu items for use in the action bar
-        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.menu_main_activity, menu);
-
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-
-        MenuItem toggleAutoControlMenuItem = menu.findItem(R.id.toggle_auto_control);
-        int autoControlStringResource = isAutoModeEnabled() ? R.string.disable_auto_control : R.string.enable_auto_control;
-        toggleAutoControlMenuItem.setTitle(autoControlStringResource);
-
-        MenuItem toggleProximalContextMenuItem = menu.findItem(R.id.toggle_proximal_context);
-        int proximalContexStringResource = isProximalContextEnabled() ? R.string.disable_proximal_context : R.string.enable_proximal_context;
-        toggleProximalContextMenuItem.setTitle(proximalContexStringResource);
-
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle presses on the action bar items
-        switch (item.getItemId()) {
-            case R.id.view_nearby_beacons:
-
-                startActivity(new Intent(this, ViewNearbyBeaconsActivity.class));
-
-                return true;
-
-            case R.id.toggle_auto_control:
-
-                RBApplication.getInstance().setAutoModeEnabled(!isAutoModeEnabled());
-
-                return true;
-
-            case R.id.toggle_proximal_context:
-
-                RBApplication.getInstance().setProximalContextEnabled(!isProximalContextEnabled());
-                renderViews();
-
-                return true;
-
-            default:
-                return super.onOptionsItemSelected(item);
-        }
-    }
-
-    private Disposable registerForStillnessDetection() {
-        return stillnessDetector.getInMotionEvents().subscribe(
-                inMotion -> {
-                    Log.d("inMotion Changed! (" + inMotion + ")");
-                    if (inMotion) {
-                        nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-                    } else {
-                        nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-                        nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
-                    }
-                },
-
-                throwable -> {});
-    }
-
-    private Disposable registerForScreenWakeBroadcast() {
-        IntentFilter screenStateFilter = new IntentFilter();
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
-
-        return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
-            renderViews();
-        });
-    }
-
-    private void renderButtonFragmentIfNotAlready(final Collection<Button> connectedButtons) {
-
-        Set<String> removedButtonsTags = new HashSet<>(addedButtonTags);
-
-        for (Button connectedButton : connectedButtons) {
-
-            String buttonId = connectedButton.getId();
-            String buttonTag = renderButtonTag(buttonId);
-
-            // We don't want to render a button in a transient state or if it's already added...
-            String buttonState = connectedButton.getState();
-            if ((buttonState.equals(ButtonState.on.name()) ||
-                 buttonState.equals(ButtonState.off.name()) ||
-                 buttonState.equals(ButtonState.disabled.name())) &&
-                 !addedButtonTags.contains(buttonTag)) {
-
-                Log.d("Rendering fragment for button '" + connectedButton + "'.");
-
-                final ButtonFragment newButtonFragment = ButtonFragment.newInstance(buttonId);
-                addedButtonTags.add(buttonTag);
-                getSupportFragmentManager().beginTransaction().add(R.id.mainViewGroup, newButtonFragment, buttonTag).commit();
-            }
-
-            removedButtonsTags.remove(buttonTag);
+        @Override
+        public Fragment getItem(int position) {
+            return ButtonFragment.newInstance(relevantButtons.get(position).getId());
         }
 
-        removeButtons(removedButtonsTags);
-    }
-
-    private void removeButtons() {
-        removeButtons(addedButtonTags);
-    }
-
-    private void removeButtons(Set<String> tagsToRemove) {
-        for (String buttonTag : tagsToRemove) {
-            addedButtonTags.remove(buttonTag);
-
-            ButtonFragment buttonFragment = (ButtonFragment) getSupportFragmentManager().findFragmentByTag(buttonTag);
-            if (null != buttonFragment) {
-                Log.d("Removing button '" + buttonFragment + ".");
-                getSupportFragmentManager().beginTransaction().remove(buttonFragment).commit();
-            }
+        @Override
+        public int getCount() {
+            return relevantButtons.size();
         }
-    }
-
-    private String renderButtonTag(String buttonId) {
-        return "button_" + buttonId;
-    }
-
-    private boolean isProximalContextEnabled() {
-        return RBApplication.getInstance().isProximalContextEnabled();
-    }
-
-    private boolean isAutoModeEnabled() {
-        return RBApplication.getInstance().isAutoModeEnabled();
     }
 }
 
