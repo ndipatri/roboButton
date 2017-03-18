@@ -1,117 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/black"
-    android:gravity="center_vertical"
-    android:orientation="vertical">
+<android.support.v7.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_view"
+    android:layout_width="300dp"
+    android:layout_height="80dp"
+    android:layout_gravity="center"
+    android:layout_marginBottom="20dp"
+    android:layout_marginLeft="20dp"
+    android:layout_marginRight="20dp"
+    android:foreground="?attr/selectableItemBackground">
 
-    <TextView
-        android:id="@+id/nearbyBeaconDescriptionTextView"
-
-        android:layout_width="240dp"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="6dp"
-        android:layout_marginLeft="5dp"
-        android:drawablePadding="5dp"
-
-        android:ellipsize="end"
-
-        android:fadingEdge="horizontal"
-        android:gravity="center_vertical|center_horizontal"
-        android:singleLine="true"
-        android:text="TV Room is nearby and great."
-
-        android:textColor="@color/off_white"
-
-        android:textSize="16sp"
-
-        android:textStyle="bold"
-        android:visibility="visible"
-        app:layout_heightPercent="10%" />
-
-    <TextView
-        android:id="@+id/nearbyBeaconTemperatureTextView"
-
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_marginBottom="6dp"
-
-        android:layout_marginLeft="5dp"
-
-        android:layout_toRightOf="@+id/nearbyBeaconDescriptionTextView"
-        android:ellipsize="end"
-
-        android:fadingEdge="horizontal"
-
+    <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:gravity="center_vertical"
-        android:singleLine="true"
-        android:text="(temp)"
+        android:orientation="vertical">
 
-        android:textColor="@color/grey"
+        <ImageView
+            android:id="@+id/beaconImageView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="20dp"
+            android:layout_centerVertical="true"
+            android:src="@drawable/beacon" />
 
-        android:textSize="12sp"
+        <TextView
+            android:id="@+id/descriptionTextView"
 
-        android:visibility="visible"
-        app:layout_heightPercent="10%" />
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
 
-    <TextView
-        android:id="@+id/nearbyBeaconDistanceTextView"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="10dp"
+            android:layout_marginRight="20dp"
+            android:layout_toRightOf="@id/beaconImageView"
 
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+            android:ellipsize="end"
 
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_marginRight="5dp"
+            android:fadingEdge="horizontal"
+            android:maxLines="1"
 
-        android:layout_marginTop="10dp"
-        android:layout_toLeftOf="@+id/nearbyBeaconThresholdTextView"
+            android:textColor="@color/dark_blue"
 
-        android:text="range 10"
+            android:textSize="16sp"
 
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
+            android:textStyle="bold"
+            android:visibility="visible"
+            tools:text="TV Room is nearby and great." />
 
-    <TextView
-        android:id="@+id/nearbyBeaconThresholdTextView"
+        <TextView
+            android:id="@+id/distanceTextView"
 
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
 
-        android:layout_below="@+id/topContentFrameLayout"
-        android:layout_marginTop="10dp"
+            android:layout_above="@id/beaconImageView"
 
-        android:layout_toLeftOf="@+id/nearbyBeaconDescriptionTextView"
+            android:layout_alignParentTop="true"
 
-        android:text="range 10"
+            android:layout_marginTop="2dp"
+            android:layout_marginRight="3dp"
+            android:layout_marginStart="12dp"
 
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
+            android:textColor="@color/dark_blue"
 
-    <TextView
-        android:id="@+id/nearbyBeaconUserStatusTextView"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="visible"
+            tools:text="10" />
 
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        <TextView
+            android:id="@+id/thresholdTextView"
 
-        android:layout_below="@+id/nearbyBeaconDistanceTextView"
-        android:layout_toLeftOf="@+id/nearbyBeaconDescriptionTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
 
-        android:text="user is inactive"
+            android:layout_alignParentTop="true"
 
-        android:textColor="@color/grey"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:visibility="visible" />
+            android:layout_marginTop="2dp"
 
-</RelativeLayout>
+            android:layout_toRightOf="@id/distanceTextView"
+
+            android:textColor="@color/dark_blue"
+
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="visible"
+            tools:text="(2)" />
+
+        <TextView
+            android:id="@+id/motionTextView"
+
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_alignParentTop="true"
+            android:layout_toRightOf="@id/thresholdTextView"
+
+            android:layout_marginStart="17dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="5dp"
+
+            android:textColor="@color/dark_blue"
+
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="visible"
+            tools:text="still" />
+
+        <TextView
+            android:id="@+id/temperatureTextView"
+
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_alignParentTop="true"
+            android:layout_toRightOf="@id/motionTextView"
+
+            android:layout_marginStart="17dp"
+            android:layout_marginBottom="5dp"
+
+            android:ellipsize="end"
+            android:fadingEdge="horizontal"
+
+            android:maxLines="1"
+            android:textColor="@color/dark_blue"
+            android:textSize="12sp"
+            android:visibility="visible"
+            tools:text="(temp)" />
+
+    </RelativeLayout>
+</android.support.v7.widget.CardView>

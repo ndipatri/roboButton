@@ -7,14 +7,10 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.support.v4.app.FragmentActivity;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
+import android.support.v7.app.AppCompatActivity;
 import android.widget.Toast;
 
 import com.cantrowitz.rxbroadcast.RxBroadcast;
-import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
@@ -27,7 +23,7 @@ import javax.inject.Inject;
 
 import io.reactivex.disposables.Disposable;
 
-public class RoboBaseActivity extends FragmentActivity {
+public class RoboBaseActivity extends AppCompatActivity {
 
     private static RoboLogger Log = new RoboLogger(RoboBaseActivity.class);
 
@@ -68,56 +64,6 @@ public class RoboBaseActivity extends FragmentActivity {
 
         if (null != userRequestTimeoutDisposable) {
             userRequestTimeoutDisposable.dispose();
-        }
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu items for use in the action bar
-        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.menu_main_activity, menu);
-
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-
-        MenuItem toggleAutoControlMenuItem = menu.findItem(R.id.toggle_auto_control);
-        int autoControlStringResource = isAutoModeEnabled() ? R.string.disable_auto_control : R.string.enable_auto_control;
-        toggleAutoControlMenuItem.setTitle(autoControlStringResource);
-
-        MenuItem toggleProximalContextMenuItem = menu.findItem(R.id.toggle_proximal_context);
-        int proximalContexStringResource = isProximalContextEnabled() ? R.string.disable_proximal_context : R.string.enable_proximal_context;
-        toggleProximalContextMenuItem.setTitle(proximalContexStringResource);
-
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle presses on the action bar items
-        switch (item.getItemId()) {
-            case R.id.view_nearby_beacons:
-
-                startActivity(new Intent(this, ViewNearbyBeaconsActivity.class));
-
-                return true;
-
-            case R.id.toggle_auto_control:
-
-                RBApplication.getInstance().setAutoModeEnabled(!isAutoModeEnabled());
-
-                return true;
-
-            case R.id.toggle_proximal_context:
-
-                RBApplication.getInstance().setProximalContextEnabled(!isProximalContextEnabled());
-
-                return true;
-
-            default:
-                return super.onOptionsItemSelected(item);
         }
     }
 

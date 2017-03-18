@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context=".MainActivity">
+
 
     <item
         android:id="@+id/view_nearby_beacons"
         android:icon="@drawable/beacon_gray"
-        android:title="@string/view_nearby_beacons"/>
-    
+        android:title="@string/view_nearby_beacons" />
+
     <item
         android:id="@+id/toggle_auto_control"
         android:icon="@drawable/beacon_gray"
-        android:title="@string/enable_auto_control"/>
+        android:title="@string/enable_auto_control" />
 
     <item
         android:id="@+id/toggle_proximal_context"
         android:icon="@drawable/beacon_gray"
-        android:title="@string/enable_proximal_context"/>
+        android:title="@string/enable_proximal_context" />
 
 </menu>

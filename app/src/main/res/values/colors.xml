@@ -9,4 +9,6 @@
     <color name="grey">#BBB9BE</color>
     <color name="ls_low_battery_color">#ffff6600</color>
     <color name="black">#ff000000</color>
+    <color name="light_blue">#00B0FF</color>
+    <color name="dark_blue">#3949AB</color>
 </resources>
