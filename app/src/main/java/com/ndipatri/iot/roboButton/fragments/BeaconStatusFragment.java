@@ -33,20 +33,20 @@ public class BeaconStatusFragment extends Fragment {
 
     private Realm realm;
 
-    @InjectView(R.id.nearbyBeaconDescriptionTextView)
-    TextView nearbyBeaconDescriptionTextView;
+    @InjectView(R.id.descriptionTextView)
+    TextView descriptionTextView;
 
-    @InjectView(R.id.nearbyBeaconTemperatureTextView)
-    TextView nearbyBeaconTemperatureTextView;
+    @InjectView(R.id.temperatureTextView)
+    TextView temperatureTextView;
 
-    @InjectView(R.id.nearbyBeaconDistanceTextView)
-    TextView nearbyBeaconDistanceTextView;
+    @InjectView(R.id.distanceTextView)
+    TextView distanceTextView;
 
-    @InjectView(R.id.nearbyBeaconThresholdTextView)
-    TextView nearbyBeaconThresholdTextView;
+    @InjectView(R.id.thresholdTextView)
+    TextView thresholdTextView;
 
-    @InjectView(R.id.nearbyBeaconUserStatusTextView)
-    TextView nearbyBeaconUserStatusTextView;
+    @InjectView(R.id.motionTextView)
+    TextView motionTextView;
 
     @Inject
     StillnessDetector stillnessDetector;
@@ -123,61 +123,48 @@ public class BeaconStatusFragment extends Fragment {
 
     private void updateButtonVisualState() {
 
-        // Lower part of screen
         if (!nearbyBeacons.isEmpty()) {
 
             final EddystoneBeacon closestBeacon = nearbyBeacons.get(0);
 
-            nearbyBeaconDescriptionTextView.setText(closestBeacon.getDescription());
-            nearbyBeaconDescriptionTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconDescriptionTextView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.beacon, 0, 0, 0);
-            nearbyBeaconDescriptionTextView.setOnClickListener(v -> {
+            descriptionTextView.setText(closestBeacon.getDescription());
+            descriptionTextView.setVisibility(View.VISIBLE);
+            descriptionTextView.setOnClickListener(v -> {
                 BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
                 dialog.show(getActivity().getSupportFragmentManager().beginTransaction(), "beacon details dialog");
             });
-            nearbyBeaconDescriptionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            descriptionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
             if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
-                nearbyBeaconTemperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
-                nearbyBeaconTemperatureTextView.setVisibility(View.VISIBLE);
+                temperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
+                temperatureTextView.setVisibility(View.VISIBLE);
             } else {
-                nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
+                temperatureTextView.setVisibility(View.INVISIBLE);
             }
-            nearbyBeaconTemperatureTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            temperatureTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
             int beaconDistance = closestBeacon.getCurrentDistance();
             int beaconThreshold = closestBeacon.getDistanceThreshold();
 
-            nearbyBeaconDistanceTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconDistanceTextView.setText(Integer.toString(beaconDistance));
-            nearbyBeaconDistanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
-            nearbyBeaconDistanceTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            distanceTextView.setVisibility(View.VISIBLE);
+            distanceTextView.setText(Integer.toString(beaconDistance));
+            distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
+            distanceTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
-            nearbyBeaconThresholdTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconThresholdTextView.setText("(" + beaconThreshold + ")");
-            nearbyBeaconThresholdTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            thresholdTextView.setVisibility(View.VISIBLE);
+            thresholdTextView.setText("(" + beaconThreshold + ")");
+            thresholdTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
-            nearbyBeaconUserStatusTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
-        } else {
-            hideStatusViews();
-        }
+            motionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
-        if (stillnessDetector.inMotion()) {
-            nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-        } else {
-            nearbyBeaconUserStatusTextView.setVisibility(View.VISIBLE);
-            nearbyBeaconUserStatusTextView.setText(getString(R.string.still));
+            if (stillnessDetector.inMotion()) {
+                motionTextView.setVisibility(View.INVISIBLE);
+            } else {
+                motionTextView.setVisibility(View.VISIBLE);
+                motionTextView.setText(getString(R.string.still));
+            }
         }
     }
-
-    protected void hideStatusViews() {
-        nearbyBeaconDescriptionTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconTemperatureTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconDistanceTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconThresholdTextView.setVisibility(View.INVISIBLE);
-        nearbyBeaconUserStatusTextView.setVisibility(View.INVISIBLE);
-    }
-
 
     private int getDistanceColor(int beaconDistance, int beaconThreshold) {
 
