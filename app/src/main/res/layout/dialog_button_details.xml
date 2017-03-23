@@ -59,14 +59,44 @@
         android:checked="false"
         android:text="Attached" />
 
-    <Button
-        android:id="@+id/captureImageButton"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:orientation="horizontal">
 
+        <Button
+            android:id="@+id/captureOnImageButton"
 
-        android:layout_gravity="center_horizontal"
-        android:text="Capture Image"
-        />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_marginRight="5dp"
+            android:layout_gravity="center_horizontal"
+
+            android:text="Capture On"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/captureOffImageButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_marginLeft="5dp"
+            android:layout_gravity="center_horizontal"
+
+            android:text="Capture Off"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/captureDisableImageButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:layout_marginLeft="5dp"
+            android:layout_gravity="center_horizontal"
+
+            android:text="Capture Disable"
+            android:textSize="10sp" />
+    </LinearLayout>
 
 </LinearLayout>

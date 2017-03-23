@@ -32,6 +32,7 @@ import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
+import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -52,7 +53,9 @@ import static android.app.Activity.RESULT_OK;
 
 public class ButtonDetailsDialogFragment extends DialogFragment {
 
-    static final int REQUEST_IMAGE_CAPTURE = 1;
+    static final int REQUEST_IMAGE_CAPTURE_ON  = 1;
+    static final int REQUEST_IMAGE_CAPTURE_OFF = 2;
+    static final int REQUEST_IMAGE_CAPTURE_DISABLE = 3;
 
     private static RoboLogger Log = new RoboLogger(ButtonDetailsDialogFragment.class);
 
@@ -78,8 +81,16 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     Switch attachedSwitch;
 
     protected
-    @InjectView(R.id.captureImageButton)
-    View captureImageButton;
+    @InjectView(R.id.captureOnImageButton)
+    View captureOnImageButton;
+
+    protected
+    @InjectView(R.id.captureOffImageButton)
+    View captureOffImageButton;
+
+    protected
+    @InjectView(R.id.captureDisableImageButton)
+    View captureDisableImageButton;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -134,7 +145,9 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
             return null;
         }
 
-        captureImageButton.setOnClickListener(v -> dispatchTakePictureIntent());
+        captureOnImageButton.setOnClickListener(v -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_ON));
+        captureOffImageButton.setOnClickListener(v -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_OFF));
+        captureDisableImageButton.setOnClickListener(v -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_DISABLE));
 
         // We're now using this as a simple DTO.. not a DAO..
         detachedButton = realm.copyFromRealm(buttonToUpdate);
@@ -241,10 +254,23 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         getArguments().putString("buttonId", buttonId);
     }
 
-    private void dispatchTakePictureIntent() {
+    private void dispatchTakePictureIntent(int captureRequestType) {
         if (isAdded()) {
 
-            File photoFile = detachedButton.getPhotoFile(getActivity().getFilesDir());
+            ButtonState requestButtonState = ButtonState.unknown;
+            switch (captureRequestType) {
+                case REQUEST_IMAGE_CAPTURE_ON:
+                    requestButtonState = ButtonState.on;
+                    break;
+                case REQUEST_IMAGE_CAPTURE_OFF:
+                    requestButtonState = ButtonState.off;
+                    break;
+                case REQUEST_IMAGE_CAPTURE_DISABLE:
+                    requestButtonState = ButtonState.disabled;
+                    break;
+            }
+
+            File photoFile = detachedButton.getPhotoFile(getActivity().getFilesDir(), requestButtonState);
 
             if (!photoFile.exists()) {
                 photoFile.getParentFile().mkdirs();
@@ -274,16 +300,16 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                 }
             }
 
-            startActivityForResult(i, REQUEST_IMAGE_CAPTURE);
+            startActivityForResult(i, captureRequestType);
         }
     }
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == REQUEST_IMAGE_CAPTURE && resultCode == RESULT_OK) {
-
-            //Bundle extras = data.getExtras();
-            //Bitmap imageBitmap = (Bitmap) extras.get("data");
+        if (resultCode == RESULT_OK &&
+                (requestCode == REQUEST_IMAGE_CAPTURE_ON ||
+                 requestCode == REQUEST_IMAGE_CAPTURE_OFF ||
+                 requestCode == REQUEST_IMAGE_CAPTURE_DISABLE)) {
 
             Toast.makeText(getActivity(), "RoboButton image updated.", Toast.LENGTH_SHORT).show();
 

@@ -136,7 +136,7 @@ public class ButtonsFragment extends Fragment {
         }
 
         private void updateButtonImage(Button button, ImageView buttonImageView) {
-            File buttonPhotoFile = button.getPhotoFile(getActivity().getFilesDir());
+            File buttonPhotoFile = button.getPhotoFile(getActivity().getFilesDir(), ButtonState.valueOf(button.getState()));
 
             if (buttonPhotoFile.exists()) {
 

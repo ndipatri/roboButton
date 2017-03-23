@@ -146,8 +146,16 @@ public class Button extends RealmObject {
 
     }
 
-    public File getPhotoFile(File filesDir) {
-        return new File(new File(filesDir, "photos"), "btn_" + id + ".jpg");
+    public File getPhotoFile(File filesDir, ButtonState buttonState) {
+
+        if (buttonState == ButtonState.on_pending) {
+            buttonState = ButtonState.off;
+        } else
+        if (buttonState == ButtonState.off_pending) {
+            buttonState = ButtonState.on;
+        }
+
+        return new File(new File(filesDir, "photos"), "btn_" + buttonState + "_"  + id + ".jpg");
     }
 
     @Override
