@@ -2,11 +2,10 @@ package com.ndipatri.iot.roboButton.activities;
 
 
 import android.accounts.AccountManager;
-import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
+import android.support.v7.app.AppCompatActivity;
 import android.widget.Toast;
 
 import com.google.android.gms.auth.GooglePlayServicesAvailabilityException;
@@ -21,7 +20,7 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import butterknife.InjectView;
 import butterknife.Views;
 
-public class AuthenticationActivity extends Activity {
+public class AuthenticationActivity extends AppCompatActivity {
 
     private static RoboLogger Log = new RoboLogger(AuthenticationActivity.class);
 
