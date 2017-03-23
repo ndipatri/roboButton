@@ -90,8 +90,7 @@ public class RoboBaseActivity extends AppCompatActivity {
     protected void promptUserForBluetoothActivationIfNecessary() {
 
         if (!bluetoothProvider.isBluetoothSupported()) {
-            Toast.makeText(this, "Bluetooth not supported on this device!", Toast.LENGTH_SHORT).show();
-            finish();
+            postBluetoothConfirmationSetup();
         } else {
             if (!bluetoothProvider.isBluetoothEnabled()) {
                 enableBluetoothDialogFragment = new EnableBluetoothDialogFragment();

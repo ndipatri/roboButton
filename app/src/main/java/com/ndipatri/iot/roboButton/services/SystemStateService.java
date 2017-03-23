@@ -298,6 +298,7 @@ public class SystemStateService extends Service {
             if (RBApplication.getInstance().isProximalContextEnabled() &&
                 RBApplication.getInstance().isAutoModeEnabled() &&
                 connectedButton.isAutoMode() &&
+                null != connectedButton.getAssociatedBeacon() &&
                 connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
                 if (connectedButton.getAssociatedBeacon().isInRange()) {

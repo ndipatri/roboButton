@@ -79,6 +79,7 @@ android {
         // trust-store for testing purposes.
         liveWithSSLProxy {}
 
+        noBluetooth{}
     }
     buildTypes {
         release {

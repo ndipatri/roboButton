@@ -7,6 +7,7 @@
     <color name="yellow">#F7C015</color>
     <color name="green">#45C813</color>
     <color name="grey">#BBB9BE</color>
+    <color name="light_grey">#FFD9D7DC</color>
     <color name="ls_low_battery_color">#ffff6600</color>
     <color name="black">#ff000000</color>
     <color name="light_blue">#00B0FF</color>

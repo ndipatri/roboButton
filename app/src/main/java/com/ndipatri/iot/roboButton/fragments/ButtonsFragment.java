@@ -1,7 +1,11 @@
 package com.ndipatri.iot.roboButton.fragments;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.support.design.widget.Snackbar;
 import android.support.v4.app.Fragment;
 import android.support.v7.widget.LinearLayoutManager;
@@ -21,6 +25,9 @@ import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.views.ProgressView;
 
+import java.io.File;
+import java.io.IOException;
+
 import javax.inject.Inject;
 
 import io.realm.Realm;
@@ -39,8 +46,7 @@ public class ButtonsFragment extends Fragment {
 
     public enum MODE {
         NEARBY,
-        ALL,
-        ;
+        ALL,;
     }
 
     public static ButtonsFragment newInstance(MODE mode) {
@@ -66,7 +72,7 @@ public class ButtonsFragment extends Fragment {
         realm = Realm.getDefaultInstance();
 
         RealmResults<Button> relevantButtons = getMode().equals(MODE.ALL) ? buttonDao.getAllConnectedButtons(realm) :
-                                                                            buttonDao.getAllNearbyButtons(realm);
+                buttonDao.getAllNearbyButtons(realm);
         ButtonsAdapter adapter = new ButtonsAdapter(relevantButtons);
         recyclerView.setAdapter(adapter);
         recyclerView.setHasFixedSize(true);
@@ -94,6 +100,7 @@ public class ButtonsFragment extends Fragment {
 
             this.buttons = buttons;
             buttons.addChangeListener(element -> {
+                Log.d("Button list updated: " + buttons);
                 notifyDataSetChanged();
             });
         }
@@ -124,6 +131,46 @@ public class ButtonsFragment extends Fragment {
                 holder.progressView.setVisibility(View.VISIBLE);
                 holder.progressView.start(ButtonState.valueOf(button.getState()));
             }
+
+            updateButtonImage(button, holder.buttonImageView);
+        }
+
+        private void updateButtonImage(Button button, ImageView buttonImageView) {
+            File buttonPhotoFile = button.getPhotoFile(getActivity().getFilesDir());
+
+            if (buttonPhotoFile.exists()) {
+
+                /* Get the size of the ImageView */
+                int targetW = buttonImageView.getWidth();
+                int targetH = buttonImageView.getHeight();
+
+                /* Get the size of the image */
+                BitmapFactory.Options bmOptions = new BitmapFactory.Options();
+                bmOptions.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(buttonPhotoFile.getAbsolutePath(), bmOptions);
+                int photoW = bmOptions.outWidth;
+                int photoH = bmOptions.outHeight;
+
+                /* Figure out which way needs to be reduced less */
+                int scaleFactor = 1;
+                if ((targetW > 0) || (targetH > 0)) {
+                    scaleFactor = Math.min(photoW / targetW, photoH / targetH);
+                }
+
+                /* Set bitmap options to scale the image decode target */
+                bmOptions.inJustDecodeBounds = false;
+                bmOptions.inSampleSize = scaleFactor;
+                bmOptions.inPurgeable = true;
+
+                /* Decode the JPEG file into a Bitmap */
+                Bitmap bitmap = BitmapFactory.decodeFile(buttonPhotoFile.getAbsolutePath(), bmOptions);
+
+                /* Associate the Bitmap to the ImageView */
+                buttonImageView.setImageBitmap(bitmap);
+                buttonImageView.setVisibility(View.VISIBLE);
+            } else {
+                buttonImageView.setVisibility(View.INVISIBLE);
+            }
         }
 
         @Override
@@ -138,6 +185,7 @@ public class ButtonsFragment extends Fragment {
         ImageView statusImageView;
         TextView nameTextView;
         ProgressView progressView;
+        ImageView buttonImageView;
 
         public ViewHolder(LayoutInflater inflater, ViewGroup parent) {
             super(inflater.inflate(R.layout.card_button, parent, false));
@@ -145,6 +193,7 @@ public class ButtonsFragment extends Fragment {
             statusImageView = (ImageView) itemView.findViewById(R.id.statusImageView);
             nameTextView = (TextView) itemView.findViewById(R.id.titleTextView);
             progressView = (ProgressView) itemView.findViewById(R.id.progressView);
+            buttonImageView = (ImageView) itemView.findViewById(R.id.buttonImageView);
 
             statusImageView.setOnClickListener(v -> {
                 if (ButtonState.valueOf(button.getState()).uiClickable) {
@@ -156,7 +205,7 @@ public class ButtonsFragment extends Fragment {
             });
 
             View editImageButton = itemView.findViewById(R.id.editImageButton);
-            editImageButton.setOnClickListener(v ->  {
+            editImageButton.setOnClickListener(v -> {
                 ButtonDetailsDialogFragment dialog = ButtonDetailsDialogFragment.newInstance(button.getId());
                 dialog.show(getFragmentManager().beginTransaction(), "button details dialog");
             });

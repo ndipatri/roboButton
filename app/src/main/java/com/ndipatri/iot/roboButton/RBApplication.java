@@ -22,6 +22,8 @@ import io.realm.RealmConfiguration;
 
 public class RBApplication extends Application {
 
+    public static final String AUTHORITY= BuildConfig.APPLICATION_ID+".provider";
+
     private static RoboLogger Log = new RoboLogger(RBApplication.class);
 
     private ApplicationWatcher.APP_STATE appState = ApplicationWatcher.APP_STATE.BACKGROUND;

@@ -2,9 +2,20 @@ package com.ndipatri.iot.roboButton.fragments;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.support.v4.app.DialogFragment;
+import android.support.v4.content.FileProvider;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -25,6 +36,10 @@ import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
 import javax.inject.Inject;
 
 import butterknife.InjectView;
@@ -33,7 +48,11 @@ import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 
+import static android.app.Activity.RESULT_OK;
+
 public class ButtonDetailsDialogFragment extends DialogFragment {
+
+    static final int REQUEST_IMAGE_CAPTURE = 1;
 
     private static RoboLogger Log = new RoboLogger(ButtonDetailsDialogFragment.class);
 
@@ -41,18 +60,26 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     protected
     @InjectView(R.id.nameEditText)
     EditText nameEditText;
+
     protected
     @InjectView(R.id.momentarySwitch)
     Switch momentarySwitch;
+
     protected
     @InjectView(R.id.autoDisableSwitch)
     Switch autoDisableSwitch;
+
     protected
     @InjectView(R.id.enabledSwitch)
     Switch enabledSwitch;
+
     protected
     @InjectView(R.id.attachedSwitch)
     Switch attachedSwitch;
+
+    protected
+    @InjectView(R.id.captureImageButton)
+    View captureImageButton;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -106,6 +133,8 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
             return null;
         }
+
+        captureImageButton.setOnClickListener(v -> dispatchTakePictureIntent());
 
         // We're now using this as a simple DTO.. not a DAO..
         detachedButton = realm.copyFromRealm(buttonToUpdate);
@@ -210,6 +239,57 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     private synchronized void setButtonId(String buttonId) {
         getArguments().putString("buttonId", buttonId);
+    }
+
+    private void dispatchTakePictureIntent() {
+        if (isAdded()) {
+
+            File photoFile = detachedButton.getPhotoFile(getActivity().getFilesDir());
+
+            if (!photoFile.exists()) {
+                photoFile.getParentFile().mkdirs();
+            }
+
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            Uri outputUri = FileProvider.getUriForFile(getActivity(), RBApplication.AUTHORITY, photoFile);
+
+            i.putExtra(MediaStore.EXTRA_OUTPUT, outputUri);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                ClipData clip =
+                        ClipData.newUri(getActivity().getContentResolver(), "A photo", outputUri);
+
+                i.setClipData(clip);
+                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } else {
+                List<ResolveInfo> resInfoList =
+                        getActivity().getPackageManager()
+                                .queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY);
+
+                for (ResolveInfo resolveInfo : resInfoList) {
+                    String packageName = resolveInfo.activityInfo.packageName;
+                    getActivity().grantUriPermission(packageName, outputUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                }
+            }
+
+            startActivityForResult(i, REQUEST_IMAGE_CAPTURE);
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_IMAGE_CAPTURE && resultCode == RESULT_OK) {
+
+            //Bundle extras = data.getExtras();
+            //Bitmap imageBitmap = (Bitmap) extras.get("data");
+
+            Toast.makeText(getActivity(), "RoboButton image updated.", Toast.LENGTH_SHORT).show();
+
+        } else {
+            Toast.makeText(getActivity(), "Failed to capture new RoboButton image.", Toast.LENGTH_SHORT).show();
+        }
     }
 }
 
