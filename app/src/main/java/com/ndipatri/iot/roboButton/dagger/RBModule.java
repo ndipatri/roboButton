@@ -2,12 +2,15 @@ package com.ndipatri.iot.roboButton.dagger;
 
 import android.content.Context;
 
+import com.ndipatri.iot.roboButton.BuildConfig;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.AltBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.StubBeaconDiscoveryProviderImpl;
+import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.StubBluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
@@ -84,7 +87,11 @@ public class RBModule {
     @Provides
     @Singleton
     BluetoothProvider provideBluetoothProvider() {
-        return new BluetoothProviderImpl();
+        if (isNoBluetoothFlavor()) {
+            return new StubBluetoothProviderImpl();
+        } else {
+            return new BluetoothProviderImpl();
+        }
     }
 
     @Provides
@@ -96,12 +103,20 @@ public class RBModule {
     @Provides
     @Singleton
     BeaconDiscoveryProvider provideRegionDiscoveryProvider(BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        return new AltBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
+        if (isNoBluetoothFlavor()) {
+            return new StubBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
+        } else {
+            return new AltBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
+        }
     }
 
     @Provides
     BeaconListAdapter provideBeaconListAdapter(final BeaconDao beaconDao) {
 
         return new BeaconListAdapter(context, beaconDao);
+    }
+
+    private boolean isNoBluetoothFlavor() {
+        return BuildConfig.FLAVOR.equals("noBluetooth");
     }
 }

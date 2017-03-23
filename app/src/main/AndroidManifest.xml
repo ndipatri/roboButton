@@ -20,6 +20,8 @@
     <!-- Declaration that this app is usable on phones with Bluetooth Low Energy. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
 
+    <uses-feature android:name="android.hardware.camera" android:required="true" />
+
     <!-- for now, only for phones -->
     <compatible-screens>
         <!-- all small size screens -->
@@ -86,5 +88,14 @@
             </intent-filter>
         </receiver>
 
+        <provider
+            android:name=".utils.LegacyCompatFileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths" />
+        </provider>
     </application>
 </manifest>

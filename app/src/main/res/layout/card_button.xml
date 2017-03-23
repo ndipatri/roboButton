@@ -1,76 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:progressView="http://schemas.android.com/apk/res-auto"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:progressView="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/card_view"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_gravity="center"
-    android:layout_marginBottom="20dp"
-    android:layout_marginLeft="20dp"
-    android:layout_marginRight="20dp"
-    android:foreground="?attr/selectableItemBackground">
 
-    <RelativeLayout
+    android:id="@+id/buttonRelativeLayout"
+    android:layout_width="300dp"
+    android:layout_height="248dp"
+
+    android:layout_marginBottom="20dp">
+
+    <android.support.v7.widget.CardView
+        android:id="@+id/buttonCardView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="225dp"
+        android:foreground="?attr/selectableItemBackground">
 
-        <TextView
-            android:id="@+id/titleTextView"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-            android:layout_alignParentTop="true"
-            android:layout_marginLeft="20dp"
-            android:layout_marginTop="20dp"
+            <ImageView
+                android:id="@+id/buttonImageView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerInside"/>
 
-            tools:text="Item Title"
-            android:textAppearance="@style/TextAppearance.AppCompat.Title"/>
+            <TextView
+                android:id="@+id/titleTextView"
+                android:background="@drawable/light_blue_box"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
 
-        <ImageView
-            android:id="@+id/editImageButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+                android:gravity="center"
 
-            android:layout_alignParentRight="true"
-            android:layout_alignParentBottom="true"
+                android:layout_alignParentTop="true"
+                android:layout_marginLeft="20dp"
+                android:layout_marginTop="16dp"
 
-            android:padding="20dp"
+                android:maxWidth="200dp"
+                android:ellipsize="end"
 
-            android:tint="@color/dark_blue"
-            app:srcCompat="@android:drawable/ic_menu_edit" />
+                android:padding="10dp"
 
-        <ImageView
-            android:id="@+id/statusImageView"
-            android:layout_width="120dp"
-            android:layout_height="120dp"
+                android:textAppearance="@style/TextAppearance.AppCompat.Title"
+                tools:text="Item Title" />
 
-            android:layout_marginTop="20dp"
-            android:layout_marginRight="10dp"
-            android:layout_marginBottom="20dp"
-            android:layout_marginLeft="20dp"
-            android:layout_centerVertical="true"
-            android:layout_toLeftOf="@id/editImageButton"
+            <android.support.design.widget.FloatingActionButton
+                android:id="@+id/editImageButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
 
-            android:scaleType="centerCrop"
-            tools:src="@drawable/yellow_button" />
+                android:layout_alignParentTop="true"
+                android:layout_alignParentRight="true"
+                android:layout_marginRight="9dp"
+                android:layout_marginTop="10dp"
 
-        <com.ndipatri.iot.roboButton.views.ProgressView
-            android:id="@+id/progressView"
 
-            android:layout_width="120dp"
-            android:layout_height="120dp"
+                android:tint="@color/dark_blue"
+                app:srcCompat="@android:drawable/ic_menu_edit" />
+        </RelativeLayout>
+    </android.support.v7.widget.CardView>
 
-            android:layout_marginTop="20dp"
-            android:layout_marginRight="10dp"
-            android:layout_marginBottom="20dp"
-            android:layout_marginLeft="20dp"
-            android:layout_centerVertical="true"
-            android:layout_toLeftOf="@id/editImageButton"
+    <ImageView
+        android:id="@+id/statusImageView"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
 
-            progressView:animationDurationMillis="500"
-            progressView:strokeWidth="7dp" />
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentRight="true"
+        android:layout_marginRight="5dp"
 
-    </RelativeLayout>
-</android.support.v7.widget.CardView>
+        android:elevation="2dp"
+
+        android:scaleType="centerCrop"
+        tools:src="@drawable/yellow_button" />
+
+    <com.ndipatri.iot.roboButton.views.ProgressView
+        android:id="@+id/progressView"
+
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+
+        android:elevation="5dp"
+
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentRight="true"
+        android:layout_marginRight="5dp"
+
+        progressView:animationDurationMillis="500"
+        progressView:strokeWidth="7dp" />
+
+</RelativeLayout>

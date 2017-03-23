@@ -1,19 +1,17 @@
 package com.ndipatri.iot.roboButton.models;
 
-import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import android.content.Context;
+import android.os.Environment;
+
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Date;
 
-import io.realm.Realm;
 import io.realm.RealmObject;
-import io.realm.RealmQuery;
-import io.realm.RealmResults;
 import io.realm.annotations.PrimaryKey;
 
 public class Button extends RealmObject {
@@ -146,6 +144,10 @@ public class Button extends RealmObject {
 
         return id != null ? id.equals(button.id) : button.id == null;
 
+    }
+
+    public File getPhotoFile(File filesDir) {
+        return new File(new File(filesDir, "photos"), "btn_" + id + ".jpg");
     }
 
     @Override

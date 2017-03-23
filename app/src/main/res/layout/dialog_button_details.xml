@@ -59,4 +59,14 @@
         android:checked="false"
         android:text="Attached" />
 
+    <Button
+        android:id="@+id/captureImageButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+
+
+        android:layout_gravity="center_horizontal"
+        android:text="Capture Image"
+        />
+
 </LinearLayout>
