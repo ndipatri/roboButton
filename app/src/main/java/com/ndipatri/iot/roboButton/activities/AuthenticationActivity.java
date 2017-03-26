@@ -1,6 +1,5 @@
 package com.ndipatri.iot.roboButton.activities;
 
-
 import android.accounts.AccountManager;
 import android.app.Dialog;
 import android.content.Intent;
@@ -12,13 +11,18 @@ import com.google.android.gms.auth.GooglePlayServicesAvailabilityException;
 import com.google.android.gms.auth.UserRecoverableAuthException;
 import com.google.android.gms.common.AccountPicker;
 import com.google.android.gms.common.GooglePlayServicesUtil;
+import com.google.android.gms.common.SignInButton;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.GetTokenTask;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
+import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
+import io.reactivex.Observer;
+import io.reactivex.disposables.Disposable;
 
 public class AuthenticationActivity extends AppCompatActivity {
 
@@ -28,9 +32,10 @@ public class AuthenticationActivity extends AppCompatActivity {
     private static final int REQUEST_ERROR_RECOVER = 43;
 
     @InjectView(R.id.chooseGoogleAccountButton)
-    android.widget.Button chooseGoogleAccountButton;
+    SignInButton chooseGoogleAccountButton;
 
-    private String selectedGoogleAccount;
+    @Inject
+    BeaconProximityHelper beaconProximityHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,22 +52,20 @@ public class AuthenticationActivity extends AppCompatActivity {
 
     private void pickUserAccount() {
         String[] accountTypes = new String[]{"com.google"};
-        Intent intent = AccountPicker.newChooseAccountIntent(null, null,
-                accountTypes, true, null, null, null, null);
+        Intent intent = AccountPicker.newChooseAccountIntent(null, null, accountTypes, true, null, null, null, null);
         startActivityForResult(intent, REQUEST_PICK_ACCOUNT);
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    protected void onActivityResult(int requestCode, int resultCode, Intent intent) {
+        super.onActivityResult(requestCode, resultCode, intent);
 
         if (requestCode == REQUEST_PICK_ACCOUNT) {
             // Receiving a result from the AccountPicker
             if (resultCode == RESULT_OK) {
-                selectedGoogleAccount = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
 
                 // With the account name acquired, go get the auth token
-                getFirstTokenForAccount();
+                getFirstTokenForAccount(intent.getStringExtra(AccountManager.KEY_ACCOUNT_NAME));
 
             } else if (resultCode == RESULT_CANCELED) {
                 // The account picker dialog closed without selecting an account.
@@ -75,60 +78,66 @@ public class AuthenticationActivity extends AppCompatActivity {
         // Handle the result from exceptions.. the google account has been selected and
         // user has authorized account
         if (requestCode == REQUEST_ERROR_RECOVER && resultCode == RESULT_OK) {
-            getFirstTokenForAccount();
+            Log.d("All permissions have been granted with this application for selected Google account.");
+
+            // Preemptively get a token so we have it when it's needed
+            getFirstTokenForAccount(intent.getStringExtra("selectedGoogleAccount"));
         }
     }
 
-    protected void getFirstTokenForAccount() {
-        GetTokenTask task = new GetTokenTask(selectedGoogleAccount, new GetTokenTask.GetTokenListener() {
+    protected void getFirstTokenForAccount(final String selectedGoogleAccount) {
+        beaconProximityHelper.getOAuthToken(selectedGoogleAccount).subscribe(new Observer<String>() {
             @Override
-            public void onAuthFailure(Exception ex) {
-                if (ex instanceof UserRecoverableAuthException) {
-                    promptUserToResolveException(ex);
-                } else {
-                    Log.e("Fatal Exception", ex);
-                }
-            }
+            public void onSubscribe(Disposable d) {}
 
             @Override
-            public void onSuccess(String token) {
+            public void onNext(String s) {
                 // We only do this once we've successfully retrieved an oauth token for this
                 // account
+                //
                 // We don't actually use the token now, we just want to 'prime' the
                 // GoogleAuthUtil so it can produce future tokens with very little
                 // likelihood of user interaction.
+                Log.e("OAuth token successfully retrieved.");
                 RBApplication.getInstance().setGoogleAccountForOAuth(selectedGoogleAccount);
+
                 finish();
             }
-        });
-        task.execute();
-    }
 
-    public void promptUserToResolveException(final Exception e) {
-        // Because this call comes from the AsyncTask, we must ensure that the following
-        // code instead executes on the UI thread.
-        runOnUiThread(new Runnable() {
             @Override
-            public void run() {
-                if (e instanceof GooglePlayServicesAvailabilityException) {
-                    // The Google Play services APK is old, disabled, or not present.
-                    // Show a dialog created by Google Play services that allows
-                    // the user to createOrUpdate the APK
-                    int statusCode = ((GooglePlayServicesAvailabilityException) e)
-                            .getConnectionStatusCode();
-                    Dialog dialog = GooglePlayServicesUtil.getErrorDialog(statusCode,
-                            AuthenticationActivity.this,
-                            REQUEST_ERROR_RECOVER);
-                    dialog.show();
-                } else if (e instanceof UserRecoverableAuthException) {
-                    // Unable to authenticate, such as when the user has not yet granted
-                    // the app access to the account, but the user can fix this.
-                    // Forward the user to an activity in Google Play services.
-                    Intent intent = ((UserRecoverableAuthException) e).getIntent();
-                    startActivityForResult(intent,
-                            REQUEST_ERROR_RECOVER);
+            public void onError(Throwable e) {
+                if (e instanceof UserRecoverableAuthException) {
+                    promptUserToResolveException((Exception) e, selectedGoogleAccount);
+                } else {
+                    Log.e("Fatal Exception", e);
                 }
             }
+
+            @Override
+            public void onComplete() {
+
+            }
         });
+    }
+
+    public void promptUserToResolveException(final Exception exception, final String selectedGoogleAccount) {
+        if (exception instanceof GooglePlayServicesAvailabilityException) {
+            // The Google Play services APK is old, disabled, or not present.
+            // Show a dialog created by Google Play services that allows
+            // the user to createOrUpdate the APK
+            int statusCode = ((GooglePlayServicesAvailabilityException) exception).getConnectionStatusCode();
+
+            Dialog dialog = GooglePlayServicesUtil.getErrorDialog(statusCode,
+                    AuthenticationActivity.this,
+                    REQUEST_ERROR_RECOVER);
+            dialog.show();
+        } else if (exception instanceof UserRecoverableAuthException) {
+            // Unable to authenticate, such as when the user has not yet granted
+            // the app access to the account, but the user can fix this.
+            // Forward the user to an activity in Google Play services.
+            Intent intent = ((UserRecoverableAuthException) exception).getIntent();
+            intent.putExtra("selectedGoogleAccount", selectedGoogleAccount);
+            startActivityForResult(intent, REQUEST_ERROR_RECOVER);
+        }
     }
 }
