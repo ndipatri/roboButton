@@ -24,6 +24,8 @@ import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRe
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.ListNamespacesResponse;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import org.kaazing.gateway.client.impl.http.HttpRequestLoggingHandler;
+
 import java.security.cert.CertificateException;
 
 import javax.net.ssl.SSLContext;

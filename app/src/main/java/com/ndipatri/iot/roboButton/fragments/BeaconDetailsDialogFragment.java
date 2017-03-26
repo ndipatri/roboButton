@@ -192,6 +192,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onError(Throwable e) {
+                Log.e("Exception while updating Beacon.", e);
+
                 beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
                 String msg = "Failed to createOrUpdate beacon.";

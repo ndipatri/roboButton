@@ -100,10 +100,20 @@ public class BeaconProximityHelper {
         }
     }
 
-    private Observable<String> getOAuthToken() {
+    /**
+     * This assumes the google account has already been selected.
+     */
+    public Observable<String> getOAuthToken() {
+        return getOAuthToken(null);
+    }
+
+    public Observable<String> getOAuthToken(final String _selectedGoogleAccount) {
         return Observable.create((ObservableEmitter<String> subscriber) -> {
 
-            String selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth().get();
+            String selectedGoogleAccount = _selectedGoogleAccount;
+            if (null == selectedGoogleAccount) {
+                selectedGoogleAccount = RBApplication.getInstance().getGoogleAccountForOAuth().get();
+            }
 
             String oauthToken = null;
             try {
@@ -115,17 +125,17 @@ public class BeaconProximityHelper {
 
                 if (null == oauthToken) {
                     Log.e("Retrieved null OAuth token.");
-                    RBApplication.getInstance().clearGoogleAccountForOAuth();
                     subscriber.onError(new InvalidParameterException());
+                } else {
+                    Log.e("Retrieved OAuth token '" + oauthToken + "'.");
+                    subscriber.onNext(oauthToken);
                 }
             } catch (Exception ex) {
                 Log.e("Exception retrieving OAuth token.", ex);
 
-                RBApplication.getInstance().clearGoogleAccountForOAuth();
                 subscriber.onError(ex);
             }
 
-            subscriber.onNext(oauthToken);
             subscriber.onComplete();
         })
 
@@ -289,8 +299,9 @@ public class BeaconProximityHelper {
                         }
                     })
 
-                    .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS,
-                             Observable.create(subscriber -> subscriber.onError(new TimeoutException())))
+                    // NJD TODO
+                    //.timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS,
+                             //Observable.create(subscriber -> subscriber.onError(new TimeoutException())))
 
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread());
@@ -366,7 +377,8 @@ public class BeaconProximityHelper {
                     }
                 })
 
-                .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                // NJD TODO
+                //.timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
