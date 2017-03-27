@@ -37,6 +37,8 @@ public class AuthenticationActivity extends AppCompatActivity {
     @Inject
     BeaconProximityHelper beaconProximityHelper;
 
+    protected String selectedGoogleAccount;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -65,7 +67,8 @@ public class AuthenticationActivity extends AppCompatActivity {
             if (resultCode == RESULT_OK) {
 
                 // With the account name acquired, go get the auth token
-                getFirstTokenForAccount(intent.getStringExtra(AccountManager.KEY_ACCOUNT_NAME));
+                this.selectedGoogleAccount = intent.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                getFirstTokenForAccount();
 
             } else if (resultCode == RESULT_CANCELED) {
                 // The account picker dialog closed without selecting an account.
@@ -78,14 +81,15 @@ public class AuthenticationActivity extends AppCompatActivity {
         // Handle the result from exceptions.. the google account has been selected and
         // user has authorized account
         if (requestCode == REQUEST_ERROR_RECOVER && resultCode == RESULT_OK) {
-            Log.d("All permissions have been granted with this application for selected Google account.");
+
+            Log.d("All permissions have been granted with this application for selected Google account('" + selectedGoogleAccount + "').");
 
             // Preemptively get a token so we have it when it's needed
-            getFirstTokenForAccount(intent.getStringExtra("selectedGoogleAccount"));
+            getFirstTokenForAccount();
         }
     }
 
-    protected void getFirstTokenForAccount(final String selectedGoogleAccount) {
+    protected void getFirstTokenForAccount() {
         beaconProximityHelper.getOAuthToken(selectedGoogleAccount).subscribe(new Observer<String>() {
             @Override
             public void onSubscribe(Disposable d) {}
@@ -107,7 +111,7 @@ public class AuthenticationActivity extends AppCompatActivity {
             @Override
             public void onError(Throwable e) {
                 if (e instanceof UserRecoverableAuthException) {
-                    promptUserToResolveException((Exception) e, selectedGoogleAccount);
+                    promptUserToResolveException((Exception) e);
                 } else {
                     Log.e("Fatal Exception", e);
                 }
@@ -120,7 +124,7 @@ public class AuthenticationActivity extends AppCompatActivity {
         });
     }
 
-    public void promptUserToResolveException(final Exception exception, final String selectedGoogleAccount) {
+    public void promptUserToResolveException(final Exception exception) {
         if (exception instanceof GooglePlayServicesAvailabilityException) {
             // The Google Play services APK is old, disabled, or not present.
             // Show a dialog created by Google Play services that allows
@@ -136,7 +140,6 @@ public class AuthenticationActivity extends AppCompatActivity {
             // the app access to the account, but the user can fix this.
             // Forward the user to an activity in Google Play services.
             Intent intent = ((UserRecoverableAuthException) exception).getIntent();
-            intent.putExtra("selectedGoogleAccount", selectedGoogleAccount);
             startActivityForResult(intent, REQUEST_ERROR_RECOVER);
         }
     }
