@@ -42,7 +42,7 @@ import io.realm.Realm;
  */
 public class BeaconProximityHelper {
 
-    private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 5000;
+    private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 10000;
 
     private static RoboLogger Log = new RoboLogger(BeaconProximityHelper.class);
 
@@ -299,12 +299,9 @@ public class BeaconProximityHelper {
                         }
                     })
 
-                    // NJD TODO
-                    //.timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS,
-                             //Observable.create(subscriber -> subscriber.onError(new TimeoutException())))
+                    .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread());
+                    .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
         }
     }
 
@@ -377,11 +374,9 @@ public class BeaconProximityHelper {
                     }
                 })
 
-                // NJD TODO
-                //.timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     private class AttachmentCache {
