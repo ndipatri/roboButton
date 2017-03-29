@@ -118,7 +118,9 @@ public class BeaconStatusFragment extends Fragment {
                     updateButtonVisualState();
                 },
 
-                throwable -> {});
+                throwable -> {
+                    Log.e("Exception while observing stillness.", throwable);
+                });
     }
 
     private void updateButtonVisualState() {
