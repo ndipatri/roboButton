@@ -26,18 +26,14 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.Completable;
-import io.reactivex.Observable;
-import io.reactivex.ObservableEmitter;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
+import io.reactivex.SingleSource;
 import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.functions.Function;
 import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
 
-/**
- * This provides convenience methods for using Google's Proximity API.  This class handles
- * simple failure feedback with UI (currently Toasts).
- */
 public class BeaconProximityHelper {
 
     private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 10000;
@@ -47,7 +43,7 @@ public class BeaconProximityHelper {
     private static final String OAUTH_SCOPE_PROXIMITY =
             "oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry";
 
-    private Observable<String> namespaceObservable;
+    private Single<String> namespaceSingle;
 
     private Context context;
 
@@ -64,19 +60,9 @@ public class BeaconProximityHelper {
         this.beaconDao = beaconDao;
         this.context = context;
 
-        namespaceObservable = getOAuthToken()
-                .flatMap(googleAccountToken -> beaconProximityAPI.listNamespaces(googleAccountToken))
-                .flatMap(listNamespacesResponse -> {
-                    String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
-                    if (namespaceValue.startsWith("namespaces/")) {
-                        namespaceValue = namespaceValue.substring("namespaces/".length());
-                    }
-
-                    return Observable.just(namespaceValue);
-
-                })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
+        namespaceSingle = getOAuthToken()
+                .flatMap(googleAccountToken -> beaconProximityAPI.getNamespace(googleAccountToken))
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
                 .cache();
     }
 
@@ -101,12 +87,12 @@ public class BeaconProximityHelper {
     /**
      * This assumes the google account has already been selected.
      */
-    public Observable<String> getOAuthToken() {
+    public Single<String> getOAuthToken() {
         return getOAuthToken(null);
     }
 
-    public Observable<String> getOAuthToken(final String _selectedGoogleAccount) {
-        return Observable.create((ObservableEmitter<String> subscriber) -> {
+    public Single<String> getOAuthToken(final String _selectedGoogleAccount) {
+        return Single.create((SingleEmitter<String> subscriber) -> {
 
             String selectedGoogleAccount = _selectedGoogleAccount;
             if (null == selectedGoogleAccount) {
@@ -126,43 +112,29 @@ public class BeaconProximityHelper {
                     subscriber.onError(new InvalidParameterException());
                 } else {
                     Log.e("Retrieved OAuth token '" + oauthToken + "'.");
-                    subscriber.onNext(oauthToken);
+                    subscriber.onSuccess(oauthToken);
                 }
             } catch (Exception ex) {
                 Log.e("Exception retrieving OAuth token.", ex);
 
                 subscriber.onError(ex);
             }
-
-            subscriber.onComplete();
         })
 
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread());
     }
 
-    private Observable<Beacon> activateBeacon(final Beacon apiBeacon) {
-
-        return getOAuthToken()
-                .flatMap(googleAccountToken -> beaconProximityAPI.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken))
-                .flatMap(aVoid -> getOAuthToken())
-                .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
-    }
-
-    // NJD TODO - might be possible to always jsut try and register then authenticate.. even if already registered..
-    // need ot see what happens when we attempt to register a registered beacon.. if it returns the beacon anyway, we can
-    // do this and remove 'activateBeacon' method altogether and bring it into this method.
-    private Observable<Beacon> registerAndActivateBeacon(final Beacon apiBeacon) {
+    private Completable registerAndActivateBeacon(final Beacon apiBeacon) {
 
         Log.d("New beacon found.  Registering and activating...");
 
         return getOAuthToken()
                 .flatMap(googleAccountToken -> beaconProximityAPI.registerBeacon(apiBeacon, googleAccountToken))
-                .flatMap(beacon -> activateBeacon(apiBeacon))
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+                .flatMap(beacon -> getOAuthToken())
+                .flatMapCompletable(googleAccountToken -> beaconProximityAPI.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken))
+
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     /**
@@ -174,27 +146,27 @@ public class BeaconProximityHelper {
      *
      * @param apiBeacon
      */
-    private Observable<Beacon> initializeProximityAPIForBeacon(final Beacon apiBeacon) {
+    private Completable initializeProximityAPIForBeacon(final Beacon apiBeacon) {
 
         return getOAuthToken()
 
-                // Retrieve beacon using oauth token ..
                 .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
 
-                .onErrorResumeNext(throwable -> {
+                .doOnError(throwable -> {
                     if (((HttpException) throwable).code() == 404) {
-                        return registerAndActivateBeacon(apiBeacon);
+                        registerAndActivateBeacon(apiBeacon);
                     } else {
-                        return Observable.error(throwable);
+                        Completable.error(throwable);
                     }
                 })
 
                 // Evaluate state of beacon and provision if necessary ...
-                .flatMap(retrievedBeacon -> {
+                .flatMapCompletable(retrievedBeacon -> {
 
                     if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
 
-                        return activateBeacon(apiBeacon);
+                        return getOAuthToken()
+                                .flatMapCompletable(googleAccountToken -> beaconProximityAPI.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken));
 
                     } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
                             // at one point, the Proximity API would return a Beacon object
@@ -203,12 +175,10 @@ public class BeaconProximityHelper {
                             retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
 
                         return registerAndActivateBeacon(apiBeacon);
-                    } else if (retrievedBeacon.status.equals(Beacon.STATUS_ACTIVE)) {
-
-                        // beacon already provisioned.. just return
-                        return Observable.just(apiBeacon);
                     } else {
-                        return Observable.empty();
+
+                        // beacon already provisioned.. just complete
+                        return Completable.complete();
                     }
                 })
                 .subscribeOn(Schedulers.io())
@@ -263,10 +233,10 @@ public class BeaconProximityHelper {
         }
     }
 
-    private Observable<AttachmentInfo> renderAttachmentInfo(EddystoneBeacon updatedBeacon) {
+    private Single<AttachmentInfo> renderAttachmentInfo(EddystoneBeacon updatedBeacon) {
 
-        return namespaceObservable
-                .flatMap(namespace -> Observable.create((ObservableEmitter<AttachmentInfo> subscriber) -> {
+        return namespaceSingle
+                .flatMap(namespace -> Single.create((SingleEmitter<AttachmentInfo> subscriber) -> {
 
                     BeaconAttachment beaconAttachment = new BeaconAttachment();
 
@@ -285,8 +255,7 @@ public class BeaconProximityHelper {
 
                     Log.d("Rendered beacon attachment '" + beaconAttachment + "'.");
 
-                    subscriber.onNext(attachment);
-                    subscriber.onComplete();
+                    subscriber.onSuccess(attachment);
                 }))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -300,12 +269,11 @@ public class BeaconProximityHelper {
         // The API isn't CRUD for attachments.  There is no way to createOrUpdate an attachment.  You can only create, delete, list.
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
         return initializeProximityAPIForBeacon(apiBeacon)
-                .flatMap(beacon -> getOAuthToken())
-                .flatMapSingle(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
+                .andThen(getOAuthToken())
+                .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(batchDeleteResponse -> getOAuthToken())
-                .zipWith(renderAttachmentInfo(updatedBeacon), (googleAccountToken, attachmentInfo) -> {
-                    return beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken);
-                })
+                .zipWith(renderAttachmentInfo(updatedBeacon),
+                        (googleAccountToken, attachmentInfo) -> beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(attachmentInfoObservable -> attachmentInfoObservable)
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d("Updated Beacon '" + updatedBeacon + "'");
