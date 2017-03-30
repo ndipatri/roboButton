@@ -29,8 +29,6 @@ import com.ndipatri.iot.roboButton.apis.eddystone.google.models.ListNamespacesRe
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import org.kaazing.gateway.client.impl.http.HttpRequestLoggingHandler;
-
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.security.cert.CertificateException;
@@ -40,10 +38,9 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
-import io.reactivex.Observable;
+import io.reactivex.Completable;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
-import io.reactivex.SingleOnSubscribe;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import okhttp3.OkHttpClient;
@@ -172,11 +169,20 @@ public class BeaconProximityAPI {
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
-    public Observable<ListNamespacesResponse> listNamespaces(String googleAccountToken) {
-        return service.listNamespaces("Bearer " + googleAccountToken);
+    public Single<String> getNamespace(String googleAccountToken) {
+        return service.listNamespaces("Bearer " + googleAccountToken)
+                .flatMap(listNamespacesResponse -> {
+                    String namespaceValue = (listNamespacesResponse.namespaces).get(0).namespaceName;
+                    if (namespaceValue.startsWith("namespaces/")) {
+                        namespaceValue = namespaceValue.substring("namespaces/".length());
+                    }
+
+                    return Single.just(namespaceValue);
+                })
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
-    public Observable<Beacon> registerBeacon(Beacon beacon, String googleAccountToken) {
+    public Single<Beacon> registerBeacon(Beacon beacon, String googleAccountToken) {
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons:register";
@@ -184,7 +190,7 @@ public class BeaconProximityAPI {
         return service.registerBeacon(url, beacon, "Bearer " + googleAccountToken);
     }
 
-    public Observable<Void> activateBeacon(String beaconName, String googleAccountToken) {
+    public Completable activateBeacon(String beaconName, String googleAccountToken) {
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons/" + beaconName + ":activate";
@@ -192,7 +198,7 @@ public class BeaconProximityAPI {
         return service.activateBeacon(url, "Bearer " + googleAccountToken);
     }
 
-    public Observable<Beacon> getBeacon(String beaconName, String googleAccountToken) {
+    public Single<Beacon> getBeacon(String beaconName, String googleAccountToken) {
         return service.getBeacon(beaconName, "Bearer " + googleAccountToken);
     }
 
@@ -203,7 +209,7 @@ public class BeaconProximityAPI {
         return service.batchDeleteAttachments(url, "Bearer " + googleAccountToken);
     }
 
-    public Observable<AttachmentInfo> createAttachment(AttachmentInfo attachment,
+    public Single<AttachmentInfo> createAttachment(AttachmentInfo attachment,
                                                        String beaconName,
                                                        String googleAccountToken) {
 
@@ -216,22 +222,22 @@ public class BeaconProximityAPI {
         Single<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
 
         @GET("namespaces")
-        Observable<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
+        Single<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
 
         @POST
-        Observable<Beacon> registerBeacon(@Url String url, @Body Beacon beacon, @Header("Authorization") String authorization);
+        Single<Beacon> registerBeacon(@Url String url, @Body Beacon beacon, @Header("Authorization") String authorization);
 
         @POST
-        Observable<Void> activateBeacon(@Url String url, @Header("Authorization") String authorization);
+        Completable activateBeacon(@Url String url, @Header("Authorization") String authorization);
 
         @GET("beacons/{beaconName}")
-        Observable<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
+        Single<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
 
         @POST
         Single<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
 
         @POST("beacons/{beaconName}/attachments")
-        Observable<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
+        Single<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
                                               @Path("beaconName") String beaconName,
                                               @Header("Authorization") String authorization);
     }
