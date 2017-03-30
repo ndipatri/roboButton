@@ -14,18 +14,25 @@
 
 package com.ndipatri.iot.roboButton.apis.eddystone.google;
 
+import android.util.Base64;
+
+import com.google.common.collect.ImmutableList;
 import com.jakewharton.retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AdvertisedId;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.BatchDeleteResponse;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedResponse;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.ListNamespacesResponse;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.kaazing.gateway.client.impl.http.HttpRequestLoggingHandler;
 
+import java.io.IOException;
+import java.io.InvalidClassException;
 import java.security.cert.CertificateException;
 
 import javax.net.ssl.SSLContext;
@@ -34,6 +41,10 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 import io.reactivex.Observable;
+import io.reactivex.Single;
+import io.reactivex.SingleEmitter;
+import io.reactivex.SingleOnSubscribe;
+import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
@@ -117,12 +128,48 @@ public class BeaconProximityAPI {
         };
     }
 
-    public Observable<GetForObservedResponse> getForObserved(GetForObservedRequest getForObservedRequest) {
+    /**
+     * @param advertisedId
+     * @return BeaconAttachment associated with given beacon.
+     * @throws CorruptAttachmentException if the retrieved attachment bytes can not be marshalled into
+     *         a BeaconAttachment. (e.g. change in code)
+     */
+    public Single<BeaconAttachment> getBeaconAttachment(AdvertisedId advertisedId) {
+
+        final GetForObservedRequest getForObservedRequest = new GetForObservedRequest();
+        getForObservedRequest.namespacedTypes = ImmutableList.of("*");
+        getForObservedRequest.observations = ImmutableList.of(new GetForObservedRequest.Observation(advertisedId));
 
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beaconinfo:getforobserved?key=" + API_KEY;
 
-        return service.getForObserved(url, getForObservedRequest);
+        return service.getForObserved(url, getForObservedRequest)
+                .flatMap(getForObservedResponse -> Single.create((SingleEmitter<BeaconAttachment> subscriber) -> {
+
+                    if (getForObservedResponse.beacons != null &&
+                        getForObservedResponse.beacons.size() > 0 &&
+                        null != getForObservedResponse.beacons.get(0).attachments) {
+
+                        try {
+                            subscriber.onSuccess(BeaconAttachment.renderFromBytes(Base64.decode(getForObservedResponse.beacons.get(0).attachments.get(0).data, Base64.DEFAULT)));
+                        } catch (InvalidClassException e) {
+                            Log.e("Exception while fetching attachments (corruption)", e);
+                            // This means the attachment is dead to us, so delete it...
+                            subscriber.onError(new CorruptAttachmentException());
+                        } catch (ClassNotFoundException e) {
+                            Log.e("Exception while fetching attachments (corruption)", e);
+                            // This means the attachment is dead to us, so delete it...
+                            subscriber.onError(new CorruptAttachmentException());
+                        } catch (IOException e) {
+                            Log.e("Exception while fetching attachments", e);
+
+                            subscriber.onError(e);
+                        }
+                    } else {
+                        subscriber.onSuccess(null);
+                    }
+                }))
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     public Observable<ListNamespacesResponse> listNamespaces(String googleAccountToken) {
@@ -149,7 +196,7 @@ public class BeaconProximityAPI {
         return service.getBeacon(beaconName, "Bearer " + googleAccountToken);
     }
 
-    public Observable<BatchDeleteResponse> batchDeleteAttachments(String beaconName, String googleAccountToken) {
+    public Single<BatchDeleteResponse> batchDeleteAttachments(String beaconName, String googleAccountToken) {
         // Currently, a ':' in the URL is confusing for the Retrofit library (it rejects the URL completely)
         String url = ENDPOINT + "beacons/" + beaconName + "/attachments:batchDelete";
 
@@ -166,7 +213,7 @@ public class BeaconProximityAPI {
     private interface GoogleProximityApiInterface {
 
         @POST
-        Observable<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
+        Single<GetForObservedResponse> getForObserved(@Url String url, @Body GetForObservedRequest getForObservedRequest);
 
         @GET("namespaces")
         Observable<ListNamespacesResponse> listNamespaces(@Header("Authorization") String authorization);
@@ -181,11 +228,13 @@ public class BeaconProximityAPI {
         Observable<Beacon> getBeacon(@Path("beaconName") String beaconName, @Header("Authorization") String authorization);
 
         @POST
-        Observable<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
+        Single<BatchDeleteResponse> batchDeleteAttachments(@Url String url, @Header("Authorization") String authorization);
 
         @POST("beacons/{beaconName}/attachments")
         Observable<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
                                               @Path("beaconName") String beaconName,
                                               @Header("Authorization") String authorization);
     }
+
+    public static class CorruptAttachmentException extends Exception {}
 }

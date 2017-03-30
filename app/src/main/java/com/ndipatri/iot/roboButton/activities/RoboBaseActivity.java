@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;

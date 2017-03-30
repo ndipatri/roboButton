@@ -18,7 +18,7 @@ import java.util.TreeSet;
 public class BeaconAttachment implements Serializable {
 
     // This indicates the 'version' of this class.
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 8L;
 
     private int beaconRange;
     private String beaconDescription;

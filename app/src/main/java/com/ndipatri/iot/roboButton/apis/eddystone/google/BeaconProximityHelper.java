@@ -6,14 +6,12 @@ import android.util.Base64;
 
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.common.base.Optional;
-import com.google.common.collect.ImmutableList;
 import com.jakewharton.retrofit2.adapter.rxjava2.HttpException;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRequest;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -22,16 +20,16 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import org.joda.time.DateTime;
 
 import java.io.IOException;
-import java.io.InvalidClassException;
 import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 import io.reactivex.Completable;
 import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
+import io.reactivex.Single;
+import io.reactivex.SingleEmitter;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
@@ -225,7 +223,7 @@ public class BeaconProximityHelper {
      *
      * @param eddystoneBeacon
      */
-    public Observable<BeaconAttachment> retrieveAttachment(final EddystoneBeacon eddystoneBeacon) {
+    public Single<Optional<BeaconAttachment>> retrieveAttachment(final EddystoneBeacon eddystoneBeacon) {
 
         final Beacon apiBeacon = new Beacon(eddystoneBeacon);
 
@@ -234,74 +232,34 @@ public class BeaconProximityHelper {
         if (cachedAttachment.isPresent()) {
 
             Log.d("Using cached attachment data.");
-            return Observable.just(cachedAttachment.get());
+            return Single.just(cachedAttachment);
 
         } else {
 
-            final GetForObservedRequest getForObservedRequest = new GetForObservedRequest();
-            getForObservedRequest.namespacedTypes = ImmutableList.of("*");
-            getForObservedRequest.observations = ImmutableList.of(new GetForObservedRequest.Observation(apiBeacon.advertisedId));
+            return beaconProximityAPI.getBeaconAttachment(apiBeacon.advertisedId)
+                    .flatMap(beaconAttachment -> Single.create((SingleEmitter<Optional<BeaconAttachment>> subscriber) -> {
 
-            return beaconProximityAPI.getForObserved(getForObservedRequest)
-                    .flatMap(getForObservedResponse -> {
+                        BeaconAttachment renderedAttachment = null;
 
-                        if (getForObservedResponse.beacons != null &&
-                            getForObservedResponse.beacons.size() > 0 &&
-                            null != getForObservedResponse.beacons.get(0).attachments) {
-
-                            String data = getForObservedResponse.beacons.get(0).attachments.get(0).data;
-
-                            byte[] attachmentBytes = Base64.decode(data, Base64.DEFAULT);
-
-                            boolean corruptAttachment = false;
-                            BeaconAttachment attachment = null;
-                            try {
-                                attachment = BeaconAttachment.renderFromBytes(attachmentBytes);
-                            } catch (InvalidClassException e) {
-                                Log.e("Exception while fetching attachments (corruption)", e);
-                                // This means the attachment is dead to us, so delete it...
-                                corruptAttachment = true;
-                            } catch (ClassNotFoundException e) {
-                                Log.e("Exception while fetching attachments (corruption)", e);
-                                // This means the attachment is dead to us, so delete it...
-                                corruptAttachment = true;
-                            } catch (IOException e) {
-                                Log.e("Exception while fetching attachments", e);
-
-                                return Observable.error(e);
-                            }
-
-                            if (corruptAttachment) {
-
-                                // just delete attachment and return null
-                                return getOAuthToken()
-                                        .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken)
-                                        .flatMap((batchDeleteResponse -> {
-                                            Log.e("ProximityAPI: Cleared out bad attachment.");
-                                            return Observable.empty();
-                                        })));
-                            } else {
-                                Log.e("ProximityAPI: Retrieved attachment.");
-                                attachmentCache.cacheAttachment(apiBeacon, attachment);
-
-                                return Observable.just(attachment);
-                            }
+                        if (null != beaconAttachment) {
+                            Log.e("ProximityAPI: Retrieved attachment.");
+                            renderedAttachment = beaconAttachment;
                         } else {
                             Log.e("ProximityAPI: Empty attachment.");
 
-                            BeaconAttachment newAttachment = new BeaconAttachment();
-                            newAttachment.setBeaconDescription(context.getString(R.string.a_new_beacon));
-                            newAttachment.setBeaconRange(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT);
-
-                            attachmentCache.cacheAttachment(apiBeacon, newAttachment);
-
-                            return Observable.just(newAttachment);
+                            renderedAttachment = new BeaconAttachment();
+                            renderedAttachment.setBeaconDescription(context.getString(R.string.a_new_beacon));
+                            renderedAttachment.setBeaconRange(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT);
                         }
-                    })
+
+                        attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
+                        subscriber.onSuccess(Optional.of(beaconAttachment));
+                    }))
 
                     .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
-                    .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread());
         }
     }
 
@@ -343,7 +301,7 @@ public class BeaconProximityHelper {
         // So for now, we delete all existing and just add one.. so retrieval is therefore easy.
         return initializeProximityAPIForBeacon(apiBeacon)
                 .flatMap(beacon -> getOAuthToken())
-                .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
+                .flatMapSingle(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(batchDeleteResponse -> getOAuthToken())
                 .zipWith(renderAttachmentInfo(updatedBeacon), (googleAccountToken, attachmentInfo) -> {
                     return beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken);

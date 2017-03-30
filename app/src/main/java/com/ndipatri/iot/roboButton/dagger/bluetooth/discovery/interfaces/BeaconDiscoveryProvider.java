@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -67,33 +68,35 @@ public abstract class BeaconDiscoveryProvider {
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
 
-        beaconProximityHelper.retrieveAttachment(beacon)
-                .subscribe(
-                        beaconAttachment -> {
-                            if (null != beaconAttachment) {
-                                Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
+        beaconProximityHelper.retrieveAttachment(beacon).subscribe(
 
-                                updateBeaconAndPostEvent(beacon,
-                                        beaconAttachment.getBeaconDescription(),
-                                        beaconAttachment.getBeaconRange());
+                beaconAttachmentOptional -> {
+                    if (beaconAttachmentOptional.isPresent()) {
+                        BeaconAttachment beaconAttachment = beaconAttachmentOptional.get();
 
-                            } else {
-                                Log.d("No information exists for found beacon!");
+                        Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
 
-                                updateBeaconAndPostEvent(beacon,
-                                        beacon.getDescription(),
-                                        beacon.getDistanceThreshold());
-                            }
-                        },
+                        updateBeaconAndPostEvent(beacon,
+                                beaconAttachment.getBeaconDescription(),
+                                beaconAttachment.getBeaconRange());
 
-                        throwable -> {
+                    } else {
+                        Log.d("No information exists for found beacon!");
 
-                            Log.d("Exception while retrieving information for found beacon.");
+                        updateBeaconAndPostEvent(beacon,
+                                beacon.getDescription(),
+                                beacon.getDistanceThreshold());
+                    }
+                },
 
-                            updateBeaconAndPostEvent(beacon,
-                                    beacon.getDescription(),
-                                    beacon.getDistanceThreshold());
-                        });
+                throwable -> {
+
+                    Log.d("Exception while retrieving information for found beacon.");
+
+                    updateBeaconAndPostEvent(beacon,
+                            beacon.getDescription(),
+                            beacon.getDistanceThreshold());
+                });
     }
 
     protected void updateBeaconAndPostEvent(EddystoneBeacon beacon, String description, int distanceThreshold) {
