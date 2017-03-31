@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 
 import android.content.Context;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.BeaconAttachment;
@@ -76,14 +77,14 @@ public abstract class BeaconDiscoveryProvider {
 
                         Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
 
-                        updateBeaconAndPostEvent(beacon,
+                        updateBeacon(beacon,
                                 beaconAttachment.getBeaconDescription(),
                                 beaconAttachment.getBeaconRange());
 
                     } else {
                         Log.d("No information exists for found beacon!");
 
-                        updateBeaconAndPostEvent(beacon,
+                        updateBeacon(beacon,
                                 beacon.getDescription(),
                                 beacon.getDistanceThreshold());
                     }
@@ -93,13 +94,13 @@ public abstract class BeaconDiscoveryProvider {
 
                     Log.d("Exception while retrieving information for found beacon.");
 
-                    updateBeaconAndPostEvent(beacon,
+                    updateBeacon(beacon,
                             beacon.getDescription(),
                             beacon.getDistanceThreshold());
                 });
     }
 
-    protected void updateBeaconAndPostEvent(EddystoneBeacon beacon, String description, int distanceThreshold) {
+    protected void updateBeacon(EddystoneBeacon beacon, String description, int distanceThreshold) {
         Log.d("Updating beacon (" + beacon + ").");
 
         beacon.setDescription(description);
@@ -107,7 +108,28 @@ public abstract class BeaconDiscoveryProvider {
 
         Realm realm = Realm.getDefaultInstance();
         realm.executeTransactionAsync(realm1 -> {
-            realm1.copyToRealmOrUpdate(beacon);
+
+            boolean beaconUpdated = true;
+            Optional<EddystoneBeacon> existingBeaconOptional = beaconDao.getBeaconById(realm1, beacon.getHardwareAddress());
+            if (existingBeaconOptional.isPresent()) {
+                EddystoneBeacon existingBeacon = existingBeaconOptional.get();
+
+                if (existingBeacon.getDistanceThreshold().equals(distanceThreshold) &&
+                    existingBeacon.getDescription().equals(description) &&
+                    existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
+                    existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
+                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance())) {
+
+                    beaconUpdated = false;
+                }
+            }
+
+            if (beaconUpdated) {
+                Log.d("Detected beacon update.");
+                realm1.copyToRealmOrUpdate(beacon);
+            } else {
+                Log.d("Ignoring redundant beacon update.");
+            }
         });
         realm.close();
     }
