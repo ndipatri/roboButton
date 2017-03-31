@@ -21,7 +21,7 @@ import javax.inject.Inject;
 
 import butterknife.InjectView;
 import butterknife.Views;
-import io.reactivex.Observer;
+import io.reactivex.SingleObserver;
 import io.reactivex.disposables.Disposable;
 
 public class AuthenticationActivity extends AppCompatActivity {
@@ -90,12 +90,14 @@ public class AuthenticationActivity extends AppCompatActivity {
     }
 
     protected void getFirstTokenForAccount() {
-        beaconProximityHelper.getOAuthToken(selectedGoogleAccount).subscribe(new Observer<String>() {
+        beaconProximityHelper.getOAuthToken(selectedGoogleAccount).subscribe(new SingleObserver<String>() {
             @Override
-            public void onSubscribe(Disposable d) {}
+            public void onSubscribe(Disposable d) {
+
+            }
 
             @Override
-            public void onNext(String s) {
+            public void onSuccess(String token) {
                 // We only do this once we've successfully retrieved an oauth token for this
                 // account
                 //
@@ -115,11 +117,6 @@ public class AuthenticationActivity extends AppCompatActivity {
                 } else {
                     Log.e("Fatal Exception", e);
                 }
-            }
-
-            @Override
-            public void onComplete() {
-
             }
         });
     }
