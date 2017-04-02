@@ -138,54 +138,6 @@ public class BeaconProximityHelper {
     }
 
     /**
-     * We lazy-initialize and register any beacons we encounter.  They do not need provisioning
-     * ahead of time.
-     * <p>
-     * Requires user google account to be authorized. We assume this has already been
-     * done.
-     *
-     * @param apiBeacon
-     */
-    private Completable initializeProximityAPIForBeacon(final Beacon apiBeacon) {
-
-        return getOAuthToken()
-
-                .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
-
-                .doOnError(throwable -> {
-                    if (((HttpException) throwable).code() == 404) {
-                        registerAndActivateBeacon(apiBeacon);
-                    } else {
-                        Completable.error(throwable);
-                    }
-                })
-
-                // Evaluate state of beacon and provision if necessary ...
-                .flatMapCompletable(retrievedBeacon -> {
-
-                    if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
-
-                        return getOAuthToken()
-                                .flatMapCompletable(googleAccountToken -> beaconProximityAPI.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken));
-
-                    } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
-                            // at one point, the Proximity API would return a Beacon object
-                            // with NOT_FOUND status, but eventually the API began returning
-                            // 404 HTTP response.. I keep this here just in case.
-                            retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
-
-                        return registerAndActivateBeacon(apiBeacon);
-                    } else {
-
-                        // beacon already provisioned.. just complete
-                        return Completable.complete();
-                    }
-                })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
-    }
-
-    /**
      * This does not require the user to authorize with their google account.  Any user can retrieve
      * attachment information.
      * <p>
@@ -303,6 +255,54 @@ public class BeaconProximityHelper {
                 .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+    }
+
+    /**
+     * We lazy-initialize and register any beacons we encounter.  They do not need provisioning
+     * ahead of time.
+     * <p>
+     * Requires user google account to be authorized. We assume this has already been
+     * done.
+     *
+     * @param apiBeacon
+     */
+    private Completable initializeProximityAPIForBeacon(final Beacon apiBeacon) {
+
+        return getOAuthToken()
+
+                .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
+
+                .doOnError(throwable -> {
+                    if (((HttpException) throwable).code() == 404) {
+                        registerAndActivateBeacon(apiBeacon);
+                    } else {
+                        Completable.error(throwable);
+                    }
+                })
+
+                // Evaluate state of beacon and provision if necessary ...
+                .flatMapCompletable(retrievedBeacon -> {
+
+                    if (retrievedBeacon.status.equals(Beacon.STATUS_INACTIVE)) {
+
+                        return getOAuthToken()
+                                .flatMapCompletable(googleAccountToken -> beaconProximityAPI.activateBeacon(apiBeacon.getBeaconName(), googleAccountToken));
+
+                    } else if (retrievedBeacon.status.equals(Beacon.STATUS_UNREGISTERED) ||
+                            // at one point, the Proximity API would return a Beacon object
+                            // with NOT_FOUND status, but eventually the API began returning
+                            // 404 HTTP response.. I keep this here just in case.
+                            retrievedBeacon.status.equals(Beacon.STATUS_NOT_FOUND)) {
+
+                        return registerAndActivateBeacon(apiBeacon);
+                    } else {
+
+                        // beacon already provisioned.. just complete
+                        return Completable.complete();
+                    }
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread());
     }
 
     private class AttachmentCache {

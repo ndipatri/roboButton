@@ -2,11 +2,19 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
+// If using software SPI (the default case):
+#define OLED_MOSI   D0
+#define OLED_CLK    D1
+#define OLED_DC     D2
+#define OLED_CS     D3
+#define OLED_RESET  D4
+Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
+
 // use hardware SPI for OLED display
-#define OLED_DC     D3
-#define OLED_CS     D4
-#define OLED_RESET  D5
-Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
+//#define OLED_DC     D3
+//#define OLED_CS     D4
+//#define OLED_RESET  D5
+//Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
 
 #define NUMFLAKES 10
 #define XPOS 0
@@ -20,8 +28,11 @@ Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
 #error("Height incorrect, please fix Adafruit_SSD1306.h!");
 #endif
 
-int BUTTON = D0;
-int RELAY = D1;
+int BUTTON = D5;
+// int BUTTON = D0;  if display using hardware SPI
+
+//int RELAY = D1;  if display using hardware SPI
+
 int LED = D7;
 
 boolean first = true;
@@ -34,7 +45,9 @@ String BUTTON_STATE_DISABLED = "disabled";
 String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
-#define PIXEL_PIN D2
+#define PIXEL_PIN D6
+//#define PIXEL_PIN D2   if display using hardware SPI
+
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
 
@@ -58,7 +71,7 @@ String previousCompositeState = currentCompositeState;
 // Records actual toggle button position (HIGH or LOW);
 // Note this is different that the current state of
 // this roboButton. (e.g. "on" or "off")
-int previousButtonPosition = 0;
+int previousButtonPosition = HIGH;
 
 // If great than 0, this defines a future time when display
 // should be cleared.
@@ -73,8 +86,8 @@ void setup() {
     Serial.begin(115200);
 
     pinMode(LED, OUTPUT);                 // sets pin as output
-    pinMode(RELAY, OUTPUT);               // sets pin as output
-    pinMode(BUTTON, INPUT_PULLDOWN);      // sets pin as input
+    //pinMode(RELAY, OUTPUT);               // sets pin as output  if display using hardware SPI
+    pinMode(BUTTON, INPUT_PULLUP);      // sets pin as input
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -139,8 +152,8 @@ void loop() {
     String currentState = getState();
     String previousState = getPreviousState();
 
-    if (currentButtonPosition == HIGH &&
-        previousButtonPosition == LOW &&
+    if (currentButtonPosition == LOW &&
+        previousButtonPosition == HIGH &&
         !currentState.equals(BUTTON_STATE_DISABLED)) {
         // local change requsted - assume it's a toggle button
 
@@ -249,9 +262,9 @@ void updateRelayState() {
     String state = getState();
 
     if (state.equals(BUTTON_STATE_ON)) {
-        digitalWrite(RELAY, HIGH);
+        //digitalWrite(RELAY, HIGH);   if display using hardware SPI
     } else {
-        digitalWrite(RELAY, LOW);
+        //digitalWrite(RELAY, LOW);   if display using hardware SPI
     }
 }
 
