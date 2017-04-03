@@ -4,9 +4,9 @@ The project consists of Android and [Arduino](http://en.wikipedia.org/wiki/Ardui
 (this document is under construction, but you can get the general idea)
 
 At it's core, this Android application is a normal IoT application: a list of 'RoboButtons' that are online and ready to
-be turned on and off.  These 'RoboButtons' (see schematcs in 'media' folder) are powered by the Particle Photon, which is a
+be turned on and off.  These 'RoboButtons' (see schematics in 'media' folder) are powered by the Particle Photon, which is a
 wifi-enabled Arduino-based microprocessor.  I've built various hardware versions of the RoboButton including a door lock,
-a 'smart' extension cord, and even an air cannon!
+a 'smart' extension cord, and even an air cannon! (see 3D Printer designs for various projects in '3dEnclosures' folder)
 
 What makes this Application unique is that these RoboButtons can be associated with a nearby Bluetooth Beacon.  If so, the
 button is only presented to the user when the beacon is nearby.
@@ -27,6 +27,7 @@ without using an Otto Bus.
 Estimote Beacons can be purchased at : https://order.estimote.com/
 
 RoboButton parts (indicated in the schematic diagrams) can be purchased from SparkFun Electronics: https://www.sparkfun.com/
+and Adafruit (https://www.adafruit.com/)
 
 
 
