@@ -84,9 +84,8 @@ public class ParticleCloudHelper {
             subscriber.onComplete();
         })
 
-        .cache()
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
+        .cache();
     }
 
     // Idempotent
