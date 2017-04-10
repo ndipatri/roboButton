@@ -23,8 +23,6 @@ public class StillnessDetector {
 
     private static RoboLogger LOG = new RoboLogger(StillnessDetector.class);
 
-    //private static final THRESHOLD =
-
     private SensorManager sensorManager;
     private Sensor motionSensor;
 
@@ -73,7 +71,6 @@ public class StillnessDetector {
 
                 // now process this population
                 .flatMap(inMotionList -> {
-                    LOG.d("inMotionList (" + inMotionList + ").");
 
                     // average
                     int sum = 0;
@@ -117,11 +114,8 @@ public class StillnessDetector {
             float motionChangeY = Math.abs(other.y - y) / Math.abs(other.y);
             float motionChangeZ = Math.abs(other.z - z) / Math.abs(other.z);
 
-            LOG.d("motionChanged (" + motionChangeX + "," + motionChangeY + "," + motionChangeZ + ").");
-
             boolean inMotion = motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
 
-            LOG.d("inMotion (" + inMotion + ").");
             return inMotion;
         }
     }
