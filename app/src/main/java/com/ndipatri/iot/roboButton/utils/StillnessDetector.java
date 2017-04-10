@@ -16,10 +16,14 @@ import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.Observer;
 import io.reactivex.disposables.Disposable;
+import io.reactivex.subjects.PublishSubject;
+import io.reactivex.subjects.Subject;
 
 public class StillnessDetector {
 
     private static RoboLogger LOG = new RoboLogger(StillnessDetector.class);
+
+    //private static final THRESHOLD =
 
     private SensorManager sensorManager;
     private Sensor motionSensor;
@@ -27,35 +31,13 @@ public class StillnessDetector {
     // Total sensor samples memory size
     private int populationSize = 200;
 
-    private List<ObservableEmitter<Acceleration>> accelerationSubscribers = new ArrayList<>();
-    private Observable<Acceleration> accelerationObservable;
+    private final Subject<Acceleration> stillnessSubject = PublishSubject.create();
 
     // Last emitted value.
     private boolean inMotion;
 
     public StillnessDetector(Context context) {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
-
-        accelerationObservable = Observable.create(new ObservableOnSubscribe<Acceleration>() {
-            @Override
-            public void subscribe(ObservableEmitter<Acceleration> accelerationSubscriber) throws Exception {
-                LOG.d("Added motion subscriber.");
-                accelerationSubscribers.add(accelerationSubscriber);
-
-                accelerationSubscriber.setDisposable(new Disposable() {
-                    @Override
-                    public void dispose() {
-                        LOG.d("Removed motion subscriber.");
-                        accelerationSubscribers.remove(accelerationSubscriber);
-                    }
-
-                    @Override
-                    public boolean isDisposed() {
-                        return accelerationSubscribers.contains(accelerationSubscriber);
-                    }
-                });
-            }
-        });
 
         startMotionSensor();
     }
@@ -65,11 +47,9 @@ public class StillnessDetector {
         sensorManager.registerListener(new SensorEventListener() {
             @Override
             public void onSensorChanged(SensorEvent sensorEvent) {
-                for (ObservableEmitter<Acceleration> accelerationSubscriber : accelerationSubscribers) {
-                    accelerationSubscriber.onNext(new Acceleration(sensorEvent.values[0],
-                                                                   sensorEvent.values[1],
-                                                                   sensorEvent.values[2]));
-                }
+                stillnessSubject.onNext(new Acceleration(sensorEvent.values[0],
+                                                         sensorEvent.values[1],
+                                                         sensorEvent.values[2]));
             }
 
             @Override
@@ -79,7 +59,8 @@ public class StillnessDetector {
 
     public Observable<Boolean> getInMotionEvents() {
 
-        return accelerationObservable
+        return stillnessSubject
+
                 // every two acceleration values
                 .buffer(2)
 
@@ -92,6 +73,7 @@ public class StillnessDetector {
 
                 // now process this population
                 .flatMap(inMotionList -> {
+                    LOG.d("inMotionList (" + inMotionList + ").");
 
                     // average
                     int sum = 0;
@@ -135,7 +117,12 @@ public class StillnessDetector {
             float motionChangeY = Math.abs(other.y - y) / Math.abs(other.y);
             float motionChangeZ = Math.abs(other.z - z) / Math.abs(other.z);
 
-            return motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
+            LOG.d("motionChanged (" + motionChangeX + "," + motionChangeY + "," + motionChangeZ + ").");
+
+            boolean inMotion = motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
+
+            LOG.d("inMotion (" + inMotion + ").");
+            return inMotion;
         }
     }
 }
