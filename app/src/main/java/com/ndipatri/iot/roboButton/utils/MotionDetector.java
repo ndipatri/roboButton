@@ -6,22 +6,13 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 
-import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import io.reactivex.Observable;
-import io.reactivex.ObservableEmitter;
-import io.reactivex.ObservableOnSubscribe;
-import io.reactivex.Observer;
-import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import io.reactivex.subjects.Subject;
 
-public class StillnessDetector {
+public class MotionDetector {
 
-    private static RoboLogger LOG = new RoboLogger(StillnessDetector.class);
+    private static RoboLogger LOG = new RoboLogger(MotionDetector.class);
 
     private SensorManager sensorManager;
     private Sensor motionSensor;
@@ -29,35 +20,50 @@ public class StillnessDetector {
     // Total sensor samples memory size
     private int populationSize = 200;
 
-    private final Subject<Acceleration> stillnessSubject = PublishSubject.create();
+    private final Subject<Acceleration> motionSubject = PublishSubject.create();
 
     // Last emitted value.
     private boolean inMotion;
 
-    public StillnessDetector(Context context) {
-        sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+    protected Context context;
 
-        startMotionSensor();
+    public MotionDetector(Context context) {
+        this.sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        this.context = context;
     }
 
-    private void startMotionSensor() {
-        motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        sensorManager.registerListener(new SensorEventListener() {
-            @Override
-            public void onSensorChanged(SensorEvent sensorEvent) {
-                stillnessSubject.onNext(new Acceleration(sensorEvent.values[0],
-                                                         sensorEvent.values[1],
-                                                         sensorEvent.values[2]));
-            }
+    protected SensorEventListener motionSensorListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent sensorEvent) {
+            motionSubject.onNext(new Acceleration(sensorEvent.values[0],
+                    sensorEvent.values[1],
+                    sensorEvent.values[2]));
+        }
 
-            @Override
-            public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-        }, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        }
+    };
+
+    public void startMotionSensor() {
+
+        if (null == motionSensor) {
+            motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+
+            sensorManager.registerListener(motionSensorListener, motionSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+
+    public void stopMotionSensor() {
+        if (null != motionSensor) {
+            sensorManager.unregisterListener(motionSensorListener, motionSensor);
+            motionSensor = null;
+        }
     }
 
     public Observable<Boolean> getInMotionEvents() {
 
-        return stillnessSubject
+        return motionSubject
 
                 // every two acceleration values
                 .buffer(2)

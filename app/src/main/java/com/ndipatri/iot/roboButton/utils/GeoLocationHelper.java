@@ -1,0 +1,248 @@
+package com.ndipatri.iot.roboButton.utils;
+
+import android.Manifest;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.support.v4.app.ActivityCompat;
+import android.widget.Toast;
+
+import com.android.annotations.Nullable;
+import com.cantrowitz.rxbroadcast.RxBroadcast;
+import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.location.Geofence;
+import com.google.android.gms.location.GeofencingEvent;
+import com.google.android.gms.location.GeofencingRequest;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.places.Place;
+import com.google.android.gms.location.places.PlaceFilter;
+import com.google.android.gms.location.places.PlaceLikelihood;
+import com.google.android.gms.location.places.Places;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import io.reactivex.Observable;
+import io.reactivex.disposables.Disposable;
+import io.reactivex.subjects.PublishSubject;
+import io.reactivex.subjects.Subject;
+import io.realm.OrderedCollectionChangeSet;
+import io.realm.OrderedRealmCollectionChangeListener;
+import io.realm.Realm;
+import io.realm.RealmResults;
+
+import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
+
+public class GeoLocationHelper {
+
+    public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
+
+    private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
+
+    protected GoogleApiClient googleApiClient;
+
+    protected PendingIntent geoFencePendingIntent;
+
+    Disposable locationUpdateDisposable;
+
+    private final Subject<Boolean> geoLocationSubject = PublishSubject.create();
+
+    protected Context context;
+
+    protected BeaconDao beaconDao;
+
+    private Realm realm;
+
+    private RealmResults<EddystoneBeacon> geoLocatedBeacons;
+
+    public GeoLocationHelper(Context context, BeaconDao beaconDao) {
+        this.context = context;
+        this.beaconDao = beaconDao;
+
+        realm = Realm.getDefaultInstance();
+
+        locationUpdateDisposable = registerForLocationUpdateBroadcast();
+        geoLocatedBeacons = registerForGeoLocatedBeacons();
+        createLocationServicesAPIConnection();
+    }
+
+    private RealmResults<EddystoneBeacon> registerForGeoLocatedBeacons() {
+        RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
+        geoLocatedBeacons.addChangeListener((collection, changeSet) -> {
+
+            LOG.d("GeoLocatedBeacons list updated...(" + geoLocatedBeacons + ") with # changes '" + changeSet.getChanges().length + "'.");
+
+            List<String> placeIds = new ArrayList<>();
+            for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
+                placeIds.add(geoLocatedBeacon.getPlaceId());
+            }
+
+            updateGeoFences(placeIds);
+
+        });
+
+        return geoLocatedBeacons;
+    }
+
+    public Observable<Boolean> getGeoLocationEvents() {
+        return geoLocationSubject
+
+            // only emit if change from previous value
+            .distinctUntilChanged();
+    }
+
+    private Disposable registerForLocationUpdateBroadcast() {
+
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            LOG.d("The GeoLocation feature will not work as we've not received proper user permission.");
+
+            return null;
+        }
+
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(GEOFENCE_UPDATE_INTENT_ACTION);
+
+        return RxBroadcast.fromBroadcast(context, filter).subscribe(intent -> {
+
+            GeofencingEvent geofencingEvent = GeofencingEvent.fromIntent(intent);
+            LOG.d("LocationUpdate received: '" + geofencingEvent.toString() + "'.");
+            Toast.makeText(context,
+                           "LocationUpdate Received: " + geofencingEvent.toString(),
+                           Toast.LENGTH_LONG).show();
+
+            if (geofencingEvent.hasError()) {
+                LOG.e("Error receiving location update: '" + geofencingEvent.getErrorCode());
+                return;
+            }
+
+            List<String> placeIds = new ArrayList<>();
+            for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
+                placeIds.add(geoLocatedBeacon.getPlaceId());
+            }
+
+            Places.PlaceDetectionApi
+                    .getCurrentPlace(googleApiClient,
+                                     new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
+
+                LOG.d("Calculating likelihood of nearby beacon...");
+                boolean nearBeacon = false;
+                for (PlaceLikelihood likelihood : placeLikelihoods) {
+                    if (likelihood.getLikelihood() > .5f) {
+                        nearBeacon = true;
+                        break;
+                    }
+                }
+
+                geoLocationSubject.onNext(nearBeacon);
+            });
+
+        });
+    }
+
+    protected void createLocationServicesAPIConnection() {
+
+        LOG.d("Starting Google API client...");
+        googleApiClient = new GoogleApiClient.Builder(context)
+                .addConnectionCallbacks(new GoogleApiClient.ConnectionCallbacks() {
+                    @Override
+                    public void onConnected(@Nullable Bundle bundle) {
+                        LOG.d("GoogleClient connection successful.");
+                    }
+
+                    @Override
+                    public void onConnectionSuspended(int i) {
+                        // The connection to Google Play services was lost for some reason. We call connect() to
+                        // attempt to re-establish the connection.
+                        LOG.d("GoogleClient connection suspended");
+                        googleApiClient.connect();
+                    }
+                })
+                .addOnConnectionFailedListener(connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.getErrorCode()))
+                .addApi(LocationServices.API)
+                .addApi(Places.GEO_DATA_API)
+                .addApi(Places.PLACE_DETECTION_API)
+                .build();
+
+        if (!googleApiClient.isConnected()) {
+            if (!googleApiClient.isConnecting()) {
+                googleApiClient.connect();
+            }
+        }
+    }
+
+    protected void updateGeoFences(List<String> placeIds) {
+
+        if (!googleApiClient.isConnected()) {
+            LOG.d("Ignoring fence update as we're not yet connection to GoogleClient.");
+            return;
+        }
+
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            LOG.d("Ignoring fence update as we've not yet received user permissions.");
+            return;
+        }
+
+        Places.GeoDataApi.getPlaceById(googleApiClient, placeIds.toArray(new String[]{})).setResultCallback(places -> {
+
+            // we now have meta-data associated with these places...
+            List<Geofence> geoFenceList = new ArrayList<>();
+            for (Place place : places) {
+                geoFenceList.add(renderGeoFence(place));
+            }
+
+            GeofencingRequest geoFencingRequest = generateGeoFencingRequest(geoFenceList);
+
+            LocationServices.GeofencingApi
+                    .removeGeofences(googleApiClient,
+                                     getGeofencePendingIntent());
+
+            LocationServices.GeofencingApi
+                    .addGeofences(googleApiClient,
+                                  geoFencingRequest,
+                                  getGeofencePendingIntent()
+            ).setResultCallback(status -> LOG.d("Geofence registration result: " + status));
+        });
+    }
+
+    private GeofencingRequest generateGeoFencingRequest(List<Geofence> geoFenceList) {
+        GeofencingRequest.Builder builder = new GeofencingRequest.Builder();
+        builder.setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER);
+        builder.addGeofences(geoFenceList);
+
+        return builder.build();
+    }
+
+    protected Geofence renderGeoFence(Place place) {
+
+        return new Geofence.Builder()
+                .setRequestId(place.getId())
+
+                .setCircularRegion(
+                        place.getLatLng().latitude,
+                        place.getLatLng().longitude,
+                        1600 // NJD TODO - 1 mile in meters, need to come up with reasonable perimeter
+                )
+                .setExpirationDuration(NEVER_EXPIRE)
+                // this has impact on battery i believe
+
+                .setTransitionTypes(GeofencingRequest.INITIAL_TRIGGER_ENTER | GeofencingRequest.INITIAL_TRIGGER_EXIT)
+                .build();
+    }
+
+    private PendingIntent getGeofencePendingIntent() {
+        // Reuse the PendingIntent if we already have it.
+        if (geoFencePendingIntent != null) {
+            return geoFencePendingIntent;
+        }
+
+        Intent geoFenceIntent = new Intent(GEOFENCE_UPDATE_INTENT_ACTION);
+        geoFencePendingIntent = PendingIntent.getBroadcast(context, 0, geoFenceIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+
+        return geoFencePendingIntent;
+    }
+}

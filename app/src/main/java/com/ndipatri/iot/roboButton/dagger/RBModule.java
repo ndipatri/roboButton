@@ -17,9 +17,10 @@ import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
+import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
 import com.ndipatri.iot.roboButton.utils.LocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
 import javax.inject.Singleton;
 
@@ -96,8 +97,14 @@ public class RBModule {
 
     @Provides
     @Singleton
-    StillnessDetector provideStillnessDetector() {
-        return new StillnessDetector(context);
+    MotionDetector provideMotionDetector() {
+        return new MotionDetector(context);
+    }
+
+    @Provides
+    @Singleton
+    GeoLocationHelper provideGeoLocationHelper(BeaconDao beaconDao) {
+        return new GeoLocationHelper(context, beaconDao);
     }
 
     @Provides
@@ -117,6 +124,6 @@ public class RBModule {
     }
 
     private boolean isNoBluetoothFlavor() {
-        return BuildConfig.FLAVOR.equals("noBluetooth");
+        return BuildConfig.FLAVOR.equals("stubbedBluetooth");
     }
 }

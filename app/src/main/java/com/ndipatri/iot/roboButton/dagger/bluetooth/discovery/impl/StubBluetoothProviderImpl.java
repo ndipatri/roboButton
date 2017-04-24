@@ -8,11 +8,11 @@ public class StubBluetoothProviderImpl implements com.ndipatri.iot.roboButton.da
 
     @Override
     public boolean isBluetoothSupported() {
-        return false;
+        return true;
     }
 
     @Override
     public boolean isBluetoothEnabled() {
-        return false;
+        return true;
     }
 }

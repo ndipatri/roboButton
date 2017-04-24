@@ -40,6 +40,12 @@ public class BeaconDao {
                 .findAll();
     }
 
+    public RealmResults<EddystoneBeacon> getGeoLocatedBeacons(Realm realm) {
+        return realm.where(EddystoneBeacon.class)
+                .isNotNull("placeId")
+                .findAll();
+    }
+
     public RealmResults<EddystoneBeacon> getAllBeaconsOrderedByDistance(Realm realm) {
         return realm.where(EddystoneBeacon.class)
                 .lessThan("currentDistance", BEACON_OUT_OF_RANGE_VALUE)

@@ -6,7 +6,6 @@ import android.content.Context;
 import com.google.common.base.Optional;
 import com.google.common.primitives.Bytes;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.apache.commons.codec.DecoderException;
@@ -30,6 +29,7 @@ public class EddystoneBeacon extends RealmObject {
     private Integer temperature = null;
     private Integer currentDistance = null;
     private boolean inRange = false;
+    private String placeId;
 
     // indicates that the 'inRange' values has been updated.  Meant as a flag
     // for processes watching for this state change.
@@ -142,6 +142,14 @@ public class EddystoneBeacon extends RealmObject {
         this.rangeStateChanged = rangeStateChanged;
     }
 
+    public String getPlaceId() {
+        return placeId;
+    }
+
+    public void setPlaceId(String placeId) {
+        this.placeId = placeId;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -168,6 +176,7 @@ public class EddystoneBeacon extends RealmObject {
                 ", description='" + description + '\'' +
                 ", currentDistance=" + currentDistance +
                 ", inRange=" + inRange +
+                ", placeId=" + placeId +
                 ", distanceThreshold ='" + distanceThreshold + '\'' +
                 '}';
     }

@@ -119,8 +119,6 @@ public class RBApplication extends Application {
 
     public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
         getProximalContextEnabled().set(proximalContextEnabledFlag);
-
-        startService(new Intent(this, SystemStateService.class));
     }
 
     public boolean isScreenOn() {

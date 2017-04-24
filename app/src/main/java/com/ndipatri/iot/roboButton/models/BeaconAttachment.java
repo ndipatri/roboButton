@@ -18,10 +18,11 @@ import java.util.TreeSet;
 public class BeaconAttachment implements Serializable {
 
     // This indicates the 'version' of this class.
-    private static final long serialVersionUID = 8L;
+    private static final long serialVersionUID = 9L;
 
     private int beaconRange;
     private String beaconDescription;
+    private String placeId;
 
     public int getBeaconRange() {
         return beaconRange;
@@ -37,6 +38,14 @@ public class BeaconAttachment implements Serializable {
 
     public void setBeaconDescription(String beaconDescription) {
         this.beaconDescription = beaconDescription;
+    }
+
+    public String getPlaceId() {
+        return placeId;
+    }
+
+    public void setPlaceId(String placeId) {
+        this.placeId = placeId;
     }
 
     public byte[] convertToBytes() throws IOException {
@@ -59,6 +68,7 @@ public class BeaconAttachment implements Serializable {
         return "BeaconAttachment{" +
                 "beaconDescription='" + beaconDescription + '\'' +
                 ", beaconRange =" + beaconRange +
+                ", placeId =" + placeId +
                 '}';
     }
 }

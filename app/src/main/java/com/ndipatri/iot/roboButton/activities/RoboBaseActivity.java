@@ -12,7 +12,6 @@ import android.widget.Toast;
 
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.fragments.EnableBluetoothDialogFragment;
@@ -45,19 +44,15 @@ public class RoboBaseActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
+    protected void onStart() {
+        super.onStart();
 
-        promptUserForBluetoothActivationIfNecessary();
-        promptUserForLocationPermissionIfNecessary();
-
-        bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
-        userRequestTimeoutDisposable = registerForUserRequestTimeoutBroadcast();
+        beginUserPermissionSetup();
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
+    protected void onStop() {
+        super.onStop();
 
         if (null != bluetoothStateChangeDisposable) {
             bluetoothStateChangeDisposable.dispose();
@@ -74,7 +69,7 @@ public class RoboBaseActivity extends AppCompatActivity {
 
         return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
             if (null != enableBluetoothDialogFragment) {
-                promptUserForBluetoothActivationIfNecessary();
+                beginUserPermissionSetup();
             }
         });
     }
@@ -88,40 +83,8 @@ public class RoboBaseActivity extends AppCompatActivity {
         });
     }
 
-    protected void promptUserForBluetoothActivationIfNecessary() {
-
-        if (!bluetoothProvider.isBluetoothSupported()) {
-            postBluetoothConfirmationSetup();
-        } else {
-            if (!bluetoothProvider.isBluetoothEnabled()) {
-                enableBluetoothDialogFragment = new EnableBluetoothDialogFragment();
-                enableBluetoothDialogFragment.show(getSupportFragmentManager().beginTransaction(), "enable bluetooth dialog");
-            } else {
-                postBluetoothConfirmationSetup();
-            }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        switch (requestCode) {
-            case EnableBluetoothDialogFragment.REQUEST_ENABLE_BT:
-                enableBluetoothDialogFragment = null;
-
-                if (resultCode == RESULT_OK) {
-                    postBluetoothConfirmationSetup();
-                } else {
-                    Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
-                    stopBluetoothMonitoringService();
-                    finish();
-                }
-                break;
-        }
-    }
-
-    private void promptUserForLocationPermissionIfNecessary() {
+    private void beginUserPermissionSetup() {
+        // NJD TODO - need to get this sorted for lower than M devices...
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 grantFineLocationAccessDialogFragment = new GrantFineLocationAccessDialogFragment();
@@ -134,28 +97,67 @@ public class RoboBaseActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode,
                                            String permissions[],
                                            int[] grantResults) {
-        switch (requestCode) {
-            case GrantFineLocationAccessDialogFragment.PERMISSION_REQUEST_COARSE_LOCATION: {
+        switch ((short)requestCode) {
+            case GrantFineLocationAccessDialogFragment.PERMISSION_REQUEST_FINE_LOCATION: {
                 if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     Log.d("coarse location permission granted");
-                    postBluetoothConfirmationSetup();
+                    continueWithUserPermissionSetup();
                 } else {
                     Toast.makeText(this, "This application cannot run without Fine Location Access!", Toast.LENGTH_SHORT).show();
-                    stopBluetoothMonitoringService();
-                    finish();
+                    shutdownServices();
                 }
                 return;
             }
         }
     }
 
-    protected void postBluetoothConfirmationSetup() {
+    private void continueWithUserPermissionSetup() {
+        if (!bluetoothProvider.isBluetoothSupported()) {
+            Toast.makeText(this, "This application cannot run without Bluetooth support!", Toast.LENGTH_SHORT).show();
+            shutdownServices();
+        } else {
+            if (!bluetoothProvider.isBluetoothEnabled()) {
+                enableBluetoothDialogFragment = new EnableBluetoothDialogFragment();
+                enableBluetoothDialogFragment.show(getSupportFragmentManager().beginTransaction(), "enable bluetooth dialog");
+            } else {
+                finishedUserPermissionSetup();
+            }
+        }
+    }
+
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        switch (requestCode) {
+            case EnableBluetoothDialogFragment.REQUEST_ENABLE_BT:
+                enableBluetoothDialogFragment = null;
+
+                if (resultCode == RESULT_OK) {
+                    finishedUserPermissionSetup();
+                } else {
+                    Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
+                    shutdownServices();
+                }
+                break;
+        }
+    }
+
+    private void shutdownServices() {
+        stopSystemStateService();
+        finish();
+    }
+
+    protected void finishedUserPermissionSetup() {
+        bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
+        userRequestTimeoutDisposable = registerForUserRequestTimeoutBroadcast();
+
         startService(new Intent(this, SystemStateService.class));
     }
 
-    protected void stopBluetoothMonitoringService() {
-        final Intent buttonDiscoveryServiceIntent = new Intent(this, SystemStateService.class);
-        stopService(buttonDiscoveryServiceIntent);
+    protected void stopSystemStateService() {
+        stopService(new Intent(this, SystemStateService.class));
     }
 
     protected boolean isProximalContextEnabled() {

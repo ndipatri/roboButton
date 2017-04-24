@@ -12,7 +12,7 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
 import javax.inject.Inject;
 
@@ -49,10 +49,10 @@ public class BeaconStatusFragment extends Fragment {
     TextView motionTextView;
 
     @Inject
-    StillnessDetector stillnessDetector;
+    MotionDetector motionDetector;
 
     Disposable proximalContextChangedDisposable;
-    Disposable stillnessDisposable;
+    Disposable motionDisposable;
 
     public BeaconStatusFragment() {
         RBApplication.getInstance().getGraph().inject(this);
@@ -79,7 +79,7 @@ public class BeaconStatusFragment extends Fragment {
         });
 
         proximalContextChangedDisposable = registerForProximalContextChanged();
-        stillnessDisposable = registerForStillnessDetection();
+        motionDisposable = registerForMotionDetection();
 
         updateButtonVisualState();
     }
@@ -96,8 +96,8 @@ public class BeaconStatusFragment extends Fragment {
             proximalContextChangedDisposable.dispose();
         }
 
-        if (null != stillnessDisposable) {
-            stillnessDisposable.dispose();
+        if (null != motionDisposable) {
+            motionDisposable.dispose();
         }
 
         realm.close();
@@ -111,15 +111,15 @@ public class BeaconStatusFragment extends Fragment {
         });
     }
 
-    private Disposable registerForStillnessDetection() {
-        return stillnessDetector.getInMotionEvents().subscribe(
+    private Disposable registerForMotionDetection() {
+        return motionDetector.getInMotionEvents().subscribe(
                 inMotion -> {
                     Log.d("inMotion Changed! (" + inMotion + ")");
                     updateButtonVisualState();
                 },
 
                 throwable -> {
-                    Log.e("Exception while observing stillness.", throwable);
+                    Log.e("Exception while observing motion detection.", throwable);
                 });
     }
 
@@ -159,7 +159,7 @@ public class BeaconStatusFragment extends Fragment {
 
             motionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
 
-            if (stillnessDetector.inMotion()) {
+            if (motionDetector.inMotion()) {
                 motionTextView.setVisibility(View.INVISIBLE);
             } else {
                 motionTextView.setVisibility(View.VISIBLE);

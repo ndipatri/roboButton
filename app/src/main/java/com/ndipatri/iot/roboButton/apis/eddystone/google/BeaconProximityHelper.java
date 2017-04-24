@@ -172,6 +172,7 @@ public class BeaconProximityHelper {
                             renderedAttachment = new BeaconAttachment();
                             renderedAttachment.setBeaconDescription(context.getString(R.string.a_new_beacon));
                             renderedAttachment.setBeaconRange(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT);
+                            renderedAttachment.setPlaceId(null);
                         }
 
                         attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
@@ -194,6 +195,7 @@ public class BeaconProximityHelper {
 
                     beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
                     beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
+                    beaconAttachment.setPlaceId(updatedBeacon.getPlaceId());
 
                     final AttachmentInfo attachment = new AttachmentInfo();
                     try {
@@ -230,26 +232,15 @@ public class BeaconProximityHelper {
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d("Updated Beacon '" + updatedBeacon + "'");
 
-                    Realm realm = Realm.getDefaultInstance();
+                    BeaconAttachment beaconAttachment = new BeaconAttachment();
 
-                    try {
-                        // We need to get beacon DAO on this thread...
-                        Optional<EddystoneBeacon> oldEddystoneBeaconOptional = beaconDao.getBeaconById(realm, updatedBeacon.getHardwareAddress());
-                        if (oldEddystoneBeaconOptional.isPresent()) {
-                            realm.executeTransaction(realm1 -> realm1.copyToRealmOrUpdate(oldEddystoneBeaconOptional.get()));
+                    beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
+                    beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
+                    beaconAttachment.setPlaceId(updatedBeacon.getPlaceId());
 
-                            BeaconAttachment beaconAttachment = new BeaconAttachment();
+                    attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
 
-                            beaconAttachment.setBeaconDescription(updatedBeacon.getDescription());
-                            beaconAttachment.setBeaconRange(updatedBeacon.getDistanceThreshold());
-
-                            attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
-
-                            subscriber.onComplete();
-                        }
-                    } finally {
-                        realm.close();
-                    }
+                    subscriber.onComplete();
                 })
 
                 .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)

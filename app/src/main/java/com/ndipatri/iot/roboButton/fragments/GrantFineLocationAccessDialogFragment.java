@@ -17,7 +17,7 @@ public class GrantFineLocationAccessDialogFragment extends DialogFragment {
 
     private static RoboLogger Log = new RoboLogger(GrantFineLocationAccessDialogFragment.class);
 
-    public static final int PERMISSION_REQUEST_COARSE_LOCATION = 1;
+    public static final int PERMISSION_REQUEST_FINE_LOCATION = 444;
 
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
@@ -31,13 +31,8 @@ public class GrantFineLocationAccessDialogFragment extends DialogFragment {
         titleView.setGravity(Gravity.CENTER);
 
         builder.setTitle(dialogTitle)
-                .setNeutralButton(R.string.grant_fine_location_access, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
-                                           PERMISSION_REQUEST_COARSE_LOCATION);
-                    }
-                });
+            .setNeutralButton(R.string.grant_fine_location_access, (dialog, which) ->
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, PERMISSION_REQUEST_FINE_LOCATION));
 
         Dialog dialog = builder.create();
 

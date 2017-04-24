@@ -17,9 +17,10 @@ import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-import com.ndipatri.iot.roboButton.utils.StillnessDetector;
+import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
 import javax.inject.Inject;
 
@@ -27,8 +28,6 @@ import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 import io.realm.RealmResults;
-import rx.functions.Action1;
-import rx.subjects.ReplaySubject;
 
 /**
  * This synthesizes various system state to determine when we should be scanning for beacons
@@ -39,10 +38,14 @@ public class SystemStateService extends Service {
     private static RoboLogger Log = new RoboLogger(SystemStateService.class);
 
     public static final String BUTTON_TOGGLE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.TOGGLE";
+
     public static final String BUTTON_ID = "com.ndipatri.iot.roboButton.BUTTON_ID";
 
     @Inject
-    StillnessDetector stillnessDetector;
+    MotionDetector motionDetector;
+
+    @Inject
+    GeoLocationHelper geoLocationHelper;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -69,11 +72,12 @@ public class SystemStateService extends Service {
 
     private Realm realm;
 
-    private Disposable stillnessDisposable;
+    private Disposable motionDisposable;
     private Disposable screenWakeDisposable;
     private Disposable bluetoothStateChangeDisposable;
     private Disposable buttonToggleDisposable;
     private Disposable proximalContextChangedDisposable;
+    private Disposable geoLocationEventDisposable;
 
     private boolean inMotion;
 
@@ -93,23 +97,43 @@ public class SystemStateService extends Service {
 
         registerForNearbyBeacons();
 
-        stillnessDisposable = registerForStillnessDetection();
+        motionDisposable = registerForMotionDetection();
         screenWakeDisposable = registerForScreenWakeBroadcast();
         bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
         buttonToggleDisposable = registerForButtonToggleBroadcast();
         proximalContextChangedDisposable = registerForProximalContextChanged();
+        geoLocationEventDisposable = registerForGeoLocationEvents();
+
+        configureProvidersBasedOnSystemStateChange();
     }
 
-    private Disposable registerForStillnessDetection() {
-        return stillnessDetector.getInMotionEvents().subscribe(
+    private Disposable registerForGeoLocationEvents() {
+        return geoLocationHelper.getGeoLocationEvents().subscribe(
+                approachingGeoLocatedBeacons -> {
+                    if (approachingGeoLocatedBeacons) {
+                        Log.d("We are approaching a GeoLocated beacon. Starting motion detection.");
+                        motionDetector.startMotionSensor();
+                    } else {
+                        Log.d("We are leaving all GeoLocated beacons. Stopping motion detection.");
+                        motionDetector.stopMotionSensor();
+                    }
+                },
+
+                throwable -> {
+                    Log.e("Exception on approachingGeoLocatedBeacons stream.", throwable);
+                });
+    }
+
+    private Disposable registerForMotionDetection() {
+        return motionDetector.getInMotionEvents().subscribe(
                 inMotion -> {
-                    Log.d("New Stillness Sample (" + inMotion + "')");
+                    Log.d("New Motion Sample (inMotion='" + inMotion + "')");
                     SystemStateService.this.inMotion = inMotion;
                     configureProvidersBasedOnSystemStateChange();
                 },
 
                 throwable -> {
-                    Log.e("Exception on inMotion steam.", throwable);
+                    Log.e("Exception on inMotion stream.", throwable);
                 });
     }
 
@@ -164,8 +188,8 @@ public class SystemStateService extends Service {
 
         notificationEngine.stop();
 
-        if (null != stillnessDisposable) {
-            stillnessDisposable.dispose();
+        if (null != motionDisposable) {
+            motionDisposable.dispose();
         }
 
         if (null != screenWakeDisposable) {
@@ -182,6 +206,10 @@ public class SystemStateService extends Service {
 
         if (null != proximalContextChangedDisposable) {
             proximalContextChangedDisposable.dispose();
+        }
+
+        if (null != geoLocationEventDisposable) {
+            geoLocationEventDisposable.dispose();
         }
 
         unregisterForNearbyBeacons();

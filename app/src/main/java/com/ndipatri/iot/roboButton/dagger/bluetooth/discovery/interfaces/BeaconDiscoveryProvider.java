@@ -79,14 +79,16 @@ public abstract class BeaconDiscoveryProvider {
 
                         updateBeacon(beacon,
                                 beaconAttachment.getBeaconDescription(),
-                                beaconAttachment.getBeaconRange());
+                                beaconAttachment.getBeaconRange(),
+                                beaconAttachment.getPlaceId());
 
                     } else {
                         Log.d("No information exists for found beacon!");
 
                         updateBeacon(beacon,
                                 beacon.getDescription(),
-                                beacon.getDistanceThreshold());
+                                beacon.getDistanceThreshold(),
+                                null);
                     }
                 },
 
@@ -96,15 +98,17 @@ public abstract class BeaconDiscoveryProvider {
 
                     updateBeacon(beacon,
                             beacon.getDescription(),
-                            beacon.getDistanceThreshold());
+                            beacon.getDistanceThreshold(),
+                            null);
                 });
     }
 
-    protected void updateBeacon(EddystoneBeacon beacon, String description, int distanceThreshold) {
+    protected void updateBeacon(EddystoneBeacon beacon, String description, int distanceThreshold, String placeId) {
         Log.d("Updating beacon (" + beacon + ").");
 
         beacon.setDescription(description);
         beacon.setDistanceThreshold(distanceThreshold);
+        beacon.setPlaceId(placeId);
 
         Realm realm = Realm.getDefaultInstance();
         realm.executeTransactionAsync(realm1 -> {
@@ -118,7 +122,8 @@ public abstract class BeaconDiscoveryProvider {
                     existingBeacon.getDescription().equals(description) &&
                     existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
                     existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
-                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance())) {
+                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
+                    (null != existingBeacon.getPlaceId() && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
                     beaconUpdated = false;
                 }

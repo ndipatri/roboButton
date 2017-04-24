@@ -94,6 +94,17 @@
             android:textColor="@color/black"
             android:textSize="12sp" />
 
-
     </RelativeLayout>
+
+    <Button
+        android:id="@+id/capturePlaceButton"
+
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+
+        android:layout_marginRight="5dp"
+        android:layout_gravity="center_horizontal"
+
+        android:text="Capture Place"
+        android:textSize="10sp" />
 </LinearLayout>

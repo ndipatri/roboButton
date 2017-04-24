@@ -3,17 +3,23 @@ package com.ndipatri.iot.roboButton.fragments;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.support.v4.app.DialogFragment;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.gms.common.GooglePlayServicesNotAvailableException;
+import com.google.android.gms.common.GooglePlayServicesRepairableException;
+import com.google.android.gms.location.places.Place;
+import com.google.android.gms.location.places.ui.PlacePicker;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
@@ -23,6 +29,8 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import java.util.Objects;
+
 import javax.inject.Inject;
 
 import butterknife.InjectView;
@@ -31,9 +39,13 @@ import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 
+import static android.app.Activity.RESULT_OK;
+
 public class BeaconDetailsDialogFragment extends DialogFragment {
 
-    private static RoboLogger Log = new RoboLogger(BeaconDetailsDialogFragment.class);
+    private static final int PLACE_PICKER_REQUEST = 1;
+
+    private static RoboLogger LOG = new RoboLogger(BeaconDetailsDialogFragment.class);
 
     protected
     @InjectView(R.id.descriptionEditText)
@@ -47,6 +59,10 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     @InjectView(R.id.rangeTextView)
     TextView rangeTextView;
 
+    protected
+    @InjectView(R.id.capturePlaceButton)
+    Button capturePlaceButton;
+
     @Inject
     BeaconProximityHelper beaconProximityHelper;
 
@@ -57,6 +73,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     // This serves as a DTO not a DAO.. so it's detached.
     protected EddystoneBeacon detachedBeacon;
+
+    protected String updatedPlaceId;
 
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
@@ -109,10 +127,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                     int updatedDistanceThreshold = Integer.parseInt(rangeTextView.getText().toString());
 
                     if (!detachedBeacon.getDescription().equals(updatedDescription) ||
-                        !detachedBeacon.getDistanceThreshold().equals(updatedDistanceThreshold)) {
+                        !detachedBeacon.getDistanceThreshold().equals(updatedDistanceThreshold) ||
+                        !Objects.equals(updatedPlaceId, detachedBeacon.getPlaceId())) {
 
                         detachedBeacon.setDescription(updatedDescription);
                         detachedBeacon.setDistanceThreshold(updatedDistanceThreshold);
+                        detachedBeacon.setPlaceId(updatedPlaceId);
 
                         updateBeacon(detachedBeacon);
                     }
@@ -169,6 +189,34 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
             }
         });
+
+        capturePlaceButton.setOnClickListener(v -> {
+            PlacePicker.IntentBuilder builder = new PlacePicker.IntentBuilder();
+
+            try {
+                startActivityForResult(builder.build(getActivity()), PLACE_PICKER_REQUEST);
+            } catch (GooglePlayServicesRepairableException e) {
+                // This fragment redirects if GP hasn't been setup yet...
+                LOG.e("GooglePlayService errors ignored.", e);
+            } catch (GooglePlayServicesNotAvailableException e) {
+                // This fragment redirects if GP hasn't been setup yet...
+                LOG.e("GooglePlayService errors ignored.", e);
+            }
+
+        });
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == PLACE_PICKER_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                Place place = PlacePicker.getPlace(data, getActivity());
+                String toastMsg = String.format("Place: %s", place.getName());
+                Toast.makeText(getActivity(), toastMsg, Toast.LENGTH_LONG).show();
+
+                updatedPlaceId = place.getId();
+            }
+        }
     }
 
     private synchronized String getBeaconHardwareAddress() {
@@ -192,12 +240,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onError(Throwable e) {
-                Log.e("Exception while updating Beacon.", e);
+                LOG.e("Exception while updating Beacon.", e);
 
                 beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
 
                 String msg = "Failed to createOrUpdate beacon.";
-                Log.e(msg);
+                LOG.e(msg);
                 if (isAdded()) {
                     Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
                 }
