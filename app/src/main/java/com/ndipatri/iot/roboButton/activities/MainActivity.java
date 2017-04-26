@@ -7,6 +7,7 @@ import android.support.design.widget.TabLayout;
 import android.support.v4.app.Fragment;
 import android.support.v4.app.FragmentManager;
 import android.support.v4.app.FragmentStatePagerAdapter;
+import android.support.v4.app.FragmentTransaction;
 import android.support.v4.view.ViewPager;
 import android.support.v4.widget.DrawerLayout;
 import android.support.v7.widget.Toolbar;
@@ -17,6 +18,7 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
+import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -86,21 +88,15 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     @Override
-    public void onResume() {
-        super.onResume();
+    protected void finishUserPermissionCheck() {
+        super.finishUserPermissionCheck();
 
         realm = Realm.getDefaultInstance();
-
         nearbyBeacons = beaconDao.getNearbyBeacons(realm);
-    }
-
-    @Override
-    protected void onResumeFragments() {
-        super.onResumeFragments();
 
         nearbyBeacons.addChangeListener(element -> {
             Log.d("Nearby beacons updated ...");
-            updateBeaconStatusVisibility();
+            updateFragmentVisibility();
         });
 
         renderViews();
@@ -112,11 +108,19 @@ public class MainActivity extends RoboBaseActivity {
 
         Log.d("onPause()");
 
-        nearbyBeacons.removeAllChangeListeners();
-        realm.close();
+        if (null != nearbyBeacons) {
+            nearbyBeacons.removeAllChangeListeners();
+        }
+        if (null != realm) {
+            realm.close();
+        }
     }
 
     protected void renderViews() {
+
+        FragmentTransaction trans = getSupportFragmentManager().beginTransaction();
+        trans.add(R.id.geoMapFrameLayout, new GeoMapFragment(), "geoMapFragment").commit();
+
         buttonViewPager.setAdapter(new ButtonsFragmentPagerAdapter(getSupportFragmentManager()));
         buttonViewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
@@ -127,7 +131,7 @@ public class MainActivity extends RoboBaseActivity {
                 Log.d("onPageSelected ('" + position + ")'");
 
                 MainActivity.this.currentSelectedPage = position;
-                updateBeaconStatusVisibility();
+                updateFragmentVisibility();
             }
 
             @Override
@@ -136,14 +140,38 @@ public class MainActivity extends RoboBaseActivity {
             }
         });
 
-        updateBeaconStatusVisibility();
+        updateFragmentVisibility();
     }
 
-    private void updateBeaconStatusVisibility() {
+    private void updateFragmentVisibility() {
         if (currentSelectedPage == 1 || nearbyBeacons.isEmpty()) {
             hideBeaconStatusFragment();
+            showGeoMapFragment();
         } else {
+            hideGeoMapFragment();
             showBeaconStatusFragment();
+        }
+    }
+
+    protected void showGeoMapFragment() {
+        Fragment geoMapFragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
+        if (null != geoMapFragment && geoMapFragment.isHidden()) {
+            Log.d("Showing GeoMapFragment ...");
+            getSupportFragmentManager().beginTransaction()
+                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                    .show(geoMapFragment)
+                    .commit();
+        }
+    }
+
+    protected void hideGeoMapFragment() {
+        Fragment geoMapFragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
+        if (null != geoMapFragment && !geoMapFragment.isHidden()) {
+            Log.d("Hiding GeoMapFragment ...");
+            getSupportFragmentManager().beginTransaction()
+                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                    .hide(geoMapFragment)
+                    .commit();
         }
     }
 

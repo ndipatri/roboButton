@@ -52,6 +52,15 @@
 
             tools:layout="@layout/fragment_beacon_status" />
 
+        <FrameLayout
+            android:id="@+id/geoMapFrameLayout"
+            android:layout_width="match_parent"
+            android:layout_height="535dp"
+
+            android:layout_gravity="bottom"
+
+            android:layout_margin="10dp"/>
+
     </android.support.design.widget.CoordinatorLayout>
 
     <android.support.design.widget.NavigationView

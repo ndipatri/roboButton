@@ -58,7 +58,6 @@ public class BeaconStatusFragment extends Fragment {
         RBApplication.getInstance().getGraph().inject(this);
     }
 
-
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View rootView = inflater.inflate(R.layout.fragment_beacon_status, container, false);

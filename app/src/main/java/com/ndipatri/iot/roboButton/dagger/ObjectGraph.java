@@ -16,6 +16,7 @@ import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
+import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
@@ -35,6 +36,7 @@ public interface ObjectGraph {
     void inject(ButtonsFragment thingy);
     void inject(BeaconStatusFragment thingy);
     void inject(ButtonFragment thingy);
+    void inject(GeoMapFragment thingy);
 
     void inject(ButtonDetailsDialogFragment thingy);
     void inject(BeaconDetailsDialogFragment thingy);

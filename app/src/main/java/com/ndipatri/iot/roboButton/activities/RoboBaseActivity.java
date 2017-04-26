@@ -44,15 +44,15 @@ public class RoboBaseActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
+    protected void onResume() {
+        super.onResume();
 
-        beginUserPermissionSetup();
+        beginUserPermissionCheck();
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
+    protected void onPause() {
+        super.onPause();
 
         if (null != bluetoothStateChangeDisposable) {
             bluetoothStateChangeDisposable.dispose();
@@ -69,7 +69,7 @@ public class RoboBaseActivity extends AppCompatActivity {
 
         return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
             if (null != enableBluetoothDialogFragment) {
-                beginUserPermissionSetup();
+                beginUserPermissionCheck();
             }
         });
     }
@@ -83,12 +83,14 @@ public class RoboBaseActivity extends AppCompatActivity {
         });
     }
 
-    private void beginUserPermissionSetup() {
+    private void beginUserPermissionCheck() {
         // NJD TODO - need to get this sorted for lower than M devices...
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 grantFineLocationAccessDialogFragment = new GrantFineLocationAccessDialogFragment();
                 grantFineLocationAccessDialogFragment.show(getSupportFragmentManager().beginTransaction(), "grant location access dialog");
+            } else {
+                continueWithUserPermissionCheck();
             }
         }
     }
@@ -101,7 +103,7 @@ public class RoboBaseActivity extends AppCompatActivity {
             case GrantFineLocationAccessDialogFragment.PERMISSION_REQUEST_FINE_LOCATION: {
                 if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     Log.d("coarse location permission granted");
-                    continueWithUserPermissionSetup();
+                    continueWithUserPermissionCheck();
                 } else {
                     Toast.makeText(this, "This application cannot run without Fine Location Access!", Toast.LENGTH_SHORT).show();
                     shutdownServices();
@@ -111,7 +113,7 @@ public class RoboBaseActivity extends AppCompatActivity {
         }
     }
 
-    private void continueWithUserPermissionSetup() {
+    private void continueWithUserPermissionCheck() {
         if (!bluetoothProvider.isBluetoothSupported()) {
             Toast.makeText(this, "This application cannot run without Bluetooth support!", Toast.LENGTH_SHORT).show();
             shutdownServices();
@@ -120,7 +122,7 @@ public class RoboBaseActivity extends AppCompatActivity {
                 enableBluetoothDialogFragment = new EnableBluetoothDialogFragment();
                 enableBluetoothDialogFragment.show(getSupportFragmentManager().beginTransaction(), "enable bluetooth dialog");
             } else {
-                finishedUserPermissionSetup();
+                finishUserPermissionCheck();
             }
         }
     }
@@ -135,7 +137,7 @@ public class RoboBaseActivity extends AppCompatActivity {
                 enableBluetoothDialogFragment = null;
 
                 if (resultCode == RESULT_OK) {
-                    finishedUserPermissionSetup();
+                    finishUserPermissionCheck();
                 } else {
                     Toast.makeText(this, "This application cannot run without Bluetooth enabled!", Toast.LENGTH_SHORT).show();
                     shutdownServices();
@@ -149,7 +151,7 @@ public class RoboBaseActivity extends AppCompatActivity {
         finish();
     }
 
-    protected void finishedUserPermissionSetup() {
+    protected void finishUserPermissionCheck() {
         bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
         userRequestTimeoutDisposable = registerForUserRequestTimeoutBroadcast();
 

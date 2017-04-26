@@ -21,18 +21,19 @@ import com.google.android.gms.location.places.Place;
 import com.google.android.gms.location.places.PlaceFilter;
 import com.google.android.gms.location.places.PlaceLikelihood;
 import com.google.android.gms.location.places.Places;
+import com.google.common.collect.ImmutableSet;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import io.reactivex.subjects.Subject;
-import io.realm.OrderedCollectionChangeSet;
-import io.realm.OrderedRealmCollectionChangeListener;
 import io.realm.Realm;
 import io.realm.RealmResults;
 
@@ -60,6 +61,9 @@ public class GeoLocationHelper {
 
     private RealmResults<EddystoneBeacon> geoLocatedBeacons;
 
+    // All placeIds that are associated with our beacons.
+    private Set<String> relevantPlaceIds = new HashSet<>();
+
     public GeoLocationHelper(Context context, BeaconDao beaconDao) {
         this.context = context;
         this.beaconDao = beaconDao;
@@ -77,12 +81,12 @@ public class GeoLocationHelper {
 
             LOG.d("GeoLocatedBeacons list updated...(" + geoLocatedBeacons + ") with # changes '" + changeSet.getChanges().length + "'.");
 
-            List<String> placeIds = new ArrayList<>();
+            Set<String> newPlaceIdSet = new HashSet<>();
             for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
-                placeIds.add(geoLocatedBeacon.getPlaceId());
+                newPlaceIdSet.add(geoLocatedBeacon.getPlaceId());
             }
 
-            updateGeoFences(placeIds);
+            updateGeoFences(newPlaceIdSet);
 
         });
 
@@ -175,7 +179,7 @@ public class GeoLocationHelper {
         }
     }
 
-    protected void updateGeoFences(List<String> placeIds) {
+    protected void updateGeoFences(Set<String> newPlaceIdSet) {
 
         if (!googleApiClient.isConnected()) {
             LOG.d("Ignoring fence update as we're not yet connection to GoogleClient.");
@@ -187,26 +191,37 @@ public class GeoLocationHelper {
             return;
         }
 
-        Places.GeoDataApi.getPlaceById(googleApiClient, placeIds.toArray(new String[]{})).setResultCallback(places -> {
+        if (!relevantPlaceIds.equals(newPlaceIdSet)) {
 
-            // we now have meta-data associated with these places...
-            List<Geofence> geoFenceList = new ArrayList<>();
-            for (Place place : places) {
-                geoFenceList.add(renderGeoFence(place));
-            }
+            LOG.d("Fence source data has changed.  Update geoFences ...");
+            this.relevantPlaceIds = newPlaceIdSet;
 
-            GeofencingRequest geoFencingRequest = generateGeoFencingRequest(geoFenceList);
+            Places.GeoDataApi.getPlaceById(googleApiClient, newPlaceIdSet.toArray(new String[]{})).setResultCallback(places -> {
 
-            LocationServices.GeofencingApi
-                    .removeGeofences(googleApiClient,
-                                     getGeofencePendingIntent());
+                // we now have meta-data associated with these places...
+                List<Geofence> geoFenceList = new ArrayList<>();
+                for (Place place : places) {
+                    geoFenceList.add(renderGeoFence(place));
+                }
 
-            LocationServices.GeofencingApi
-                    .addGeofences(googleApiClient,
-                                  geoFencingRequest,
-                                  getGeofencePendingIntent()
-            ).setResultCallback(status -> LOG.d("Geofence registration result: " + status));
-        });
+                // free up memory
+                places.release();
+
+                GeofencingRequest geoFencingRequest = generateGeoFencingRequest(geoFenceList);
+
+                LocationServices.GeofencingApi
+                        .removeGeofences(googleApiClient,
+                                getGeofencePendingIntent());
+
+                LocationServices.GeofencingApi
+                        .addGeofences(googleApiClient,
+                                geoFencingRequest,
+                                getGeofencePendingIntent()
+                        ).setResultCallback(status -> LOG.d("Geofence registration result: " + status));
+            });
+        } else {
+            LOG.d("Fence source data has not changed.  Ignoring.");
+        }
     }
 
     private GeofencingRequest generateGeoFencingRequest(List<Geofence> geoFenceList) {
@@ -244,5 +259,9 @@ public class GeoLocationHelper {
         geoFencePendingIntent = PendingIntent.getBroadcast(context, 0, geoFenceIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 
         return geoFencePendingIntent;
+    }
+
+    public Set<String> getRelevantPlaceIds() {
+        return ImmutableSet.copyOf(relevantPlaceIds);
     }
 }
