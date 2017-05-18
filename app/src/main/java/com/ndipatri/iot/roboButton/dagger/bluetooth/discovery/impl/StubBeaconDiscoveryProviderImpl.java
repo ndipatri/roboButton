@@ -36,28 +36,27 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         timer.schedule(new TimerTask() {
             @Override
             public void run() {
-                emitFakeBeacon();
+                //emitFakeBeacon("E4:4E:8F:23:7C:C2", "000000000034", 1);
+                //emitFakeBeacon("E4:4E:8F:23:7C:C3",   "000000000088", 1);
             }
         }, 0, 3000);
     }
 
-    private void emitFakeBeacon() {
+    private void emitFakeBeacon(String macAddress, String instanceId, int fakeBeaconDistance) {
         Realm realm = Realm.getDefaultInstance();
         try {
 
             Identifier fakeBeaconNamespaceId = Identifier.parse(context.getResources().getString(R.string.beaconNamespaceId));
-            Identifier fakeBeaconInstanceId = Identifier.parse("000000000034");
-            String fakeBeaconHardwareAddress = "E4:4E:8F:23:7C:C2";
-            int fakeBeaconDistance = 1;
+            Identifier fakeBeaconInstanceId = Identifier.parse(instanceId);
 
             EddystoneBeacon detachedEddystoneBeacon;
 
-            Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, fakeBeaconHardwareAddress);
+            Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, macAddress);
             if (eddystoneBeaconOptional.isPresent()) {
                 detachedEddystoneBeacon = realm.copyFromRealm(eddystoneBeaconOptional.get());
             } else {
                 detachedEddystoneBeacon =
-                        new EddystoneBeacon(fakeBeaconHardwareAddress,
+                        new EddystoneBeacon(macAddress,
                                 fakeBeaconNamespaceId.toHexString().substring(2), // remove leading '0x'
                                 fakeBeaconInstanceId.toHexString().substring(2),  // remove leading '0x'
                                 context);

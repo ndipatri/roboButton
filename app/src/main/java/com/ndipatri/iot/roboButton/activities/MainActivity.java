@@ -17,6 +17,8 @@ import android.view.MenuItem;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
+import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
 import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -118,9 +120,6 @@ public class MainActivity extends RoboBaseActivity {
 
     protected void renderViews() {
 
-        FragmentTransaction trans = getSupportFragmentManager().beginTransaction();
-        trans.add(R.id.geoMapFrameLayout, new GeoMapFragment(), "geoMapFragment").commit();
-
         buttonViewPager.setAdapter(new ButtonsFragmentPagerAdapter(getSupportFragmentManager()));
         buttonViewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
@@ -144,56 +143,73 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     private void updateFragmentVisibility() {
-        if (currentSelectedPage == 1 || nearbyBeacons.isEmpty()) {
+
+        switch (currentSelectedPage) {
+
+            case 0:  // 'Nearby Buttons
+                if (nearbyBeacons.isEmpty()) {
+                    showGeoMapFragment();
+                    hideBeaconStatusFragment();
+                } else {
+                    hideGeoMapFragment();
+                    showBeaconStatusFragment();
+                }
+                break;
+            case 1:  // 'All Buttons
+                hideGeoMapFragment();
+                hideBeaconStatusFragment();
+                break;
+        }
+
+        if ((currentSelectedPage == 1) || nearbyBeacons.isEmpty()) {
             hideBeaconStatusFragment();
-            showGeoMapFragment();
         } else {
             hideGeoMapFragment();
             showBeaconStatusFragment();
         }
     }
 
+    protected void hideGeoMapFragment() {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
+        if (null != fragment) {
+            Log.d("Removing GeoMapFragment ...");
+            getSupportFragmentManager().beginTransaction()
+                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                    .remove(fragment)
+                    .commitNow();
+        }
+    }
+
     protected void showGeoMapFragment() {
-        Fragment geoMapFragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
-        if (null != geoMapFragment && geoMapFragment.isHidden()) {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
+        if (null == fragment) {
             Log.d("Showing GeoMapFragment ...");
             getSupportFragmentManager().beginTransaction()
                     .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-                    .show(geoMapFragment)
-                    .commit();
-        }
-    }
-
-    protected void hideGeoMapFragment() {
-        Fragment geoMapFragment = getSupportFragmentManager().findFragmentByTag("geoMapFragment");
-        if (null != geoMapFragment && !geoMapFragment.isHidden()) {
-            Log.d("Hiding GeoMapFragment ...");
-            getSupportFragmentManager().beginTransaction()
-                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-                    .hide(geoMapFragment)
-                    .commit();
-        }
-    }
-
-    protected void showBeaconStatusFragment() {
-        Fragment beaconStatusFragment = getSupportFragmentManager().findFragmentById(R.id.beaconStatusFragment);
-        if (null != beaconStatusFragment && beaconStatusFragment.isHidden()) {
-            Log.d("Showing BeaconStatusFragment ...");
-            getSupportFragmentManager().beginTransaction()
-                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-                    .show(beaconStatusFragment)
-                    .commit();
+                    .add(R.id.geoMapFrameLayout, new GeoMapFragment(), "geoMapFragment")
+                    .commitNow();
         }
     }
 
     protected void hideBeaconStatusFragment() {
-        Fragment beaconStatusFragment = getSupportFragmentManager().findFragmentById(R.id.beaconStatusFragment);
-        if (null != beaconStatusFragment && !beaconStatusFragment.isHidden()) {
-            Log.d("Hiding BeaconStatusFragment ...");
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("beaconStatusFragment");
+        if (null != fragment) {
+            Log.d("Removing BeaconStatusFragment ...");
             getSupportFragmentManager().beginTransaction()
                     .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-                    .hide(beaconStatusFragment)
-                    .commit();
+                    .remove(fragment)
+                    .commitNow();
+        }
+    }
+
+    protected void showBeaconStatusFragment() {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("beaconStatusFragment");
+        if (null == fragment) {
+            Log.d("Showing BeaconStatusFragment ...");
+            getSupportFragmentManager().beginTransaction()
+                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                    .add(R.id.beaconStatusFrameLayout, new BeaconStatusFragment(), "beaconStatusFragment")
+                    .commitNow();
         }
     }
 

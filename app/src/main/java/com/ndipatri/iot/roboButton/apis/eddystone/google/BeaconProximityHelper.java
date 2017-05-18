@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.Completable;
+import io.reactivex.CompletableSource;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
 import io.reactivex.SingleSource;
@@ -263,14 +264,6 @@ public class BeaconProximityHelper {
 
                 .flatMap(googleAccountToken -> beaconProximityAPI.getBeacon(apiBeacon.getBeaconName(), googleAccountToken))
 
-                .doOnError(throwable -> {
-                    if (((HttpException) throwable).code() == 404) {
-                        registerAndActivateBeacon(apiBeacon);
-                    } else {
-                        Completable.error(throwable);
-                    }
-                })
-
                 // Evaluate state of beacon and provision if necessary ...
                 .flatMapCompletable(retrievedBeacon -> {
 
@@ -292,6 +285,15 @@ public class BeaconProximityHelper {
                         return Completable.complete();
                     }
                 })
+
+                .onErrorResumeNext(throwable -> {
+                    if (((HttpException) throwable).code() == 404) {
+                        return registerAndActivateBeacon(apiBeacon);
+                    } else {
+                        return Completable.error(throwable);
+                    }
+                })
+
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
     }

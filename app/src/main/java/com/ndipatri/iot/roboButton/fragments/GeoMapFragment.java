@@ -1,57 +1,106 @@
 package com.ndipatri.iot.roboButton.fragments;
 
+import android.app.Activity;
 import android.location.Location;
 import android.os.Bundle;
-import android.util.Log;
+import android.os.Handler;
 
 import com.android.annotations.Nullable;
 import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.location.Geofence;
+import com.google.android.gms.location.LocationListener;
+import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.places.Place;
 import com.google.android.gms.location.places.Places;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.LatLngBounds;
+import com.google.android.gms.maps.model.MarkerOptions;
 import com.ndipatri.iot.roboButton.RBApplication;
+import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import static com.google.android.gms.location.LocationServices.FusedLocationApi;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javax.inject.Inject;
+
+import io.realm.Realm;
+import io.realm.RealmResults;
 
 
 public class GeoMapFragment extends SupportMapFragment {
 
     private static RoboLogger LOG = new RoboLogger(GeoMapFragment.class);
 
+    private Handler currentLocationZoomHandler = new Handler();
+
     protected GoogleApiClient googleApiClient;
 
     protected GoogleMap googleMap;
 
+    @Inject
+    protected BeaconDao beaconDao;
+
+    private Realm realm;
+
     public GeoMapFragment() {
         RBApplication.getInstance().getGraph().inject(this);
+
+        setupMapView();
+    }
+
+    @Override
+    public void onAttach(Activity activity) {
+        super.onAttach(activity);
+
+        realm = Realm.getDefaultInstance();
+
+        if (googleApiClient == null) {
+            connectToGoogleAPIClient();
+        }
     }
 
     @Override
     public void onResume() {
         super.onResume();
 
-        initialize();
+        if (googleApiClient != null && googleApiClient.isConnected()) {
+            // If we're not actively showing geo location, let's do it
+            // again now...
+            zoomToAndPopulateGeoFences();
+        }
     }
 
-    protected void initialize() {
+    @Override
+    public void onPause() {
+        super.onPause();
 
         if (null != googleApiClient) {
-            // idempotent
-            setupMap();
+            googleApiClient.disconnect();
         }
 
-        LOG.d("Starting Google API client...");
+        if (null != realm) {
+            realm.close();
+        }
+
+        currentLocationZoomHandler.removeCallbacks(zoomAndTrackCurrentLocationRunnable);
+    }
+
+    private void connectToGoogleAPIClient() {
         googleApiClient = new GoogleApiClient.Builder(getActivity())
                 .addConnectionCallbacks(new GoogleApiClient.ConnectionCallbacks() {
                     @Override
                     public void onConnected(@Nullable Bundle bundle) {
                         LOG.d("GoogleClient connection successful.");
 
-                        setupMap();
+                        zoomToAndPopulateGeoFences();
                     }
 
                     @Override
@@ -67,19 +116,60 @@ public class GeoMapFragment extends SupportMapFragment {
                 .addApi(Places.GEO_DATA_API)
                 .addApi(Places.PLACE_DETECTION_API)
                 .build();
+        googleApiClient.connect();
+    }
 
-        if (!googleApiClient.isConnected()) {
-            if (!googleApiClient.isConnecting()) {
-                googleApiClient.connect();
-            }
+    // Register for changes to what beacons have been 'geo located' with a placeId.
+    private void zoomToAndPopulateGeoFences() {
+
+        LOG.d("Updating map with current geoFences ...");
+
+        // First consider all geoLocated beacons ...
+        RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
+        Set<String> placeIdSet = new HashSet<>();
+        for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
+            placeIdSet.add(geoLocatedBeacon.getPlaceId());
+        }
+        if (!placeIdSet.isEmpty()) {
+            Places.GeoDataApi.getPlaceById(googleApiClient, placeIdSet.toArray(new String[]{})).setResultCallback(places -> {
+
+                // NDJ TODO - need to draw fence circles around beacon geo locations
+
+                // First we create a large region containing all geobeacon locations ...
+                LatLngBounds.Builder boundsBuilder = new LatLngBounds.Builder();
+
+                LOG.d("Building bounds for all geo-located beacons ...");
+                // we now have meta-data associated with these places...
+                List<Geofence> geoFenceList = new ArrayList<>();
+                for (Place place : places) {
+                    LOG.d("Including place '" + place + "'.");
+                    boundsBuilder.include(place.getLatLng());
+                }
+                LatLngBounds bounds = boundsBuilder.build();
+
+                // First we zoom map to include all our beacons
+                googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 50));
+
+                currentLocationZoomHandler.postDelayed(zoomAndTrackCurrentLocationRunnable, 3000);
+            });
+        } else {
+            zoomToAndTrackCurrentLocation();
         }
     }
+
+    private Runnable zoomAndTrackCurrentLocationRunnable = new Runnable() {
+        @Override
+        public void run() {
+            // Now we zoom in to current location ...
+            GeoMapFragment.this.zoomToAndTrackCurrentLocation();
+        }
+    };
 
     // It is assumed this fragment will not be resumed
     // unless this permission has already been obtained
     // from user.
     @SuppressWarnings("MissingPermission")
-    private void setupMap() {
+    private void setupMapView() {
 
         // wait for map to become ready ...
         getMapAsync(googleMap -> {
@@ -87,27 +177,44 @@ public class GeoMapFragment extends SupportMapFragment {
 
             googleMap.setMyLocationEnabled(true);
             googleMap.getUiSettings().setMyLocationButtonEnabled(true);
+            googleMap.getUiSettings().setScrollGesturesEnabled(true);
         });
     }
 
+    // It is assumed this fragment will not be resumed
+    // unless this permission has already been obtained
+    // from user.
     @SuppressWarnings("MissingPermission")
-    private void getDeviceLocation() {
-        Location lastLocation = FusedLocationApi.getLastLocation(googleApiClient);
-
-        /**
-        // Set the map's camera position to the current location of the device.
-        if (mCameraPosition != null) {
-            mMap.moveCamera(CameraUpdateFactory.newCameraPosition(mCameraPosition));
-        } else if (mLastKnownLocation != null) {
-            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(
-                    new LatLng(mLastKnownLocation.getLatitude(),
-                            mLastKnownLocation.getLongitude()), DEFAULT_ZOOM));
-        } else {
-            Log.d(TAG, "Current location is null. Using defaults.");
-            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(mDefaultLocation, DEFAULT_ZOOM));
-            mMap.getUiSettings().setMyLocationButtonEnabled(false);
-        }
-         **/
+    protected void zoomToAndTrackCurrentLocation() {
+        LocationServices.FusedLocationApi.requestLocationUpdates(googleApiClient, renderLocationRequest(), new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                LOG.d("Building bounds for all geo-located beacons ...");
+                updateCurrentLocationOnMap(location);
+            }
+        });
+        LOG.d("Registered for location updates.");
     }
 
+    @SuppressWarnings("MissingPermission")
+    private void updateCurrentLocationOnMap(Location location) {
+
+        LOG.d("Location update received.");
+        LatLng currentLatLng = new LatLng(location.getLatitude(), location.getLongitude());
+
+        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, 13f));
+        googleMap.addMarker(new MarkerOptions().position(currentLatLng));
+
+        // Set the map type back to normal.
+        googleMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
+    }
+
+    private LocationRequest renderLocationRequest() {
+        LocationRequest locationRequest = new LocationRequest();
+        locationRequest.setInterval(10000);
+        locationRequest.setFastestInterval(5000);
+        locationRequest.setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY);
+
+        return locationRequest;
+    }
 }

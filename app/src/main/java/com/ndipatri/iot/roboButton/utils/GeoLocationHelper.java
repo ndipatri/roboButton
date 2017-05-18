@@ -70,11 +70,19 @@ public class GeoLocationHelper {
 
         realm = Realm.getDefaultInstance();
 
-        locationUpdateDisposable = registerForLocationUpdateBroadcast();
         geoLocatedBeacons = registerForGeoLocatedBeacons();
+        locationUpdateDisposable = registerForLocationUpdateBroadcast();
         createLocationServicesAPIConnection();
     }
 
+    public Observable<Boolean> getGeoLocationEvents() {
+        return geoLocationSubject
+
+                // only emit if change from previous value
+                .distinctUntilChanged();
+    }
+
+    // Register for changes to what beacons have been 'geo located' with a placeId.
     private RealmResults<EddystoneBeacon> registerForGeoLocatedBeacons() {
         RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
         geoLocatedBeacons.addChangeListener((collection, changeSet) -> {
@@ -87,17 +95,9 @@ public class GeoLocationHelper {
             }
 
             updateGeoFences(newPlaceIdSet);
-
         });
 
         return geoLocatedBeacons;
-    }
-
-    public Observable<Boolean> getGeoLocationEvents() {
-        return geoLocationSubject
-
-            // only emit if change from previous value
-            .distinctUntilChanged();
     }
 
     private Disposable registerForLocationUpdateBroadcast() {
@@ -171,12 +171,7 @@ public class GeoLocationHelper {
                 .addApi(Places.GEO_DATA_API)
                 .addApi(Places.PLACE_DETECTION_API)
                 .build();
-
-        if (!googleApiClient.isConnected()) {
-            if (!googleApiClient.isConnecting()) {
-                googleApiClient.connect();
-            }
-        }
+        googleApiClient.connect();
     }
 
     protected void updateGeoFences(Set<String> newPlaceIdSet) {
@@ -259,9 +254,5 @@ public class GeoLocationHelper {
         geoFencePendingIntent = PendingIntent.getBroadcast(context, 0, geoFenceIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 
         return geoFencePendingIntent;
-    }
-
-    public Set<String> getRelevantPlaceIds() {
-        return ImmutableSet.copyOf(relevantPlaceIds);
     }
 }

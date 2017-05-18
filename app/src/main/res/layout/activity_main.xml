@@ -40,9 +40,8 @@
             android:layout_height="wrap_content"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-        <fragment
-            android:id="@+id/beaconStatusFragment"
-            android:name="com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment"
+        <FrameLayout
+            android:id="@+id/beaconStatusFrameLayout"
 
             android:layout_width="300dp"
             android:layout_height="120dp"
@@ -54,8 +53,8 @@
 
         <FrameLayout
             android:id="@+id/geoMapFrameLayout"
-            android:layout_width="match_parent"
-            android:layout_height="535dp"
+            android:layout_width="300dp"
+            android:layout_height="300dp"
 
             android:layout_gravity="bottom"
 
