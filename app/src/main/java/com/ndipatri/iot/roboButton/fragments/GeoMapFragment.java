@@ -7,7 +7,6 @@ import android.os.Handler;
 
 import com.android.annotations.Nullable;
 import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.location.Geofence;
 import com.google.android.gms.location.LocationListener;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationServices;
@@ -16,17 +15,18 @@ import com.google.android.gms.location.places.Places;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.CircleOptions;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -44,6 +44,8 @@ public class GeoMapFragment extends SupportMapFragment {
     protected GoogleApiClient googleApiClient;
 
     protected GoogleMap googleMap;
+
+    protected Set<Place> currentGeoFencePlaces = new HashSet<>();
 
     @Inject
     protected BeaconDao beaconDao;
@@ -133,22 +135,28 @@ public class GeoMapFragment extends SupportMapFragment {
         if (!placeIdSet.isEmpty()) {
             Places.GeoDataApi.getPlaceById(googleApiClient, placeIdSet.toArray(new String[]{})).setResultCallback(places -> {
 
-                // NDJ TODO - need to draw fence circles around beacon geo locations
-
                 // First we create a large region containing all geobeacon locations ...
                 LatLngBounds.Builder boundsBuilder = new LatLngBounds.Builder();
 
                 LOG.d("Building bounds for all geo-located beacons ...");
                 // we now have meta-data associated with these places...
-                List<Geofence> geoFenceList = new ArrayList<>();
                 for (Place place : places) {
                     LOG.d("Including place '" + place + "'.");
+                    currentGeoFencePlaces.add(place);
                     boundsBuilder.include(place.getLatLng());
+
+                    googleMap.addCircle(new CircleOptions()
+                        .center(place.getLatLng())
+                        .radius(GeoLocationHelper.GEO_FENCE_RADIUS_METERS)
+                        .strokeWidth(2)
+                        .strokeColor(getContext().getColor(R.color.red))
+                        .fillColor(getContext().getColor(R.color.light_blue_70))
+                        .clickable(false));
                 }
                 LatLngBounds bounds = boundsBuilder.build();
 
-                // First we zoom map to include all our beacons
-                googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 50));
+                // First we zoom down map to include all our geo beacons
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 100));
 
                 currentLocationZoomHandler.postDelayed(zoomAndTrackCurrentLocationRunnable, 3000);
             });
@@ -202,7 +210,7 @@ public class GeoMapFragment extends SupportMapFragment {
         LOG.d("Location update received.");
         LatLng currentLatLng = new LatLng(location.getLatitude(), location.getLongitude());
 
-        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, 13f));
+        googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, 15.0f));
         googleMap.addMarker(new MarkerOptions().position(currentLatLng));
 
         // Set the map type back to normal.

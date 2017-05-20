@@ -34,7 +34,9 @@ import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import io.reactivex.subjects.Subject;
+import io.realm.OrderedCollectionChangeSet;
 import io.realm.Realm;
+import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
@@ -42,6 +44,8 @@ import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
 public class GeoLocationHelper {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
+
+    public static final int GEO_FENCE_RADIUS_METERS = 100;
 
     private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
 
@@ -70,8 +74,6 @@ public class GeoLocationHelper {
 
         realm = Realm.getDefaultInstance();
 
-        geoLocatedBeacons = registerForGeoLocatedBeacons();
-        locationUpdateDisposable = registerForLocationUpdateBroadcast();
         createLocationServicesAPIConnection();
     }
 
@@ -85,19 +87,24 @@ public class GeoLocationHelper {
     // Register for changes to what beacons have been 'geo located' with a placeId.
     private RealmResults<EddystoneBeacon> registerForGeoLocatedBeacons() {
         RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
-        geoLocatedBeacons.addChangeListener((collection, changeSet) -> {
-
-            LOG.d("GeoLocatedBeacons list updated...(" + geoLocatedBeacons + ") with # changes '" + changeSet.getChanges().length + "'.");
-
-            Set<String> newPlaceIdSet = new HashSet<>();
-            for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
-                newPlaceIdSet.add(geoLocatedBeacon.getPlaceId());
-            }
-
-            updateGeoFences(newPlaceIdSet);
+        geoLocatedBeacons.addChangeListener(updatedGeoLocatedBeacons -> {
+            processNewGeoLocatedBeaconUpdate(updatedGeoLocatedBeacons);
         });
 
+        processNewGeoLocatedBeaconUpdate(geoLocatedBeacons);
+
         return geoLocatedBeacons;
+    }
+
+    private void processNewGeoLocatedBeaconUpdate(RealmResults<EddystoneBeacon> geoLocatedBeacons) {
+        LOG.d("GeoLocatedBeacons list updated...(" + geoLocatedBeacons + ").");
+
+        Set<String> newPlaceIdSet = new HashSet<>();
+        for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
+            newPlaceIdSet.add(geoLocatedBeacon.getPlaceId());
+        }
+
+        updateGeoFences(newPlaceIdSet);
     }
 
     private Disposable registerForLocationUpdateBroadcast() {
@@ -136,11 +143,12 @@ public class GeoLocationHelper {
                 LOG.d("Calculating likelihood of nearby beacon...");
                 boolean nearBeacon = false;
                 for (PlaceLikelihood likelihood : placeLikelihoods) {
-                    if (likelihood.getLikelihood() > .5f) {
+                    if (likelihood.getLikelihood() >= .1f) {
                         nearBeacon = true;
                         break;
                     }
                 }
+                LOG.d("Beacon probably " + (nearBeacon ? "is" : "is not") + " nearby.");
 
                 geoLocationSubject.onNext(nearBeacon);
             });
@@ -156,6 +164,9 @@ public class GeoLocationHelper {
                     @Override
                     public void onConnected(@Nullable Bundle bundle) {
                         LOG.d("GoogleClient connection successful.");
+
+                        geoLocatedBeacons = registerForGeoLocatedBeacons();
+                        locationUpdateDisposable = registerForLocationUpdateBroadcast();
                     }
 
                     @Override
@@ -235,7 +246,7 @@ public class GeoLocationHelper {
                 .setCircularRegion(
                         place.getLatLng().latitude,
                         place.getLatLng().longitude,
-                        1600 // NJD TODO - 1 mile in meters, need to come up with reasonable perimeter
+                        GEO_FENCE_RADIUS_METERS
                 )
                 .setExpirationDuration(NEVER_EXPIRE)
                 // this has impact on battery i believe

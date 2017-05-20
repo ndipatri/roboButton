@@ -39,7 +39,7 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
                 //emitFakeBeacon("E4:4E:8F:23:7C:C2", "000000000034", 1);
                 //emitFakeBeacon("E4:4E:8F:23:7C:C3",   "000000000088", 1);
             }
-        }, 0, 3000);
+        }, 0, 10000);
     }
 
     private void emitFakeBeacon(String macAddress, String instanceId, int fakeBeaconDistance) {
