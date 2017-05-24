@@ -109,14 +109,17 @@ public class SystemStateService extends Service {
 
     private Disposable registerForGeoLocationEvents() {
         return geoLocationHelper.getGeoLocationEvents().subscribe(
-                approachingGeoLocatedBeacons -> {
-                    if (approachingGeoLocatedBeacons) {
-                        Log.d("We are approaching a GeoLocated beacon. Starting motion detection.");
+                nearGeoLocatedBeacon -> {
+                    if (nearGeoLocatedBeacon) {
+                        Log.d("We are near a geoLocated beacon.");
                         motionDetector.startMotionSensor();
                     } else {
-                        Log.d("We are leaving all GeoLocated beacons. Stopping motion detection.");
+                        Log.d("We are far from a geoLocated beacon.");
                         motionDetector.stopMotionSensor();
+                        inMotion = false;
                     }
+
+                    configureProvidersBasedOnSystemStateChange();
                 },
 
                 throwable -> {

@@ -46,6 +46,7 @@ public class MotionDetector {
     };
 
     public void startMotionSensor() {
+        LOG.d("Starting ...");
 
         if (null == motionSensor) {
             motionSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -55,6 +56,8 @@ public class MotionDetector {
     }
 
     public void stopMotionSensor() {
+        LOG.d("Stopping ...");
+
         if (null != motionSensor) {
             sensorManager.unregisterListener(motionSensorListener, motionSensor);
             motionSensor = null;
@@ -120,7 +123,12 @@ public class MotionDetector {
             float motionChangeY = Math.abs(other.y - y) / Math.abs(other.y);
             float motionChangeZ = Math.abs(other.z - z) / Math.abs(other.z);
 
-            boolean inMotion = motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
+            // this seemed too sensitive.
+            //boolean inMotion = motionChangeX > .20f || motionChangeY > .20f || motionChangeZ > .20f;
+
+            boolean inMotion = motionChangeX > .5f || motionChangeY > .5f || motionChangeZ > .5f;
+
+            LOG.d("inMotion raw values (x=" + motionChangeX + "),y=" + motionChangeY + ",z=" + motionChangeZ + ")");
 
             return inMotion;
         }

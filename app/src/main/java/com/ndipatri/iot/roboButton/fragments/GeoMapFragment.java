@@ -132,7 +132,7 @@ public class GeoMapFragment extends SupportMapFragment {
         for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
             placeIdSet.add(geoLocatedBeacon.getPlaceId());
         }
-        if (!placeIdSet.isEmpty()) {
+        if (!placeIdSet.isEmpty() && placeIdSet.size() > 1) {
             Places.GeoDataApi.getPlaceById(googleApiClient, placeIdSet.toArray(new String[]{})).setResultCallback(places -> {
 
                 // First we create a large region containing all geobeacon locations ...
@@ -194,6 +194,11 @@ public class GeoMapFragment extends SupportMapFragment {
     // from user.
     @SuppressWarnings("MissingPermission")
     protected void zoomToAndTrackCurrentLocation() {
+
+        Location lastKnownLocation = LocationServices.FusedLocationApi.getLastLocation(googleApiClient);
+        LOG.d("First using last known location: " + lastKnownLocation);
+        updateCurrentLocationOnMap(lastKnownLocation);
+
         LocationServices.FusedLocationApi.requestLocationUpdates(googleApiClient, renderLocationRequest(), new LocationListener() {
             @Override
             public void onLocationChanged(Location location) {

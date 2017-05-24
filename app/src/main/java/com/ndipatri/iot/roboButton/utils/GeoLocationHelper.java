@@ -39,13 +39,17 @@ import io.realm.Realm;
 import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
+import static com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_DWELL;
 import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
+import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER;
+import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_EXIT;
 
 public class GeoLocationHelper {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
     public static final int GEO_FENCE_RADIUS_METERS = 100;
+    public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 120000;
 
     private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
 
@@ -140,7 +144,7 @@ public class GeoLocationHelper {
                     .getCurrentPlace(googleApiClient,
                                      new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
 
-                LOG.d("Calculating likelihood of nearby beacon...");
+                LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
                 boolean nearBeacon = false;
                 for (PlaceLikelihood likelihood : placeLikelihoods) {
                     if (likelihood.getLikelihood() >= .1f) {
@@ -148,6 +152,7 @@ public class GeoLocationHelper {
                         break;
                     }
                 }
+
                 LOG.d("Beacon probably " + (nearBeacon ? "is" : "is not") + " nearby.");
 
                 geoLocationSubject.onNext(nearBeacon);
@@ -232,7 +237,7 @@ public class GeoLocationHelper {
 
     private GeofencingRequest generateGeoFencingRequest(List<Geofence> geoFenceList) {
         GeofencingRequest.Builder builder = new GeofencingRequest.Builder();
-        builder.setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER);
+        builder.setInitialTrigger(INITIAL_TRIGGER_ENTER);
         builder.addGeofences(geoFenceList);
 
         return builder.build();
@@ -251,7 +256,8 @@ public class GeoLocationHelper {
                 .setExpirationDuration(NEVER_EXPIRE)
                 // this has impact on battery i believe
 
-                .setTransitionTypes(GeofencingRequest.INITIAL_TRIGGER_ENTER | GeofencingRequest.INITIAL_TRIGGER_EXIT)
+                .setTransitionTypes(INITIAL_TRIGGER_ENTER | GEOFENCE_TRANSITION_DWELL | INITIAL_TRIGGER_EXIT)
+                .setLoiteringDelay(GEO_FENCE_LOITERING_DELAY_MILLIS)
                 .build();
     }
 

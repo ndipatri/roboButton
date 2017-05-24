@@ -18,7 +18,6 @@ import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
-import com.ndipatri.iot.roboButton.utils.LocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
@@ -65,12 +64,6 @@ public class RBModule {
     @Singleton
     NotificationEngine provideNotificationHelper(ApplicationWatcher applicationWatcher, ButtonDao buttonDao) {
         return new NotificationEngine(context, applicationWatcher, buttonDao);
-    }
-
-    @Provides
-    @Singleton
-    LocationHelper provideLocationHelper() {
-        return new LocationHelper();
     }
 
     @Provides
