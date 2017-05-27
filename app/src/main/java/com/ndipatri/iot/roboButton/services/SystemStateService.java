@@ -262,6 +262,8 @@ public class SystemStateService extends Service {
         } else {
             beaconDiscoveryProvider.stopBeaconDiscovery();
         }
+
+        notificationEngine.updateNotifications();
     }
 
     public void toggleButton(String buttonId) {

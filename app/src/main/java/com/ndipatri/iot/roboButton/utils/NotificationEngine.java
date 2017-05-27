@@ -20,7 +20,6 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.TreeSet;
 
-import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 import io.realm.RealmResults;
 
@@ -44,23 +43,12 @@ public class NotificationEngine {
 
     private BeaconDiscoveryProvider beaconDiscoveryProvider;
 
-    private ApplicationWatcher applicationWatcher;
-
-    // This is a 'live' Realm object.  As such, it should not be modified
-    // only observed.
-    private RealmResults<Button> nearbyButtons;
-
     private Set<Integer> existingNotifications = new TreeSet<>();
 
     private NotificationManager notificationManager;
 
-    private Disposable proximalContextChangedDisposable;
-    private Disposable applicationStateChangeDisposable;
-    private Disposable beaconDiscoveryDisposable;
-
-    public NotificationEngine(final Context context, final ApplicationWatcher applicationWatcher, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
+    public NotificationEngine(final Context context, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
         this.context = context;
-        this.applicationWatcher = applicationWatcher;
         this.buttonDao = buttonDao;
         this.beaconDiscoveryProvider = beaconDiscoveryProvider;
 
@@ -71,54 +59,13 @@ public class NotificationEngine {
         realm = Realm.getDefaultInstance();
 
         notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
-
-        nearbyButtons = buttonDao.getAllNearbyButtons(realm);
-        nearbyButtons.addChangeListener(element -> NotificationEngine.this.updateNotifications());
-
-        updateNotifications();
-
-        proximalContextChangedDisposable = registerForProximalContextChanged();
-        applicationStateChangeDisposable = registerForApplicationStateChanged();
-        beaconDiscoveryDisposable = registerForBeaconDiscoveryStateChanged();
-    }
-
-    private Disposable registerForProximalContextChanged() {
-        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
-            updateNotifications();
-        });
-    }
-
-    private Disposable registerForApplicationStateChanged() {
-        return applicationWatcher.getAppState().subscribe(applicationState -> {
-            updateNotifications();
-        });
-    }
-
-    private Disposable registerForBeaconDiscoveryStateChanged() {
-        return beaconDiscoveryProvider.getBeaconDiscoveryStateChange().subscribe(applicationState -> {
-            updateNotifications();
-        });
     }
 
     public void stop() {
-        nearbyButtons.removeAllChangeListeners();
-        nearbyButtons = null;
         realm.close();
-
-        if (null != proximalContextChangedDisposable) {
-            proximalContextChangedDisposable.dispose();
-        }
-
-        if (null != applicationStateChangeDisposable) {
-            applicationStateChangeDisposable.dispose();
-        }
-
-        if (null != beaconDiscoveryDisposable) {
-            beaconDiscoveryDisposable.dispose();
-        }
     }
 
-    private void updateNotifications() {
+    public void updateNotifications() {
 
         Log.d("Updating notifications...");
         if (RBApplication.getInstance().isInBackground() && RBApplication.getInstance().isProximalContextEnabled()) {
@@ -137,7 +84,8 @@ public class NotificationEngine {
 
             // Determine current notifications due to beacon scanning ...
             if (beaconDiscoveryProvider.isScanning()) {
-                ToneHelper.playTone(TONE_DTMF_0, 250);
+                // NJD TODO - this will make people hate me
+                //ToneHelper.playTone(TONE_DTMF_0, 250);
                 int notificationId = sendBeaconScanningNotification();
                 existingNotifications.add(notificationId);
                 Log.d("Notifying for beacon scanning (" + notificationId + ") ...");
@@ -172,9 +120,9 @@ public class NotificationEngine {
         builder.setLights(0xFFff0000, 100, 100);
 
         builder.setVibrate(new long[]{0,     // start immediately
-                1000,   // on
-                2000,  // off
-                1000,   // on
+                500,   // on
+                1000,  // off
+                500,   // on
                 3});  // no repeat
 
         Notification notification = builder.build();

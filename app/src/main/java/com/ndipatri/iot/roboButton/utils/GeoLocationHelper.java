@@ -48,7 +48,7 @@ public class GeoLocationHelper {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
-    public static final int GEO_FENCE_RADIUS_METERS = 100;
+    public static final int GEO_FENCE_RADIUS_METERS = 125;
     public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 120000;
 
     private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
@@ -71,6 +71,8 @@ public class GeoLocationHelper {
 
     // All placeIds that are associated with our beacons.
     private Set<String> relevantPlaceIds = new HashSet<>();
+
+    private boolean nearBeacon = false;
 
     public GeoLocationHelper(Context context, BeaconDao beaconDao) {
         this.context = context;
@@ -145,7 +147,7 @@ public class GeoLocationHelper {
                                      new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
 
                 LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
-                boolean nearBeacon = false;
+                nearBeacon = false;
                 for (PlaceLikelihood likelihood : placeLikelihoods) {
                     if (likelihood.getLikelihood() >= .1f) {
                         nearBeacon = true;
@@ -191,6 +193,8 @@ public class GeoLocationHelper {
     }
 
     protected void updateGeoFences(Set<String> newPlaceIdSet) {
+
+        LOG.d("Current fence status: '" + nearBeacon + "'.");
 
         if (!googleApiClient.isConnected()) {
             LOG.d("Ignoring fence update as we're not yet connection to GoogleClient.");

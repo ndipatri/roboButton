@@ -62,8 +62,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    NotificationEngine provideNotificationHelper(ApplicationWatcher applicationWatcher, ButtonDao buttonDao, BeaconDiscoveryProvider beaconDiscoveryProvider) {
-        return new NotificationEngine(context, applicationWatcher, buttonDao, beaconDiscoveryProvider);
+    NotificationEngine provideNotificationHelper(ButtonDao buttonDao, BeaconDiscoveryProvider beaconDiscoveryProvider) {
+        return new NotificationEngine(context, buttonDao, beaconDiscoveryProvider);
     }
 
     @Provides
