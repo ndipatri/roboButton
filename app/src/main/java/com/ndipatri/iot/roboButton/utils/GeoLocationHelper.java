@@ -212,6 +212,7 @@ public class GeoLocationHelper {
                 // we now have meta-data associated with these places...
                 List<Geofence> geoFenceList = new ArrayList<>();
                 for (Place place : places) {
+                    LOG.d("GeoFence: " + place.getName() + ".");
                     geoFenceList.add(renderGeoFence(place));
                 }
 
