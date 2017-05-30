@@ -16,11 +16,18 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.android.annotations.Nullable;
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException;
 import com.google.android.gms.common.GooglePlayServicesRepairableException;
+import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.location.Geofence;
+import com.google.android.gms.location.GeofencingRequest;
+import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.places.Place;
+import com.google.android.gms.location.places.Places;
 import com.google.android.gms.location.places.ui.PlacePicker;
 import com.google.common.base.Optional;
+import com.google.common.base.Strings;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
@@ -29,6 +36,8 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import javax.inject.Inject;
@@ -60,6 +69,10 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     TextView rangeTextView;
 
     protected
+    @InjectView(R.id.placeTextView)
+    TextView placeTextView;
+
+    protected
     @InjectView(R.id.capturePlaceButton)
     Button capturePlaceButton;
 
@@ -71,10 +84,13 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private Realm realm;
 
+    private GoogleApiClient googleApiClient;
+
     // This serves as a DTO not a DAO.. so it's detached.
     protected EddystoneBeacon detachedBeacon;
 
     protected String updatedPlaceId;
+    protected String updatedPlaceName;
 
     public static BeaconDetailsDialogFragment newInstance(String beaconHardwareAddress) {
 
@@ -155,6 +171,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(context);
 
         realm = Realm.getDefaultInstance();
+
+        // for Place lookup
+        connectGoogleClient(context);
     }
 
     @Override
@@ -164,7 +183,22 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         realm.close();
     }
 
-    protected void setupViews() {
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == PLACE_PICKER_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                Place place = PlacePicker.getPlace(data, getActivity());
+
+                updatedPlaceId = place.getId();
+                updatedPlaceName = place.getName().toString();
+
+                placeTextView.setVisibility(View.VISIBLE);
+                placeTextView.setText(updatedPlaceName);
+            }
+        }
+    }
+
+    private void setupViews() {
         descriptionEditText.setText(detachedBeacon.getDescription());
 
         rangeTextView.setText(Integer.toString(detachedBeacon.getDistanceThreshold()));
@@ -190,6 +224,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             }
         });
 
+        if (Strings.isNullOrEmpty(detachedBeacon.getPlaceId())) {
+            placeTextView.setVisibility(View.GONE);
+        } else {
+            updatePlaceName(detachedBeacon.getPlaceId());
+        }
+
         capturePlaceButton.setOnClickListener(v -> {
             PlacePicker.IntentBuilder builder = new PlacePicker.IntentBuilder();
 
@@ -204,19 +244,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             }
 
         });
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == PLACE_PICKER_REQUEST) {
-            if (resultCode == RESULT_OK) {
-                Place place = PlacePicker.getPlace(data, getActivity());
-                String toastMsg = String.format("Place: %s", place.getName());
-                Toast.makeText(getActivity(), toastMsg, Toast.LENGTH_LONG).show();
-
-                updatedPlaceId = place.getId();
-            }
-        }
     }
 
     private synchronized String getBeaconHardwareAddress() {
@@ -252,6 +279,56 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 dismiss();
             }
         });
+    }
+
+    private void connectGoogleClient(Context context) {
+
+            LOG.d("Starting Google API client...");
+            googleApiClient = new GoogleApiClient.Builder(context)
+                    .addConnectionCallbacks(new GoogleApiClient.ConnectionCallbacks() {
+                        @Override
+                        public void onConnected(@Nullable Bundle bundle) {
+                            LOG.d("GoogleClient connection successful.");
+
+                            if (null != detachedBeacon.getPlaceId()) {
+                                updatePlaceName(detachedBeacon.getPlaceId());
+                            }
+                        }
+
+                        @Override
+                        public void onConnectionSuspended(int i) {
+                            // The connection to Google Play services was lost for some reason. We call connect() to
+                            // attempt to re-establish the connection.
+                            LOG.d("GoogleClient connection suspended");
+                            googleApiClient.connect();
+                        }
+                    })
+                    .addOnConnectionFailedListener(connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.getErrorCode()))
+                    .addApi(LocationServices.API)
+                    .addApi(Places.GEO_DATA_API)
+                    .addApi(Places.PLACE_DETECTION_API)
+                    .build();
+            googleApiClient.connect();
+    }
+
+    private void updatePlaceName(String placeId) {
+
+        LOG.d("Retrieving Place for id '" + placeId + ".");
+
+        if (isAdded()) {
+
+            Places.GeoDataApi.getPlaceById(googleApiClient, new String[]{placeId}).setResultCallback(places -> {
+
+                Place beaconPlace = places.get(0);
+
+                // free up memory
+
+                placeTextView.setVisibility(View.VISIBLE);
+                placeTextView.setText(beaconPlace.getName());
+
+                places.release();
+            });
+        }
     }
 }
 

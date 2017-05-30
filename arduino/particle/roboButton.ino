@@ -29,11 +29,7 @@ Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
 #endif
 
 int BUTTON = D5;
-// int BUTTON = D0;  if display using hardware SPI
-
-//int RELAY = D1;  if display using hardware SPI
-
-int LED = D7;
+int RELAY = D6;
 
 boolean first = true;
 
@@ -45,8 +41,7 @@ String BUTTON_STATE_DISABLED = "disabled";
 String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
-#define PIXEL_PIN D6
-//#define PIXEL_PIN D2   if display using hardware SPI
+#define PIXEL_PIN D7
 
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
@@ -85,9 +80,8 @@ SYSTEM_MODE(SEMI_AUTOMATIC);
 void setup() {
     Serial.begin(115200);
 
-    pinMode(LED, OUTPUT);                 // sets pin as output
-    //pinMode(RELAY, OUTPUT);               // sets pin as output  if display using hardware SPI
-    pinMode(BUTTON, INPUT_PULLUP);      // sets pin as input
+    pinMode(RELAY, OUTPUT);          // sets pin as output
+    pinMode(BUTTON, INPUT_PULLDOWN);   // sets pin as input
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -152,8 +146,8 @@ void loop() {
     String currentState = getState();
     String previousState = getPreviousState();
 
-    if (currentButtonPosition == LOW &&
-        previousButtonPosition == HIGH &&
+    if (currentButtonPosition == HIGH &&
+        previousButtonPosition == LOW &&
         !currentState.equals(BUTTON_STATE_DISABLED)) {
         // local change requsted - assume it's a toggle button
 
@@ -244,15 +238,12 @@ void updateLights() {
     String state = getState();
 
     if (state.equals(BUTTON_STATE_DISABLED)) {
-        digitalWrite(LED, LOW);
         updateColorRing(0,0,50);
     } else
     if (state.equals(BUTTON_STATE_ON)) {
-        digitalWrite(LED, HIGH);
         updateColorRing(0,50,0);
     } else
     if (state.equals(BUTTON_STATE_OFF)) {
-        digitalWrite(LED, LOW);
         updateColorRing(50,0,0);
     }
 }
@@ -262,9 +253,9 @@ void updateRelayState() {
     String state = getState();
 
     if (state.equals(BUTTON_STATE_ON)) {
-        //digitalWrite(RELAY, HIGH);   if display using hardware SPI
+        digitalWrite(RELAY, HIGH);
     } else {
-        //digitalWrite(RELAY, LOW);   if display using hardware SPI
+        digitalWrite(RELAY, LOW);
     }
 }
 

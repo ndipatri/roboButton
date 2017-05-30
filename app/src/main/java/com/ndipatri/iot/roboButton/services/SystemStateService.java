@@ -26,6 +26,8 @@ import javax.inject.Inject;
 
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
+import io.realm.OrderedCollectionChangeSet;
+import io.realm.OrderedRealmCollectionChangeListener;
 import io.realm.Realm;
 import io.realm.RealmResults;
 
@@ -81,7 +83,13 @@ public class SystemStateService extends Service {
 
     private boolean inMotion;
 
+    // This is a 'live' Realm object.  As such, it should not be modified
+    // only observed.
     private RealmResults<EddystoneBeacon> nearbyBeacons;
+
+    // This is a 'live' Realm object.  As such, it should not be modified
+    // only observed.
+    private RealmResults<Button> nearbyButtons;
 
     @Override
     public void onCreate() {
@@ -97,6 +105,8 @@ public class SystemStateService extends Service {
 
         registerForNearbyBeacons();
 
+        registerForNearbyButtons();
+
         motionDisposable = registerForMotionDetection();
         screenWakeDisposable = registerForScreenWakeBroadcast();
         bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
@@ -105,6 +115,11 @@ public class SystemStateService extends Service {
         geoLocationEventDisposable = registerForGeoLocationEvents();
 
         configureProvidersBasedOnSystemStateChange();
+    }
+
+    private void registerForNearbyButtons() {
+        nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        nearbyButtons.addChangeListener(element -> notificationEngine.updateNotifications());
     }
 
     private Disposable registerForGeoLocationEvents() {
@@ -215,6 +230,7 @@ public class SystemStateService extends Service {
             geoLocationEventDisposable.dispose();
         }
 
+        unregisterForNearbyButtons();
         unregisterForNearbyBeacons();
     }
 
@@ -307,10 +323,19 @@ public class SystemStateService extends Service {
 
     private RealmResults<EddystoneBeacon> registerForNearbyBeacons() {
         nearbyBeacons = beaconDao.getNearbyBeacons(realm);
-        nearbyBeacons.addChangeListener(element -> {
-            Log.d("NearbyBeacons list updated...(" + nearbyBeacons + ").");
-            updateProximityStateOfAllButtons();
-            configureProvidersBasedOnSystemStateChange();
+        nearbyBeacons.addChangeListener(new OrderedRealmCollectionChangeListener<RealmResults<EddystoneBeacon>>() {
+            @Override
+            public void onChange(RealmResults<EddystoneBeacon> collection, OrderedCollectionChangeSet changeSet) {
+                Log.d("NearbyBeacons list updated...(" + nearbyBeacons + ").");
+
+                // we only care about beacons that are no longer in range or are newly in range...
+                if (changeSet.getDeletionRanges().length > 0 || changeSet.getInsertionRanges().length > 0) {
+                    Log.d("Range informatino has changed.");
+
+                    updateProximityStateOfAllAutoEnabledButtons();
+                    configureProvidersBasedOnSystemStateChange();
+                }
+            }
         });
 
         return nearbyBeacons;
@@ -322,7 +347,13 @@ public class SystemStateService extends Service {
         }
     }
 
-    private void updateProximityStateOfAllButtons() {
+    private void unregisterForNearbyButtons() {
+        if (null != nearbyButtons) {
+            nearbyButtons.removeAllChangeListeners();
+        }
+    }
+
+    private void updateProximityStateOfAllAutoEnabledButtons() {
 
         for (Button connectedButton : buttonDao.getAllConnectedButtons(realm)) {
 

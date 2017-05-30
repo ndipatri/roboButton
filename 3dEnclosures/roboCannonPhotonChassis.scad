@@ -1,4 +1,6 @@
-$fn=52;
+use <Threaded/Thread_Library.scad>
+
+$fn=75;
 
 module bottom() {
     color("Green") {
@@ -9,50 +11,10 @@ module bottom() {
 } 
 
 module right_wall() {
-    difference() {   
-        union() {
-            // wall
-            translate([-40, 63, 2]) {
-                color("Red") {
-                    cube([80, 2, 40]);
-                }
-            }
-            
-            // AC-duct
-            translate([-12, 64, 20]) {
-                rotate([90,0,0]) {
-                    translate([-10, -18, 0]) {
-                        cube([20, 15, 12]);
-                    }
-                }            
-            }
+    translate([-40, 63, 2]) {
+        color("Red") {
+            cube([80, 2, 40]);
         }
-        // AC-duct cut-outs
-        union() {
-            translate([-12,25,0]) {
-                translate([0, 42, 20]) {
-                    rotate([90,0,0]) {
-                        color("Purple") {
-                            cylinder(h=25, r=8);
-                        }
-                    }
-                }
-                translate([-10, 38, 15]) {
-                    rotate([90,0,0]) {
-                        color("Yellow") {
-                            cube([20, 20, 23]);
-                        }
-                    }
-                }  
-                translate([-12, 33, 10]) {
-                    rotate([0,90,0]) {
-                        color("Green") {
-                            cylinder(h=30, r=3);
-                        }
-                    }
-                }   
-            }
-        }     
     }
 }
 
@@ -134,28 +96,7 @@ module body() {
                 }
             }
             bottom();
-                        
-//            // Bean standoffs
-//            difference() {
-//                color("Yellow") {
-//                    translate([26, -29, 2]) {
-//                        cylinder(h=30, r=4);
-//                    }
-//                    translate([26, 20, 2]) {
-//                        cylinder(h=30, r=4);
-//                    } 
-//                }   
-//                
-//                color("Orange") {
-//                    translate([26, -26, 11]) {
-//                        cylinder(h=30, r=1.5);
-//                    }
-//                    translate([26, 17, 11]) {
-//                        cylinder(h=30, r=1.5);
-//                    }        
-//                }              
-//            }
-            
+                       
             corner_column();
             mirror([0,1,0]) {
                 corner_column();
@@ -193,7 +134,12 @@ module body() {
             }
         }
         
-    
+        // top slide cutout
+        translate([-38, -68, 35]) {
+            rotate([0,0,0]) {
+                cube([76, 10, 10]);
+            }
+        }
     }
 }
 
@@ -223,13 +169,6 @@ module top() {
                         cube([80, 130, 15]);
                     }
                 }            
-                                               
-                // Lid Recess
-                color("Blue") {
-                    translate([0, 0, 38]) {
-                        cylinder(h=3, r=38);
-                    }      
-                } 
                 
                 color("Red") {
                     translate([-36, -57, 17]) {
@@ -260,126 +199,131 @@ module top() {
                 }       
             }           
         }
-        
-        // Cutout for NeoPixel LED Ring
-        color("Green") {
-             translate([-36,-4,20]) {
-                  cube([72.5, 8, 20]);
-             }
-        } 
-
-        // NeoPixel Outer Ring
-        color("Orange") {
-            translate([0, 0, 35]) {
-                 cylinder(h=6, r=37);
-            }      
-        }
-        
-        // NeoPixel Inner Ring
-        color("Orange") {
-            translate([0, 0, 32]) {
-                 cylinder(h=6, r=10);
-            }      
-        }
     }  
 }
 
-module ledCap() {
-    rotate([0,180,0]) {
-        translate([0, 0, 2]) {
-
-            // NeoPixel Cap
-            difference() {  
-                union() {
-                     // Lid
-                    color("Red") {
-                        translate([0, 0, 51]) {
-                             cylinder(h=4, r=37.5);
-                        }      
-                    }   
-                    // Outer
-                    color("Orange") {
-                        translate([0, 0, 49]) {
-                             cylinder(h=2, r=36.5);
-                        }      
-                    }                 
-                    
-                    // lock pin 1
-                    color("Green") {
-                        translate([34.5, -3.5, 42]) {
-                            rotate([90, 0, 90]) {
-                                cube([9, 12, 2]);
-                            }
-                        }
-                    }
-                    
-                    // lock pin 2
-                    color("Green") {
-                        translate([-36.5, -3.5, 42]) {
-                            rotate([90, 0, 90]) {
-                                cube([9, 12, 2]);
-                            }
-                        }
-                    }                    
-                }
-                
-                // lock pin 1 - cutout
-                color("Blue") {
-                    translate([33, -7, 47]) {
-                        rotate([90, 0, 90]) {
-                            cube([6, 2, 4]);
-                        }
-                    }
-                }                
-
-                // lock pin 1 - cutout angle
-                color("Blue") {
-                    translate([33, -7, 45]) {
-                        rotate([90, -10, 90]) {
-                            cube([6, 2, 5]);
-                        }
-                    }
-                }             
-                     
-                // lock pin 2 - cutout
-                color("Blue") {
-                    translate([-37, 1, 47]) {
-                        rotate([90, 0, 90]) {
-                            cube([5, 2, 5]);
-                        }
-                    }
-                } 
-                  
-                // lock pin 2 - cutout angle
-                color("Blue") {
-                    translate([-37, 1, 46]) {
-                        rotate([90, 10, 90]) {
-                            cube([6, 2, 5]);
-                        }
-                    }
-                }             
-                        
-                // Inner
-                color("Purple") {
-                    translate([0, 0, 48.5]) {
-                         cylinder(h=5, r=35);
-                    }      
-                }
-            }  
+module lightCapLid() {
+    
+    difference() {
+        union() {
+            difference() {     
+          
+                // body
+                cylinder(h=10, r=32);
+        
+                 // female threads
+                trapezoidThread(
+                    length=13, 		
+                    pitch=3, 			
+                    pitchRadius=29, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);   
+        
+                // cutout
+                translate([0,0,-5]) {
+                    cylinder(h=30, r=28);
+                }  
+            }
+            
+            // cover
+            cylinder(h=1, r=32);  
+            
+            // cable passthrough tube
+            cylinder(h=19, r=10); 
         }
+        
+        // cable passthrough cutout
+        translate([0,0,-5]) {
+            cylinder(h=30, r=8);
+        }  
+    }      
+}
+
+module lightCapBody() {
+    difference() {
+        union() {
+
+            
+             // lower male threads
+            translate([0,0,-23]) {
+                trapezoidThread(
+                    length=10, 		
+                    pitch=3, 			
+                    pitchRadius=28, 	
+                    threadHeightToPitch=0.5,
+                    profileRatio=0.5, 
+                    threadAngle=20,			
+                    RH=true, 				
+                    clearance=0.1, 			
+                    backlash=0.1, 			
+                    stepsPerTurn=24,			
+                    showVertices=false);   
+            }              
+        }
+        
+        // body cutout
+        translate([0,0,-20]) {
+            cylinder(h=50, r=19);
+        }        
+       
+        // cable passthrough
+        translate([0,0,-30]) {
+            cylinder(h=50, r=13);
+        }
+        
+        // LED cutout
+        translate([0,0,-43]) {
+            cylinder(h=20, r=24);
+        }          
     }
 }
 
-
-body();
+translate([0, 0, 9]) {
+    body();
+}
 //mount();
-//top();
 
-//translate([0, 0, -16]) {
-//    rotate([0, 180, -6]) {
-//        ledCap();
+difference() {
+    union() {
+        translate([0,0,20]) {
+            difference() {
+                top();
+                
+                translate([0,0,1]) {
+                    cylinder(h=40, r=19);
+                }          
+            }
+        }
+        
+        color("Yellow") {
+            rotate([180, 0, 0]) {
+                translate([0,0,-47]) {
+                    lightCapBody();
+                }
+            }
+        }
+    }
+        
+    translate([-5, -24, 33]) {
+        cube([10, 48, 40]);
+    }   
+}
+//    
+//
+//color("Green") {
+//    rotate([180, 0, 0]) {
+//        translate([0,0,-71]) {
+//            lightCapLid();
+//        }
 //    }
 //}
+
 
     
 

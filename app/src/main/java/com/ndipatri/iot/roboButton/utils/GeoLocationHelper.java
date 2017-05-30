@@ -211,30 +211,36 @@ public class GeoLocationHelper {
             LOG.d("Fence source data has changed.  Update geoFences ...");
             this.relevantPlaceIds = newPlaceIdSet;
 
-            Places.GeoDataApi.getPlaceById(googleApiClient, newPlaceIdSet.toArray(new String[]{})).setResultCallback(places -> {
+            if (!newPlaceIdSet.isEmpty()) {
+                Places.GeoDataApi.getPlaceById(googleApiClient, newPlaceIdSet.toArray(new String[]{})).setResultCallback(places -> {
 
-                // we now have meta-data associated with these places...
-                List<Geofence> geoFenceList = new ArrayList<>();
-                for (Place place : places) {
-                    LOG.d("GeoFence: " + place.getName() + ".");
-                    geoFenceList.add(renderGeoFence(place));
-                }
+                    // we now have meta-data associated with these places...
+                    List<Geofence> geoFenceList = new ArrayList<>();
+                    for (Place place : places) {
+                        LOG.d("GeoFence: " + place.getName() + ".");
+                        geoFenceList.add(renderGeoFence(place));
+                    }
 
-                // free up memory
-                places.release();
+                    // free up memory
+                    places.release();
 
-                GeofencingRequest geoFencingRequest = generateGeoFencingRequest(geoFenceList);
+                    GeofencingRequest geoFencingRequest = generateGeoFencingRequest(geoFenceList);
 
+                    LocationServices.GeofencingApi
+                            .removeGeofences(googleApiClient,
+                                    getGeofencePendingIntent());
+
+                    LocationServices.GeofencingApi
+                            .addGeofences(googleApiClient,
+                                    geoFencingRequest,
+                                    getGeofencePendingIntent()
+                            ).setResultCallback(status -> LOG.d("Geofence registration result: " + status));
+                });
+            } else {
                 LocationServices.GeofencingApi
                         .removeGeofences(googleApiClient,
                                 getGeofencePendingIntent());
-
-                LocationServices.GeofencingApi
-                        .addGeofences(googleApiClient,
-                                geoFencingRequest,
-                                getGeofencePendingIntent()
-                        ).setResultCallback(status -> LOG.d("Geofence registration result: " + status));
-            });
+            }
         } else {
             LOG.d("Fence source data has not changed.  Ignoring.");
         }

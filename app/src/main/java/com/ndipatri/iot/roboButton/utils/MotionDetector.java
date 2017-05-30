@@ -128,7 +128,7 @@ public class MotionDetector {
 
             boolean inMotion = motionChangeX > .5f || motionChangeY > .5f || motionChangeZ > .5f;
 
-            LOG.d("inMotion raw values (x=" + motionChangeX + "),y=" + motionChangeY + ",z=" + motionChangeZ + ")");
+            //LOG.d("inMotion raw values (x=" + motionChangeX + "),y=" + motionChangeY + ",z=" + motionChangeZ + ")");
 
             return inMotion;
         }

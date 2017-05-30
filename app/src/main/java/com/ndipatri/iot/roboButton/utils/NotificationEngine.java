@@ -82,13 +82,15 @@ public class NotificationEngine {
                 Log.d("Notifying for button (" + notificationId + ") ...");
             }
 
-            // Determine current notifications due to beacon scanning ...
-            if (beaconDiscoveryProvider.isScanning()) {
-                // NJD TODO - this will make people hate me
-                //ToneHelper.playTone(TONE_DTMF_0, 250);
-                int notificationId = sendBeaconScanningNotification();
-                existingNotifications.add(notificationId);
-                Log.d("Notifying for beacon scanning (" + notificationId + ") ...");
+            if (existingNotifications.isEmpty()) {
+                // Determine current notifications due to beacon scanning ...
+                if (beaconDiscoveryProvider.isScanning()) {
+                    // NJD TODO - this will make people hate me
+                    //ToneHelper.playTone(TONE_DTMF_0, 250);
+                    int notificationId = sendBeaconScanningNotification();
+                    existingNotifications.add(notificationId);
+                    Log.d("Notifying for beacon scanning (" + notificationId + ") ...");
+                }
             }
 
             // Remove expired notifications.
@@ -121,8 +123,8 @@ public class NotificationEngine {
 
         builder.setVibrate(new long[]{0,     // start immediately
                 500,   // on
-                1000,  // off
-                500,   // on
+                //1000,  // off
+                //500,   // on
                 3});  // no repeat
 
         Notification notification = builder.build();
