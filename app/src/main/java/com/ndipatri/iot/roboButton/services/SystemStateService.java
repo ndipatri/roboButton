@@ -17,6 +17,7 @@ import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
 import com.ndipatri.iot.roboButton.utils.NotificationEngine;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -67,6 +68,9 @@ public class SystemStateService extends Service {
     @Inject
     protected ButtonDao buttonDao;
 
+    @Inject
+    protected ApplicationWatcher applicationWatcher;
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -76,6 +80,7 @@ public class SystemStateService extends Service {
 
     private Disposable motionDisposable;
     private Disposable screenWakeDisposable;
+    private Disposable appWatcherDisposable;
     private Disposable bluetoothStateChangeDisposable;
     private Disposable buttonToggleDisposable;
     private Disposable proximalContextChangedDisposable;
@@ -109,6 +114,7 @@ public class SystemStateService extends Service {
 
         motionDisposable = registerForMotionDetection();
         screenWakeDisposable = registerForScreenWakeBroadcast();
+        appWatcherDisposable = registerForAppWatcherChanged();
         bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
         buttonToggleDisposable = registerForButtonToggleBroadcast();
         proximalContextChangedDisposable = registerForProximalContextChanged();
@@ -157,13 +163,16 @@ public class SystemStateService extends Service {
 
     private Disposable registerForScreenWakeBroadcast() {
         IntentFilter screenStateFilter = new IntentFilter();
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
         screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
 
         return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
             Log.d("ScreenWakeBroadcast received ...");
             configureProvidersBasedOnSystemStateChange();
         });
+    }
+
+    private Disposable registerForAppWatcherChanged() {
+        return applicationWatcher.getAppState().subscribe(app_state -> configureProvidersBasedOnSystemStateChange());
     }
 
     private Disposable registerForBluetoothStateChangeBroadcast() {
@@ -214,6 +223,10 @@ public class SystemStateService extends Service {
             screenWakeDisposable.dispose();
         }
 
+        if (null != appWatcherDisposable) {
+            appWatcherDisposable.dispose();
+        }
+
         if (null != bluetoothStateChangeDisposable) {
             bluetoothStateChangeDisposable.dispose();
         }
@@ -253,7 +266,7 @@ public class SystemStateService extends Service {
 
         if (bluetoothProvider.isBluetoothSupported() &&
             bluetoothProvider.isBluetoothEnabled() &&
-            (isScreenOn || inMotion)) {
+            (!RBApplication.getInstance().isInBackground() || inMotion)) {
 
             // We want to search for beacons even if proximalContext is
             // disabled as we display nearby beacon information regardless.

@@ -4,13 +4,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import io.reactivex.Observable;
-import io.reactivex.ObservableEmitter;
-import io.reactivex.ObservableOnSubscribe;
-import io.reactivex.disposables.Disposable;
+import io.reactivex.subjects.PublishSubject;
 
 public class ApplicationWatcher implements Application.ActivityLifecycleCallbacks {
 
@@ -24,33 +19,14 @@ public class ApplicationWatcher implements Application.ActivityLifecycleCallback
         FOREGROUND;
     }
 
-    private List<ObservableEmitter<APP_STATE>> applicationBackgrouondStateSubscribers = new ArrayList<>();
+    private PublishSubject<APP_STATE> appStateSubject = PublishSubject.create();
 
     public ApplicationWatcher(Application application) {
         application.registerActivityLifecycleCallbacks(this);
     }
 
     public Observable<APP_STATE> getAppState() {
-        return Observable.create(new ObservableOnSubscribe<APP_STATE>() {
-            @Override
-            public void subscribe(ObservableEmitter<APP_STATE> observableEmitter) throws Exception {
-                LOG.d("Added appState subscriber.");
-                applicationBackgrouondStateSubscribers.add(observableEmitter);
-
-                observableEmitter.setDisposable(new Disposable() {
-                    @Override
-                    public void dispose() {
-                        LOG.d("Removed appState subscriber.");
-                        applicationBackgrouondStateSubscribers.remove(observableEmitter);
-                    }
-
-                    @Override
-                    public boolean isDisposed() {
-                        return applicationBackgrouondStateSubscribers.contains(observableEmitter);
-                    }
-                });
-            }
-        });
+        return appStateSubject;
     }
 
     @Override
@@ -58,9 +34,7 @@ public class ApplicationWatcher implements Application.ActivityLifecycleCallback
         activitiesStarted++;
         LOG.d("App is foregrounded!");
 
-        for (ObservableEmitter<APP_STATE> emitter : applicationBackgrouondStateSubscribers) {
-            emitter.onNext(APP_STATE.FOREGROUND);
-        }
+        appStateSubject.onNext(APP_STATE.FOREGROUND);
     }
 
     @Override
@@ -73,9 +47,7 @@ public class ApplicationWatcher implements Application.ActivityLifecycleCallback
 
             LOG.d("App is backgrounded!");
 
-            for (ObservableEmitter<APP_STATE> emitter : applicationBackgrouondStateSubscribers) {
-                emitter.onNext(APP_STATE.BACKGROUND);
-            }
+            appStateSubject.onNext(APP_STATE.BACKGROUND);
         }
     }
 

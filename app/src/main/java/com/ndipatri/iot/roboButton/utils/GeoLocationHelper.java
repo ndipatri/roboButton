@@ -48,7 +48,7 @@ public class GeoLocationHelper {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
-    public static final int GEO_FENCE_RADIUS_METERS = 125;
+    public static final int GEO_FENCE_RADIUS_METERS = 500;
     public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 120000;
 
     private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
@@ -149,10 +149,9 @@ public class GeoLocationHelper {
                 LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
                 nearBeacon = false;
                 for (PlaceLikelihood likelihood : placeLikelihoods) {
-                    if (likelihood.getLikelihood() >= .1f) {
-                        nearBeacon = true;
-                        break;
-                    }
+                    // if it's remotely close, we'll take it.
+                    nearBeacon = true;
+                    break;
                 }
 
                 LOG.d("Beacon probably " + (nearBeacon ? "is" : "is not") + " nearby.");
