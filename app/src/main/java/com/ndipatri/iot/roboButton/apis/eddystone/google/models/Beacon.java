@@ -40,5 +40,4 @@ public class Beacon {
 
         return "3!" + hexEncodedId;
     }
-
 }

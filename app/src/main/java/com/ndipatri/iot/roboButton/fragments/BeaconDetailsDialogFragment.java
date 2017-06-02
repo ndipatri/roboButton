@@ -326,6 +326,9 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                 placeTextView.setVisibility(View.VISIBLE);
                 placeTextView.setText(beaconPlace.getName());
 
+                updatedPlaceId = placeId;
+                updatedPlaceName = beaconPlace.getName().toString();
+
                 places.release();
             });
         }

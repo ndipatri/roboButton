@@ -76,8 +76,16 @@ public class EddystoneBeacon extends RealmObject {
         return namespaceHex;
     }
 
+    public void setNamespaceHex(String namespaceHex) {
+        this.namespaceHex = namespaceHex;
+    }
+
     public String getInstanceHex() {
         return instanceHex;
+    }
+
+    public void setInstanceHex(String instanceHex) {
+        this.instanceHex = instanceHex;
     }
 
     public Optional<Short> getBatteryVoltage() {

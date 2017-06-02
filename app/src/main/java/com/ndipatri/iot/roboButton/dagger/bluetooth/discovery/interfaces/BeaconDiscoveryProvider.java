@@ -89,18 +89,15 @@ public abstract class BeaconDiscoveryProvider {
 
                         Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
 
-                        updateBeacon(beacon,
-                                beaconAttachment.getBeaconDescription(),
-                                beaconAttachment.getBeaconRange(),
-                                beaconAttachment.getPlaceId());
+                        beacon.setDescription(beaconAttachment.getBeaconDescription());
+                        beacon.setDistanceThreshold(beaconAttachment.getBeaconRange());
+                        beacon.setPlaceId(beaconAttachment.getPlaceId());
 
+                        updateBeacon(beacon);
                     } else {
                         Log.d("No information exists for found beacon!");
 
-                        updateBeacon(beacon,
-                                beacon.getDescription(),
-                                beacon.getDistanceThreshold(),
-                                null);
+                        updateBeacon(beacon);
                     }
                 },
 
@@ -108,19 +105,12 @@ public abstract class BeaconDiscoveryProvider {
 
                     Log.d("Exception while retrieving information for found beacon.");
 
-                    updateBeacon(beacon,
-                            beacon.getDescription(),
-                            beacon.getDistanceThreshold(),
-                            null);
+                    updateBeacon(beacon);
                 });
     }
 
-    protected void updateBeacon(EddystoneBeacon beacon, String description, int distanceThreshold, String placeId) {
+    protected void updateBeacon(EddystoneBeacon beacon) {
         Log.d("Updating beacon (" + beacon + ").");
-
-        beacon.setDescription(description);
-        beacon.setDistanceThreshold(distanceThreshold);
-        beacon.setPlaceId(placeId);
 
         Realm realm = Realm.getDefaultInstance();
         realm.executeTransactionAsync(realm1 -> {
@@ -130,12 +120,14 @@ public abstract class BeaconDiscoveryProvider {
             if (existingBeaconOptional.isPresent()) {
                 EddystoneBeacon existingBeacon = existingBeaconOptional.get();
 
-                if (existingBeacon.getDistanceThreshold().equals(distanceThreshold) &&
-                    existingBeacon.getDescription().equals(description) &&
+                if (existingBeacon.getDistanceThreshold().equals(beacon.getDistanceThreshold()) &&
+                    existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
+                    existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
+                    existingBeacon.getDescription().equals(beacon.getDescription()) &&
                     existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
                     existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
                     existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
-                    (null != existingBeacon.getPlaceId() && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
+                    existingBeacon.getPlaceId().equals(beacon.getPlaceId())) {
 
                     beaconUpdated = false;
                 }

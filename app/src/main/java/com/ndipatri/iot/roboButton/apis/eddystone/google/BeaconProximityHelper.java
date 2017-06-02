@@ -48,17 +48,13 @@ public class BeaconProximityHelper {
 
     private Context context;
 
-    private BeaconDao beaconDao;
-
     private final BeaconProximityAPI beaconProximityAPI;
 
     private AttachmentCache attachmentCache = new AttachmentCache();
 
     public BeaconProximityHelper(final BeaconProximityAPI beaconProximityAPI,
-                                 final BeaconDao beaconDao,
                                  final Context context) {
         this.beaconProximityAPI = beaconProximityAPI;
-        this.beaconDao = beaconDao;
         this.context = context;
 
         namespaceSingle = getOAuthToken()

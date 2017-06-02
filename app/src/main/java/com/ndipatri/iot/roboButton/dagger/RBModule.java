@@ -49,9 +49,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    BeaconProximityHelper provideProximityBeaconHelper(BeaconProximityAPI beaconProximityAPI,
-                                                       BeaconDao beaconDao) {
-        return new BeaconProximityHelper(beaconProximityAPI, beaconDao, context);
+    BeaconProximityHelper provideProximityBeaconHelper(BeaconProximityAPI beaconProximityAPI) {
+        return new BeaconProximityHelper(beaconProximityAPI, context);
     }
 
     @Provides

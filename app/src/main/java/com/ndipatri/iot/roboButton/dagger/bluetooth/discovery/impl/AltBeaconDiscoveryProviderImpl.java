@@ -219,18 +219,25 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
             try {
 
                 Identifier namespaceId = nearbyBeacon.getId1();
+                String namespaceIdHex = namespaceId.toHexString().substring(2);
+
                 Identifier instanceId = nearbyBeacon.getId2();
+                String instanceIdHex = instanceId.toHexString().substring(2);
 
                 EddystoneBeacon detachedEddystoneBeacon;
 
                 Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, nearbyBeacon.getBluetoothAddress());
                 if (eddystoneBeaconOptional.isPresent()) {
                     detachedEddystoneBeacon = realm.copyFromRealm(eddystoneBeaconOptional.get());
+
+                    // this might have changed
+                    detachedEddystoneBeacon.setNamespaceHex(namespaceIdHex);
+                    detachedEddystoneBeacon.setInstanceHex(instanceIdHex);
                 } else {
                     detachedEddystoneBeacon =
                             new EddystoneBeacon(nearbyBeacon.getBluetoothAddress(),
-                                    namespaceId.toHexString().substring(2), // remove leading '0x'
-                                    instanceId.toHexString().substring(2),  // remove leading '0x'
+                                    namespaceIdHex,
+                                    instanceIdHex,
                                     context);
                 }
 
