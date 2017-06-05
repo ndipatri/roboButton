@@ -266,7 +266,7 @@ public class SystemStateService extends Service {
 
         if (bluetoothProvider.isBluetoothSupported() &&
             bluetoothProvider.isBluetoothEnabled() &&
-            (!RBApplication.getInstance().isInBackground() || inMotion)) {
+            (RBApplication.getInstance().isScreenOn() || inMotion)) {
 
             // We want to search for beacons even if proximalContext is
             // disabled as we display nearby beacon information regardless.

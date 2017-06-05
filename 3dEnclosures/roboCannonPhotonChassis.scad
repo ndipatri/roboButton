@@ -106,18 +106,28 @@ module body() {
                 mirror([0,1,0]) {
                     corner_column();
                 }
-            }   
+            }          
         }
-        
+       
+        // lock rail left
+        translate([-39, -63, 35]) {
+            cube([2, 124, 3]);
+        } 
+    
+        // lock rail right
+        translate([37, -63, 35]) {
+            cube([2, 124, 3]);
+        }        
+       
         // Toggle cut-out
-        translate([25, 70, 16]) {
+        translate([0, 70, 11]) {
             rotate([90, 90, 0]) {
                 cylinder(h=10, r=4);
             }
-        }
-    
+        } 
+            
         // Switch cut-out
-        translate([10, 70, 16]) {
+        translate([0, 70, 28]) {
             rotate([90, 90, 0]) {
                 cylinder(h=10, r=4);
             }
@@ -248,8 +258,6 @@ module lightCapLid() {
 module lightCapBody() {
     difference() {
         union() {
-
-            
              // lower male threads
             translate([0,0,-23]) {
                 trapezoidThread(
@@ -268,7 +276,7 @@ module lightCapBody() {
         }
         
         // body cutout
-        translate([0,0,-20]) {
+        translate([0,0,-16]) {
             cylinder(h=50, r=19);
         }        
        
@@ -278,44 +286,67 @@ module lightCapBody() {
         }
         
         // LED cutout
-        translate([0,0,-43]) {
-            cylinder(h=20, r=24);
+        translate([0,0,-40]) {
+            cylinder(h=23, r=24);
         }          
     }
 }
 
-translate([0, 0, 9]) {
+translate([0, 0, 10]) {
     body();
 }
 //mount();
 
-difference() {
-    union() {
-        translate([0,0,20]) {
-            difference() {
-                top();
-                
-                translate([0,0,1]) {
-                    cylinder(h=40, r=19);
-                }          
-            }
-        }
-        
-        color("Yellow") {
-            rotate([180, 0, 0]) {
-                translate([0,0,-47]) {
-                    lightCapBody();
-                }
-            }
-        }
-    }
-        
-    translate([-5, -24, 33]) {
-        cube([10, 48, 40]);
-    }   
-}
-//    
+
+
+
+// top
+//difference() {
+//    union() {
+//        translate([0,0,20]) {
+//            difference() {
+//                top();
+//                
+//                translate([0,0,1]) {
+//                    cylinder(h=40, r=19);
+//                }          
+//            }
+//        }
+//        
+//        // lock rail left
+//        translate([-38.5, -60, 46]) {
+//            cube([2, 100, 2]);
+//        } 
+//        
+//        // lock rail right
+//        translate([36.5, -60, 46]) {
+//            cube([2, 100, 2]);
+//        } 
+//        
+//        color("Yellow") {
+//            rotate([180, 0, 0]) {
+//                translate([0,0,-47]) {
+//                    lightCapBody();
+//                }
+//            }
+//        }
+//    }
+//        
+//    translate([-5, -24, 33]) {
+//        cube([10, 48, 40]);
+//    }   
 //
+//    translate([-33, 44, 12]) {
+//        cube([66, 60, 40]);
+//    }  
+//
+//}
+//
+
+
+
+    
+
 //color("Green") {
 //    rotate([180, 0, 0]) {
 //        translate([0,0,-71]) {
@@ -323,7 +354,7 @@ difference() {
 //        }
 //    }
 //}
-
+//
 
     
 

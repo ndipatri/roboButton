@@ -114,24 +114,18 @@ public class NotificationEngine {
         // construct the Notification object.
         Notification.Builder builder = new Notification.Builder(context);
         builder.setWhen(System.currentTimeMillis());
-        builder.setSmallIcon(R.drawable.blue_button_small);
+        builder.setSmallIcon(R.drawable.beacon_small);
         builder.setAutoCancel(true);
         builder.setGroup(RBApplication.getInstance().getPackageName());
         builder.setOnlyAlertOnce(false);
 
         builder.setLights(0xFFff0000, 100, 100);
 
-        builder.setVibrate(new long[]{0,     // start immediately
-                500,   // on
-                //1000,  // off
-                //500,   // on
-                3});  // no repeat
-
         Notification notification = builder.build();
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
-        contentView.setImageViewResource(R.id.buttonImageView, R.drawable.blue_button_small);
-        contentView.setTextViewText(R.id.detailTextView, "Scanning for nearby buttons!");
+        contentView.setImageViewResource(R.id.buttonImageView, R.drawable.beacon_small);
+        contentView.setTextViewText(R.id.detailTextView, context.getString(R.string.scanning_for_nearby_buttons));
         notification.contentView = contentView;
 
         Intent activityIntent = new Intent(context, MainActivity.class);

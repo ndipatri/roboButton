@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
+import android.support.design.widget.Snackbar;
 
 import com.android.annotations.Nullable;
 import com.google.android.gms.common.api.GoogleApiClient;
@@ -78,6 +79,9 @@ public class GeoMapFragment extends SupportMapFragment {
             // again now...
             zoomToAndPopulateGeoFences();
         }
+
+
+        Snackbar.make(getView(), getString(R.string.scanning_for_nearby_buttons), Snackbar.LENGTH_LONG).show();
     }
 
     @Override

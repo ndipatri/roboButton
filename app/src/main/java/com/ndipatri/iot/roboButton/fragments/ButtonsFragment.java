@@ -1,5 +1,6 @@
 package com.ndipatri.iot.roboButton.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -71,8 +72,10 @@ public class ButtonsFragment extends Fragment {
 
         realm = Realm.getDefaultInstance();
 
-        RealmResults<Button> relevantButtons = getMode().equals(MODE.ALL) ? buttonDao.getAllConnectedButtons(realm) :
-                buttonDao.getAllNearbyButtons(realm);
+        RealmResults<Button> relevantButtons =
+                getMode().equals(MODE.ALL) ? buttonDao.getAllConnectedButtons(realm) :
+                                             buttonDao.getAllNearbyButtons(realm);
+
         ButtonsAdapter adapter = new ButtonsAdapter(relevantButtons);
         recyclerView.setAdapter(adapter);
         recyclerView.setHasFixedSize(true);

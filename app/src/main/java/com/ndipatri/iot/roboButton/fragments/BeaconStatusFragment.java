@@ -5,6 +5,7 @@ import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
@@ -47,6 +48,9 @@ public class BeaconStatusFragment extends Fragment {
 
     @InjectView(R.id.motionTextView)
     TextView motionTextView;
+
+    @InjectView(R.id.geoLocationIndicatorImageView)
+    ImageView geoLocationIndicatorImageView;
 
     @Inject
     MotionDetector motionDetector;
@@ -164,6 +168,8 @@ public class BeaconStatusFragment extends Fragment {
                 motionTextView.setVisibility(View.VISIBLE);
                 motionTextView.setText(getString(R.string.still));
             }
+
+            geoLocationIndicatorImageView.setVisibility(closestBeacon.getPlaceId() == null ? View.GONE : View.VISIBLE);
         }
     }
 
