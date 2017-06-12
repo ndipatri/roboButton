@@ -396,13 +396,13 @@ module ledCap() {
 //    }
 //}
 rotate([0,180,0]) {
-    top();
+    //top();
 }
 translate([0,0,0]) {
     //ledCap();
 }
 
-//topAndBottom();
+topAndBottom();
 
     
 

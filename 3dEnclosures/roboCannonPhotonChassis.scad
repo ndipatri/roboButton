@@ -293,7 +293,7 @@ module lightCapBody() {
 }
 
 translate([0, 0, 10]) {
-    body();
+    //body();
 }
 //mount();
 
@@ -347,14 +347,14 @@ translate([0, 0, 10]) {
 
     
 
-//color("Green") {
-//    rotate([180, 0, 0]) {
-//        translate([0,0,-71]) {
-//            lightCapLid();
-//        }
-//    }
-//}
-//
+color("Green") {
+    rotate([180, 0, 0]) {
+        translate([0,0,-71]) {
+            lightCapLid();
+        }
+    }
+}
+
 
     
 

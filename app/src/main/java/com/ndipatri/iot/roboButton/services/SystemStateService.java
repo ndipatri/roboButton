@@ -87,6 +87,7 @@ public class SystemStateService extends Service {
     private Disposable geoLocationEventDisposable;
 
     private boolean inMotion;
+    private boolean nearGeoBeacons;
 
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
@@ -133,10 +134,15 @@ public class SystemStateService extends Service {
                 nearGeoLocatedBeacon -> {
                     if (nearGeoLocatedBeacon) {
                         Log.d("We are near a geoLocated beacon.");
+
+                        nearGeoBeacons = true;
+
                         motionDetector.startMotionSensor();
                     } else {
                         Log.d("We are far from a geoLocated beacon.");
                         motionDetector.stopMotionSensor();
+
+                        nearGeoBeacons = false;
                         inMotion = false;
                     }
 
@@ -151,19 +157,20 @@ public class SystemStateService extends Service {
     private Disposable registerForMotionDetection() {
         return motionDetector.getInMotionEvents().subscribe(
                 inMotion -> {
-                    Log.d("New Motion Sample (inMotion='" + inMotion + "')");
+                    Log.d("New Motion Sample (inMotionNearGeoBeacons='" + inMotion + "')");
                     SystemStateService.this.inMotion = inMotion;
                     configureProvidersBasedOnSystemStateChange();
                 },
 
                 throwable -> {
-                    Log.e("Exception on inMotion stream.", throwable);
+                    Log.e("Exception on inMotionNearGeoBeacons stream.", throwable);
                 });
     }
 
     private Disposable registerForScreenWakeBroadcast() {
         IntentFilter screenStateFilter = new IntentFilter();
         screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_ON);
 
         return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
             Log.d("ScreenWakeBroadcast received ...");
@@ -263,20 +270,21 @@ public class SystemStateService extends Service {
         boolean shouldListenForButtonEvents = false;
         boolean shouldSearchForBeacons = false;
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
+        boolean isAppForegrounded = !RBApplication.getInstance().isInBackground();
+        boolean isProximalContextEnabled = RBApplication.getInstance().isProximalContextEnabled();
 
         if (bluetoothProvider.isBluetoothSupported() &&
             bluetoothProvider.isBluetoothEnabled() &&
-            (RBApplication.getInstance().isScreenOn() || inMotion)) {
+                isProximalContextEnabled &&
+                (isAppForegrounded ||
+                 (nearGeoBeacons && (isScreenOn || inMotion)))) {
 
             // We want to search for beacons even if proximalContext is
             // disabled as we display nearby beacon information regardless.
             shouldSearchForBeacons = true;
         }
 
-        if (isScreenOn || (RBApplication.getInstance().isProximalContextEnabled() && inMotion))
-        {
-            // If proximity is on, we need to have updated button state information even when in background
-            // so the 'auto' feature works properly.
+        if (isScreenOn || (isProximalContextEnabled && inMotion)) {
             shouldListenForButtonEvents = true;
         }
 
@@ -287,8 +295,10 @@ public class SystemStateService extends Service {
         }
 
         if (shouldSearchForBeacons) {
+            Log.d("Starting beacon scanning...");
             beaconDiscoveryProvider.startBeaconDiscovery();
         } else {
+            Log.d("Stopping beacon scanning...");
             beaconDiscoveryProvider.stopBeaconDiscovery();
         }
 
@@ -373,10 +383,10 @@ public class SystemStateService extends Service {
             String desiredState = null;
 
             if (RBApplication.getInstance().isProximalContextEnabled() &&
-                RBApplication.getInstance().isAutoModeEnabled() &&
-                connectedButton.isAutoMode() &&
-                null != connectedButton.getAssociatedBeacon() &&
-                connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
+                    RBApplication.getInstance().isAutoModeEnabled() &&
+                    connectedButton.isAutoMode() &&
+                    null != connectedButton.getAssociatedBeacon() &&
+                    connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
                 if (connectedButton.getAssociatedBeacon().isInRange()) {
                     Log.d("Button is nearby... (" + connectedButton + ").");
