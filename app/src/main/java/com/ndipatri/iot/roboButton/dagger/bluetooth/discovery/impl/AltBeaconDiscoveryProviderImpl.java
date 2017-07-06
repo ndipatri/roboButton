@@ -10,7 +10,6 @@ import android.os.RemoteException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -38,18 +37,15 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
     protected BeaconDao beaconDao;
 
-    protected BeaconProximityHelper beaconProximityHelper;
-
     private boolean isConnectedToBeaconService = false;
     private boolean isScanning = false;
 
     private Region scanRegion;
 
-    public AltBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        super(context, beaconDao, beaconProximityHelper);
+    public AltBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao) {
+        super(context, beaconDao);
         this.context = context;
         this.beaconDao = beaconDao;
-        this.beaconProximityHelper = beaconProximityHelper;
 
         RBApplication.getInstance().getGraph().inject(this);
 

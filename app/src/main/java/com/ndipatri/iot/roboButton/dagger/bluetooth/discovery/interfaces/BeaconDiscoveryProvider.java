@@ -3,11 +3,10 @@ package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
 import android.content.Context;
 
 import com.google.common.base.Optional;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
+import com.ndipatri.iot.googleproximity.container.GoogleProximity;
+import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.MotionDetector;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import io.reactivex.Observable;
@@ -32,16 +31,14 @@ public abstract class BeaconDiscoveryProvider {
 
     protected final Context context;
     protected final BeaconDao beaconDao;
-    protected final BeaconProximityHelper beaconProximityHelper;
 
     protected abstract void onStartBeaconDiscovery();
     protected abstract void onStopBeaconDiscovery();
     public abstract boolean isScanning();
 
-    public BeaconDiscoveryProvider(final Context context, final BeaconDao beaconDao, final BeaconProximityHelper beaconProximityHelper) {
+    public BeaconDiscoveryProvider(final Context context, final BeaconDao beaconDao) {
         this.context = context;
         this.beaconDao = beaconDao;
-        this.beaconProximityHelper = beaconProximityHelper;
 
         beaconDao.declareAllLost();
     }
@@ -81,7 +78,7 @@ public abstract class BeaconDiscoveryProvider {
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
 
-        beaconProximityHelper.retrieveAttachment(beacon).subscribe(
+        GoogleProximity.getInstance().retrieveAttachment(beacon.getAdvertiseId()).subscribe(
 
                 beaconAttachmentOptional -> {
                     if (beaconAttachmentOptional.isPresent()) {
@@ -127,7 +124,7 @@ public abstract class BeaconDiscoveryProvider {
                     existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
                     existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
                     existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
-                    existingBeacon.getPlaceId().equals(beacon.getPlaceId())) {
+                    ((null != beacon.getPlaceId()) &&  existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
                     beaconUpdated = false;
                 }

@@ -10,6 +10,7 @@ import android.util.Log;
 import com.f2prateek.rx.preferences2.Preference;
 import com.f2prateek.rx.preferences2.RxSharedPreferences;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
+import com.ndipatri.iot.googleproximity.container.GoogleProximity;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
@@ -59,6 +60,8 @@ public class RBApplication extends Application {
             Log.d("Application state updated (" + appState + ").");
             RBApplication.this.appState = appState;
         });
+
+        GoogleProximity.initialize(this, isFlavorTypeWithSSLProxy());
     }
 
     public boolean isInBackground() {

@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.models;
+package com.ndipatri.iot.googleproximity.models;
 
 import org.apache.commons.io.output.ByteArrayOutputStream;
 
@@ -7,8 +7,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.Set;
-import java.util.TreeSet;
 
 // NDJ TODO - Need to set limits on text size and number of buttons to keep within 1000byte payload limit
 

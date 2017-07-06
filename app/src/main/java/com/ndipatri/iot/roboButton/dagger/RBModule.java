@@ -4,8 +4,6 @@ import android.content.Context;
 
 import com.ndipatri.iot.roboButton.BuildConfig;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityAPI;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.AltBeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl.BluetoothProviderImpl;
@@ -39,18 +37,6 @@ public class RBModule {
     @Singleton
     ApplicationWatcher provideActivityWatcher() {
         return new ApplicationWatcher(RBApplication.getInstance());
-    }
-
-    @Provides
-    @Singleton
-    BeaconProximityAPI provideProximityBeaconProvider() {
-        return new BeaconProximityAPI();
-    }
-
-    @Provides
-    @Singleton
-    BeaconProximityHelper provideProximityBeaconHelper(BeaconProximityAPI beaconProximityAPI) {
-        return new BeaconProximityHelper(beaconProximityAPI, context);
     }
 
     @Provides
@@ -101,11 +87,11 @@ public class RBModule {
 
     @Provides
     @Singleton
-    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
+    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BeaconDao beaconDao) {
         if (isNoBluetoothFlavor()) {
-            return new StubBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
+            return new StubBeaconDiscoveryProviderImpl(context, beaconDao);
         } else {
-            return new AltBeaconDiscoveryProviderImpl(context, beaconDao, beaconProximityHelper);
+            return new AltBeaconDiscoveryProviderImpl(context, beaconDao);
         }
     }
 

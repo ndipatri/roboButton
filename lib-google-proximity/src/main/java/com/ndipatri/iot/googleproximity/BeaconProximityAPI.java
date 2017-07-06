@@ -12,22 +12,21 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package com.ndipatri.iot.roboButton.apis.eddystone.google;
+package com.ndipatri.iot.googleproximity;
 
 import android.util.Base64;
+import android.util.Log;
 
 import com.google.common.collect.ImmutableList;
 import com.jakewharton.retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory;
-import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AdvertisedId;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.AttachmentInfo;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.BatchDeleteResponse;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.Beacon;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedRequest;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.GetForObservedResponse;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.models.ListNamespacesResponse;
-import com.ndipatri.iot.roboButton.models.BeaconAttachment;
-import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
+import com.ndipatri.iot.googleproximity.models.api.AdvertisedId;
+import com.ndipatri.iot.googleproximity.models.api.AttachmentInfo;
+import com.ndipatri.iot.googleproximity.models.api.BatchDeleteResponse;
+import com.ndipatri.iot.googleproximity.models.api.Beacon;
+import com.ndipatri.iot.googleproximity.models.api.GetForObservedRequest;
+import com.ndipatri.iot.googleproximity.models.api.GetForObservedResponse;
+import com.ndipatri.iot.googleproximity.models.api.ListNamespacesResponse;
 
 import java.io.IOException;
 import java.io.InvalidClassException;
@@ -55,7 +54,7 @@ import retrofit2.http.Url;
 
 public class BeaconProximityAPI {
 
-    private static RoboLogger Log = new RoboLogger(BeaconProximityAPI.class);
+    private static final String TAG = BeaconProximityAPI.class.getSimpleName();
 
     private static final String ENDPOINT = "https://proximitybeacon.googleapis.com/v1beta1/";
 
@@ -66,7 +65,7 @@ public class BeaconProximityAPI {
 
     private final GoogleProximityApiInterface service;
 
-    public BeaconProximityAPI() {
+    public BeaconProximityAPI(boolean trustAllConnections) {
 
         Retrofit retrofit = null;
         try {
@@ -75,7 +74,7 @@ public class BeaconProximityAPI {
                     .addCallAdapterFactory(RxJava2CallAdapterFactory.createWithScheduler(Schedulers.io()))
                     .addConverterFactory(GsonConverterFactory.create());
 
-            if (RBApplication.isFlavorTypeWithSSLProxy()) {
+            if (trustAllConnections) {
                 builder.client(getTrustAllSSLConnectionsClient());
             } else {
                 builder.client(new OkHttpClient());
@@ -83,7 +82,7 @@ public class BeaconProximityAPI {
 
             retrofit = builder.build();
         } catch (Exception e) {
-            Log.e("Exception while constructing Retrofit.", e);
+            Log.e(TAG,  "Exception while constructing Retrofit.", e);
         }
 
         service = retrofit.create(GoogleProximityApiInterface.class) ;
@@ -150,15 +149,15 @@ public class BeaconProximityAPI {
                         try {
                             subscriber.onSuccess(BeaconAttachment.renderFromBytes(Base64.decode(getForObservedResponse.beacons.get(0).attachments.get(0).data, Base64.DEFAULT)));
                         } catch (InvalidClassException e) {
-                            Log.e("Exception while fetching attachments (corruption)", e);
+                            Log.e(TAG, "Exception while fetching attachments (corruption)", e);
                             // This means the attachment is dead to us, so delete it...
                             subscriber.onError(new CorruptAttachmentException());
                         } catch (ClassNotFoundException e) {
-                            Log.e("Exception while fetching attachments (corruption)", e);
+                            Log.e(TAG, "Exception while fetching attachments (corruption)", e);
                             // This means the attachment is dead to us, so delete it...
                             subscriber.onError(new CorruptAttachmentException());
                         } catch (IOException e) {
-                            Log.e("Exception while fetching attachments", e);
+                            Log.e(TAG, "Exception while fetching attachments", e);
 
                             subscriber.onError(e);
                         }
@@ -238,8 +237,8 @@ public class BeaconProximityAPI {
 
         @POST("beacons/{beaconName}/attachments")
         Single<AttachmentInfo> createAttachment(@Body AttachmentInfo attachment,
-                                              @Path("beaconName") String beaconName,
-                                              @Header("Authorization") String authorization);
+                                                @Path("beaconName") String beaconName,
+                                                @Header("Authorization") String authorization);
     }
 
     public static class CorruptAttachmentException extends Exception {}

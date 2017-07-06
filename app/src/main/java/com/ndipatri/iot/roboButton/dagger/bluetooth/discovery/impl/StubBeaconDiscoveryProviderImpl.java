@@ -4,7 +4,6 @@ import android.content.Context;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -25,8 +24,8 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
     boolean isScanning = false;
 
-    public StubBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao, BeaconProximityHelper beaconProximityHelper) {
-        super(context, beaconDao, beaconProximityHelper);
+    public StubBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao) {
+        super(context, beaconDao);
     }
 
     @Override

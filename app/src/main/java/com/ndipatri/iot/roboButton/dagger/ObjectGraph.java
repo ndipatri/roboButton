@@ -3,7 +3,6 @@ package com.ndipatri.iot.roboButton.dagger;
 import android.content.Context;
 
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.activities.AuthenticationActivity;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity;
@@ -42,7 +41,6 @@ public interface ObjectGraph {
     void inject(BeaconDetailsDialogFragment thingy);
     void inject(ViewNearbyBeaconsActivity thingy);
     void inject(RoboBaseActivity thingy);
-    void inject(AuthenticationActivity thingy);
 
     void inject(BeaconListAdapter thingy);
 

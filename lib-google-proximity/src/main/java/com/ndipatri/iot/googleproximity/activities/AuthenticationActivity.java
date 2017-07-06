@@ -1,10 +1,11 @@
-package com.ndipatri.iot.roboButton.activities;
+package com.ndipatri.iot.googleproximity.activities;
 
 import android.accounts.AccountManager;
 import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.v7.app.AppCompatActivity;
+import android.util.Log;
 import android.widget.Toast;
 
 import com.google.android.gms.auth.GooglePlayServicesAvailabilityException;
@@ -12,10 +13,9 @@ import com.google.android.gms.auth.UserRecoverableAuthException;
 import com.google.android.gms.common.AccountPicker;
 import com.google.android.gms.common.GooglePlayServicesUtil;
 import com.google.android.gms.common.SignInButton;
-import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
-import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.googleproximity.BeaconProximityHelper;
+import com.ndipatri.iot.googleproximity.R;
+import com.ndipatri.iot.googleproximity.container.GoogleProximity;
 
 import javax.inject.Inject;
 
@@ -26,12 +26,12 @@ import io.reactivex.disposables.Disposable;
 
 public class AuthenticationActivity extends AppCompatActivity {
 
-    private static RoboLogger Log = new RoboLogger(AuthenticationActivity.class);
+    private static final String TAG = AuthenticationActivity.class.getSimpleName();
 
     private static final int REQUEST_PICK_ACCOUNT = 42;
     private static final int REQUEST_ERROR_RECOVER = 43;
 
-    @InjectView(R.id.chooseGoogleAccountButton)
+    //@InjectView(R.id.chooseGoogleAccountButton)
     SignInButton chooseGoogleAccountButton;
 
     @Inject
@@ -45,9 +45,10 @@ public class AuthenticationActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_authentiation);
 
-        Views.inject(this);
+        //Views.inject(this);
+        chooseGoogleAccountButton = (SignInButton) findViewById(R.id.chooseGoogleAccountButton);
 
-        ((RBApplication) getApplicationContext()).getGraph().inject(this);
+        GoogleProximity.getInstance().getGraph().inject(this);
 
         chooseGoogleAccountButton.setOnClickListener(v -> pickUserAccount());
     }
@@ -82,7 +83,7 @@ public class AuthenticationActivity extends AppCompatActivity {
         // user has authorized account
         if (requestCode == REQUEST_ERROR_RECOVER && resultCode == RESULT_OK) {
 
-            Log.d("All permissions have been granted with this application for selected Google account('" + selectedGoogleAccount + "').");
+            Log.d(TAG, "All permissions have been granted with this application for selected Google account('" + selectedGoogleAccount + "').");
 
             // Preemptively get a token so we have it when it's needed
             getFirstTokenForAccount();
@@ -104,8 +105,8 @@ public class AuthenticationActivity extends AppCompatActivity {
                 // We don't actually use the token now, we just want to 'prime' the
                 // GoogleAuthUtil so it can produce future tokens with very little
                 // likelihood of user interaction.
-                Log.e("OAuth token successfully retrieved.");
-                RBApplication.getInstance().setGoogleAccountForOAuth(selectedGoogleAccount);
+                Log.e(TAG, "OAuth token successfully retrieved.");
+                GoogleProximity.getInstance().setGoogleAccountForOAuth(selectedGoogleAccount);
 
                 finish();
             }
@@ -115,7 +116,7 @@ public class AuthenticationActivity extends AppCompatActivity {
                 if (e instanceof UserRecoverableAuthException) {
                     promptUserToResolveException((Exception) e);
                 } else {
-                    Log.e("Fatal Exception", e);
+                    Log.e(TAG, "Fatal Exception", e);
                 }
             }
         });

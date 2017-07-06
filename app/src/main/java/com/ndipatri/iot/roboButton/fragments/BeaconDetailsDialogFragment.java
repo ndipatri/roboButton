@@ -20,24 +20,20 @@ import com.android.annotations.Nullable;
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException;
 import com.google.android.gms.common.GooglePlayServicesRepairableException;
 import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.location.Geofence;
-import com.google.android.gms.location.GeofencingRequest;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.places.Place;
 import com.google.android.gms.location.places.Places;
 import com.google.android.gms.location.places.ui.PlacePicker;
 import com.google.common.base.Optional;
 import com.google.common.base.Strings;
+import com.ndipatri.iot.googleproximity.container.GoogleProximity;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.eddystone.google.BeaconProximityHelper;
 import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 import javax.inject.Inject;
@@ -75,9 +71,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     protected
     @InjectView(R.id.capturePlaceButton)
     Button capturePlaceButton;
-
-    @Inject
-    BeaconProximityHelper beaconProximityHelper;
 
     @Inject
     BeaconDao beaconDao;
@@ -168,7 +161,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     public void onAttach(Context context) {
         super.onAttach(context);
 
-        beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(context);
+        GoogleProximity.getInstance().redirectToAuthenticationActivityIfNecessary(getActivity());
 
         realm = Realm.getDefaultInstance();
 
@@ -256,7 +249,11 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        beaconProximityHelper.updateBeacon(updatedBeacon).subscribe(new CompletableObserver() {
+        GoogleProximity.getInstance().updateBeacon(updatedBeacon.getAdvertiseId(),
+                                                   updatedBeacon.getDescription(),
+                                                   updatedBeacon.getDistanceThreshold(),
+                                                   updatedBeacon.getPlaceId())
+                .subscribe(new CompletableObserver() {
             @Override
             public void onSubscribe(Disposable updateDisposable) {}
 
@@ -269,7 +266,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
             public void onError(Throwable e) {
                 LOG.e("Exception while updating Beacon.", e);
 
-                beaconProximityHelper.redirectToAuthenticationActivityIfNecessary(getActivity());
+                GoogleProximity.getInstance().redirectToAuthenticationActivityIfNecessary(getActivity());
 
                 String msg = "Failed to createOrUpdate beacon.";
                 LOG.e(msg);

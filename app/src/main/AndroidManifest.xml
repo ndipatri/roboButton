@@ -5,8 +5,6 @@
     android:versionCode="5"
     android:versionName="1.0.0-SNAPSHOT">
 
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
@@ -17,12 +15,6 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" />
-
-
-    <!-- Declaration that this app is usable on phones with Bluetooth Low Energy. -->
-    <uses-feature
-        android:name="android.hardware.bluetooth_le"
-        android:required="true" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -112,8 +104,11 @@
             android:label="Select Beacon"
             android:screenOrientation="portrait" />
 
+        <!-- I shouldn't have to do this.. This Activity comes from google-proximity
+             library.. but for some reason, that Activity won't merge into the final
+             manifest so I include here as well -->
         <activity
-            android:name=".activities.AuthenticationActivity"
+            android:name="com.ndipatri.iot.googleproximity.activities.AuthenticationActivity"
             android:label="Authentication Required"
             android:screenOrientation="portrait" />
 
