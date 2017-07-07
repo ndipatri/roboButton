@@ -1,6 +1,5 @@
 package com.ndipatri.iot.googleproximity;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Base64;
@@ -125,6 +124,16 @@ public class BeaconProximityHelper {
                         subscriber.onSuccess(Optional.of(beaconAttachment));
                     }))
 
+                    .onErrorResumeNext(throwable -> {
+                        if (throwable instanceof BeaconProximityAPI.CorruptAttachmentException) {
+                            // We would like to remove corrupt attachment here, but we cannot as
+                            // we don't want to assume user needs these permissions.. we are only
+                            // try to read attachment here..  so we simply assume no attachment.
+                        }
+
+                        return Single.just(Optional.absent());
+                    })
+
                     .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
                     .subscribeOn(Schedulers.io())
@@ -168,8 +177,13 @@ public class BeaconProximityHelper {
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
-    public Single<String> getOAuthToken(final String selectedGoogleAccount) {
+    public Single<String> getOAuthToken(final String _selectedGoogleAccount) {
         return Single.create((SingleEmitter<String> subscriber) -> {
+
+            String selectedGoogleAccount = _selectedGoogleAccount;
+            if (null == selectedGoogleAccount) {
+                selectedGoogleAccount = GoogleProximity.getInstance().getGoogleAccountForOAuth().get();
+            }
 
             String oauthToken = null;
             try {
@@ -193,8 +207,8 @@ public class BeaconProximityHelper {
             }
         })
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread());
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Single<String> getOAuthToken() {

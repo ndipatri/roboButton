@@ -148,11 +148,7 @@ public class BeaconProximityAPI {
 
                         try {
                             subscriber.onSuccess(BeaconAttachment.renderFromBytes(Base64.decode(getForObservedResponse.beacons.get(0).attachments.get(0).data, Base64.DEFAULT)));
-                        } catch (InvalidClassException e) {
-                            Log.e(TAG, "Exception while fetching attachments (corruption)", e);
-                            // This means the attachment is dead to us, so delete it...
-                            subscriber.onError(new CorruptAttachmentException());
-                        } catch (ClassNotFoundException e) {
+                        } catch (InvalidClassException | ClassNotFoundException e) {
                             Log.e(TAG, "Exception while fetching attachments (corruption)", e);
                             // This means the attachment is dead to us, so delete it...
                             subscriber.onError(new CorruptAttachmentException());
