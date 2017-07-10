@@ -21,8 +21,7 @@ import com.google.android.gms.location.places.Place;
 import com.google.android.gms.location.places.PlaceFilter;
 import com.google.android.gms.location.places.PlaceLikelihood;
 import com.google.android.gms.location.places.Places;
-import com.google.common.collect.ImmutableSet;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
 import java.util.ArrayList;
@@ -34,9 +33,7 @@ import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import io.reactivex.subjects.Subject;
-import io.realm.OrderedCollectionChangeSet;
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 import static com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_DWELL;

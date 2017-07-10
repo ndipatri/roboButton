@@ -1,28 +1,21 @@
-package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces;
+package com.ndipatri.iot.roboButton.providers.beacon.interfaces;
 
 import android.content.Context;
 
 import com.google.common.base.Optional;
-import com.ndipatri.iot.googleproximity.container.GoogleProximity;
-import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.googleproximity.GoogleProximity;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.models.RoboButtonAttachment;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
+import io.reactivex.MaybeObserver;
 import io.reactivex.Observable;
+import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import io.reactivex.subjects.Subject;
 import io.realm.Realm;
 
-/**
- * Implementations of this class are responsible for beacon scanning.
- * <p>
- * Scanning can be 're-started' in either background or foreground mode.
- * <p>
- * As beacons are found and lost, their state are maintained by this class using the 'beaconDao'.
- * <p>
- * This class also emits the 'BeaconLost' and 'BeaconFound' events on the Otto bus.
- */
 public abstract class BeaconDiscoveryProvider {
 
     private static RoboLogger Log = new RoboLogger(BeaconDiscoveryProvider.class);
@@ -33,7 +26,9 @@ public abstract class BeaconDiscoveryProvider {
     protected final BeaconDao beaconDao;
 
     protected abstract void onStartBeaconDiscovery();
+
     protected abstract void onStopBeaconDiscovery();
+
     public abstract boolean isScanning();
 
     public BeaconDiscoveryProvider(final Context context, final BeaconDao beaconDao) {
@@ -78,32 +73,44 @@ public abstract class BeaconDiscoveryProvider {
         // We use the unauthorized version so the user isn't challenged in any way: the user's google account
         // doesn't have to be declared.
 
-        GoogleProximity.getInstance().retrieveAttachment(beacon.getAdvertiseId()).subscribe(
+        GoogleProximity.getInstance().retrieveAttachment(beacon.getAdvertiseId()).subscribe(new MaybeObserver<String[]>() {
+            @Override
+            public void onSubscribe(Disposable d) {}
 
-                beaconAttachmentOptional -> {
-                    if (beaconAttachmentOptional.isPresent()) {
-                        BeaconAttachment beaconAttachment = beaconAttachmentOptional.get();
+            @Override
+            public void onSuccess(String[] beaconAttachment) {
 
-                        Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
+                RoboButtonAttachment roboButtonAttachment = new RoboButtonAttachment(beaconAttachment);
 
-                        beacon.setDescription(beaconAttachment.getBeaconDescription());
-                        beacon.setDistanceThreshold(beaconAttachment.getBeaconRange());
-                        beacon.setPlaceId(beaconAttachment.getPlaceId());
+                Log.d("Information retrieved for found beacon: '" + beaconAttachment + "'.");
 
-                        updateBeacon(beacon);
-                    } else {
-                        Log.d("No information exists for found beacon!");
+                beacon.setDescription(roboButtonAttachment.getDescription());
+                beacon.setDistanceThreshold(roboButtonAttachment.getDistanceThreshold());
+                beacon.setPlaceId(roboButtonAttachment.getPlaceId());
 
-                        updateBeacon(beacon);
-                    }
-                },
+                updateBeacon(beacon);
+            }
 
-                throwable -> {
+            @Override
+            public void onError(Throwable e) {
+                Log.e("Error while retrieving attachment.", e);
 
-                    Log.d("Exception while retrieving information for found beacon.");
+                updateBeacon(beacon);
+            }
 
-                    updateBeacon(beacon);
-                });
+            @Override
+            public void onComplete() {
+                Log.d("No attachment exists for found beacon! Assuming default values.");
+
+                RoboButtonAttachment defaultAttachment = new RoboButtonAttachment();
+
+                beacon.setDescription(defaultAttachment.getDescription());
+                beacon.setDistanceThreshold(defaultAttachment.getDistanceThreshold());
+                beacon.setPlaceId(defaultAttachment.getPlaceId());
+
+                updateBeacon(beacon);
+            }
+        });
     }
 
     protected void updateBeacon(EddystoneBeacon beacon) {
@@ -118,13 +125,13 @@ public abstract class BeaconDiscoveryProvider {
                 EddystoneBeacon existingBeacon = existingBeaconOptional.get();
 
                 if (existingBeacon.getDistanceThreshold().equals(beacon.getDistanceThreshold()) &&
-                    existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
-                    existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
-                    existingBeacon.getDescription().equals(beacon.getDescription()) &&
-                    existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
-                    existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
-                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
-                    ((null != beacon.getPlaceId()) &&  existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
+                        existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
+                        existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
+                        existingBeacon.getDescription().equals(beacon.getDescription()) &&
+                        existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
+                        existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
+                        existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
+                        ((null != beacon.getPlaceId()) && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
                     beaconUpdated = false;
                 }

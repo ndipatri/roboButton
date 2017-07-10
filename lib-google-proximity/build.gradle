@@ -60,8 +60,6 @@ dependencies {
     compile 'commons-codec:commons-codec:1.10'
     compile 'commons-io:commons-io:2.4'
 
-    compile 'org.altbeacon:android-beacon-library:2.9.2'
-
     compile 'com.squareup.retrofit2:converter-gson:2.1.0'
     compile 'com.squareup.retrofit2:retrofit:2.1.0'
     compile 'com.jakewharton.retrofit:retrofit2-rxjava2-adapter:1.0.0'

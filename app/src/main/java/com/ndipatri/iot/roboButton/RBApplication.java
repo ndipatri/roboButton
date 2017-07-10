@@ -1,18 +1,15 @@
 package com.ndipatri.iot.roboButton;
 
 import android.app.Application;
-import android.content.Intent;
 import android.os.Build;
 import android.os.PowerManager;
 import android.preference.PreferenceManager;
-import android.util.Log;
 
 import com.f2prateek.rx.preferences2.Preference;
 import com.f2prateek.rx.preferences2.RxSharedPreferences;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.ndipatri.iot.googleproximity.container.GoogleProximity;
+import com.ndipatri.iot.googleproximity.GoogleProximity;
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph;
-import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 

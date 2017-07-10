@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
+package com.ndipatri.iot.roboButton.providers.beacon.impl;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
@@ -10,8 +10,8 @@ import android.os.RemoteException;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
@@ -23,7 +23,6 @@ import org.altbeacon.beacon.Identifier;
 import org.altbeacon.beacon.MonitorNotifier;
 import org.altbeacon.beacon.RangeNotifier;
 import org.altbeacon.beacon.Region;
-import org.altbeacon.beacon.service.RangedBeacon;
 
 import io.realm.Realm;
 
@@ -174,7 +173,7 @@ public class AltBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         public void didDetermineStateForRegion(int regionState, Region region) {
             if (regionState == MonitorNotifier.INSIDE) {
                 regionEntered(region);
-            } else if (regionState == MonitorNotifier.INSIDE) {
+            } else if (regionState == MonitorNotifier.OUTSIDE) {
                 regionExited(region);
             }
         }

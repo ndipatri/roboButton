@@ -1,8 +1,8 @@
-package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
+package com.ndipatri.iot.roboButton.providers.beacon.impl;
 
 import android.bluetooth.BluetoothAdapter;
 
-public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider {
+public class BluetoothProviderImpl implements com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider {
 
     @Override
     public boolean isBluetoothSupported() {

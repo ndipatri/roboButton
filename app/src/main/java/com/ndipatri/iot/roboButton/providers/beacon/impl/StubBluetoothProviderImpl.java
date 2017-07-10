@@ -1,8 +1,9 @@
-package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
+package com.ndipatri.iot.roboButton.providers.beacon.impl;
 
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-public class StubBluetoothProviderImpl implements com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BluetoothProvider {
+public class StubBluetoothProviderImpl implements BluetoothProvider {
 
     private static RoboLogger Log = new RoboLogger(StubBluetoothProviderImpl.class);
 

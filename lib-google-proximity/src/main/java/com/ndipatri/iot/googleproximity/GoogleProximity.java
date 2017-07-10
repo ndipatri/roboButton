@@ -1,4 +1,4 @@
-package com.ndipatri.iot.googleproximity.container;
+package com.ndipatri.iot.googleproximity;
 
 
 import android.content.Context;
@@ -6,22 +6,17 @@ import android.preference.PreferenceManager;
 
 import com.f2prateek.rx.preferences2.Preference;
 import com.f2prateek.rx.preferences2.RxSharedPreferences;
-import com.google.common.base.Optional;
 import com.google.common.base.Strings;
-import com.ndipatri.iot.googleproximity.BeaconProximityHelper;
-import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
-import com.ndipatri.iot.googleproximity.models.EddystoneBeacon;
+import com.ndipatri.iot.googleproximity.container.ObjectGraph;
 
 import javax.inject.Inject;
 
 import io.reactivex.Completable;
-import io.reactivex.Single;
+import io.reactivex.Maybe;
 
 public class GoogleProximity {
 
     private ObjectGraph graph;
-    private Context context;
-    private boolean trustAllConnections;
 
     private RxSharedPreferences sharedPreferences;
 
@@ -35,8 +30,6 @@ public class GoogleProximity {
     }
 
     public GoogleProximity(Context context, boolean trustAllConnections) {
-        this.context = context;
-        this.trustAllConnections = trustAllConnections;
         this.sharedPreferences = RxSharedPreferences.create(PreferenceManager.getDefaultSharedPreferences(context));
 
         graph = ObjectGraph.Initializer.init(context, trustAllConnections);
@@ -67,16 +60,14 @@ public class GoogleProximity {
         return !Strings.isNullOrEmpty(getGoogleAccountForOAuth().get());
     }
 
-    public Single<Optional<BeaconAttachment>> retrieveAttachment(final byte[] advertiseId) {
+    public Maybe<String[]> retrieveAttachment(final byte[] advertiseId) {
         return beaconProximityHelper.retrieveAttachment(advertiseId);
     }
 
     public Completable updateBeacon(final byte[] advertiseId,
-                                    final String description,
-                                    final Integer distanceThreshold,
-                                    final String placeId) {
+                                    final String[] attachment) {
         return beaconProximityHelper
-                .updateBeacon(advertiseId, description, distanceThreshold, placeId);
+                .updateBeacon(advertiseId, attachment);
     }
 
     public void redirectToAuthenticationActivityIfNecessary(Context activity) {

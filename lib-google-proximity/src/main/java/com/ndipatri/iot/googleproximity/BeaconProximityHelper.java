@@ -9,21 +9,22 @@ import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.common.base.Optional;
 import com.jakewharton.retrofit2.adapter.rxjava2.HttpException;
 import com.ndipatri.iot.googleproximity.activities.AuthenticationActivity;
-import com.ndipatri.iot.googleproximity.container.GoogleProximity;
-import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
-import com.ndipatri.iot.googleproximity.models.EddystoneBeacon;
 import com.ndipatri.iot.googleproximity.models.api.AttachmentInfo;
 import com.ndipatri.iot.googleproximity.models.api.Beacon;
 
+import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.joda.time.DateTime;
 
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.security.InvalidParameterException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.Completable;
+import io.reactivex.Maybe;
+import io.reactivex.MaybeEmitter;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -33,7 +34,7 @@ public class BeaconProximityHelper {
 
     private static final String TAG = BeaconProximityHelper.class.getSimpleName();
 
-    private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 10000;
+    private static final int PROXIMITY_API_CALL_TIMEOUT_MILLIS = 20000;
 
     private static final String OAUTH_SCOPE_PROXIMITY =
             "oauth2:https://www.googleapis.com/auth/userlocation.beacon.registry";
@@ -90,49 +91,26 @@ public class BeaconProximityHelper {
      *
      * @param advertiseId
      */
-    public Single<Optional<BeaconAttachment>> retrieveAttachment(final byte[] advertiseId) {
+    public Maybe<String[]> retrieveAttachment(final byte[] advertiseId) {
 
         final Beacon apiBeacon = new Beacon(advertiseId);
 
-        Optional<BeaconAttachment> cachedAttachment = attachmentCache.getAttachment(apiBeacon);
+        String[] cachedAttachment = attachmentCache.getAttachment(apiBeacon);
 
-        if (cachedAttachment.isPresent()) {
+        if (null != cachedAttachment) {
 
             Log.d(TAG, "Using cached attachment data.");
-            return Single.just(cachedAttachment);
+            return Maybe.just(cachedAttachment);
 
         } else {
 
             return beaconProximityAPI.getBeaconAttachment(apiBeacon.advertisedId)
-                    .flatMap(beaconAttachment -> Single.create((SingleEmitter<Optional<BeaconAttachment>> subscriber) -> {
+                    .flatMap(attachment -> Maybe.create((MaybeEmitter<String[]> subscriber) -> {
 
-                        BeaconAttachment renderedAttachment = null;
+                        attachmentCache.cacheAttachment(apiBeacon, attachment);
 
-                        if (null != beaconAttachment) {
-                            Log.e(TAG, "ProximityAPI: Retrieved attachment.");
-                            renderedAttachment = beaconAttachment;
-                        } else {
-                            Log.e(TAG, "ProximityAPI: Empty attachment.");
-
-                            renderedAttachment = new BeaconAttachment();
-                            renderedAttachment.setBeaconDescription(EddystoneBeacon.BEACON_NAME_DEFAULT);
-                            renderedAttachment.setBeaconRange(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT);
-                            renderedAttachment.setPlaceId(null);
-                        }
-
-                        attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
-                        subscriber.onSuccess(Optional.of(beaconAttachment));
+                        subscriber.onSuccess(attachment);
                     }))
-
-                    .onErrorResumeNext(throwable -> {
-                        if (throwable instanceof BeaconProximityAPI.CorruptAttachmentException) {
-                            // We would like to remove corrupt attachment here, but we cannot as
-                            // we don't want to assume user needs these permissions.. we are only
-                            // try to read attachment here..  so we simply assume no attachment.
-                        }
-
-                        return Single.just(Optional.absent());
-                    })
 
                     .timeout(PROXIMITY_API_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
 
@@ -143,9 +121,7 @@ public class BeaconProximityHelper {
 
     // Please be sure the passed Beacon is a DTO (detached) not DAO (attached to Realm)
     public Completable updateBeacon(final byte[] advertiseId,
-                                    final String description,
-                                    final Integer distanceThreshold,
-                                    final String placeId) {
+                                    final String[] attachment) {
 
         final Beacon apiBeacon = new Beacon(advertiseId);
 
@@ -155,19 +131,13 @@ public class BeaconProximityHelper {
                 .andThen(getOAuthToken())
                 .flatMap(googleAccountToken -> beaconProximityAPI.batchDeleteAttachments(apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(batchDeleteResponse -> getOAuthToken())
-                .zipWith(renderAttachmentInfo(description, distanceThreshold, placeId),
+                .zipWith(renderAttachmentInfo(attachment),
                         (googleAccountToken, attachmentInfo) -> beaconProximityAPI.createAttachment(attachmentInfo, apiBeacon.getBeaconName(), googleAccountToken))
                 .flatMap(attachmentInfoObservable -> attachmentInfoObservable)
                 .flatMapCompletable(attachmentInfo -> subscriber -> {
                     Log.d(TAG, "Updated Beacon '" + advertiseId + "'");
 
-                    BeaconAttachment beaconAttachment = new BeaconAttachment();
-
-                    beaconAttachment.setBeaconDescription(description);
-                    beaconAttachment.setBeaconRange(distanceThreshold);
-                    beaconAttachment.setPlaceId(placeId);
-
-                    attachmentCache.cacheAttachment(apiBeacon, beaconAttachment);
+                    attachmentCache.cacheAttachment(apiBeacon, attachment);
 
                     subscriber.onComplete();
                 })
@@ -227,32 +197,28 @@ public class BeaconProximityHelper {
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
-    private Single<AttachmentInfo> renderAttachmentInfo(final String description,
-                                                        final Integer distanceThreshold,
-                                                        final String placeId) {
+    private Single<AttachmentInfo> renderAttachmentInfo(final String[] attachment) {
 
         return namespaceSingle
                 .flatMap(namespace -> Single.create((SingleEmitter<AttachmentInfo> subscriber) -> {
 
-                    BeaconAttachment beaconAttachment = new BeaconAttachment();
-
-                    beaconAttachment.setBeaconDescription(description);
-                    beaconAttachment.setBeaconRange(distanceThreshold);
-                    beaconAttachment.setPlaceId(placeId);
-
-                    final AttachmentInfo attachment = new AttachmentInfo();
+                    final AttachmentInfo attachmentInfo = new AttachmentInfo();
                     try {
-                        attachment.namespacedType = String.format("%s/%s", namespace, "string");
-                        byte[] beaconAttachmentBytes = beaconAttachment.convertToBytes();
-                        attachment.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
+                        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+                        ObjectOutputStream objectOut = new ObjectOutputStream(byteArrayOutputStream);
+                        objectOut.writeObject(attachment);
+
+                        attachmentInfo.namespacedType = String.format("%s/%s", namespace, "string");
+                        byte[] beaconAttachmentBytes = byteArrayOutputStream.toByteArray();
+                        attachmentInfo.data = Base64.encodeToString(beaconAttachmentBytes, Base64.NO_WRAP);
                     } catch (IOException e) {
                         Log.e(TAG, "Unable to serialize BeaconAttachment.", e);
                         subscriber.onError(e);
                     }
 
-                    Log.d(TAG, "Rendered beacon attachment '" + beaconAttachment + "'.");
+                    Log.d(TAG, "Rendered beacon attachment '" + attachmentInfo + "'.");
 
-                    subscriber.onSuccess(attachment);
+                    subscriber.onSuccess(attachmentInfo);
                 }))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread());
@@ -314,10 +280,10 @@ public class BeaconProximityHelper {
         protected long attachmentLifeMillis = 30 * 60 * 1000;
 
         private class TimedAttachment {
-            BeaconAttachment attachment;
+            String[] attachment;
             Long timestamp;
 
-            public TimedAttachment(BeaconAttachment attachment) {
+            public TimedAttachment(String[] attachment) {
                 this.attachment = attachment;
                 this.timestamp = DateTime.now().getMillis();
             }
@@ -325,15 +291,15 @@ public class BeaconProximityHelper {
 
         private Map<String, TimedAttachment> attachmentCache = new HashMap<>();
 
-        public void cacheAttachment(final Beacon apiBeacon, final BeaconAttachment attachment) {
+        public void cacheAttachment(final Beacon apiBeacon, final String[] attachment) {
             attachmentCache.put(generateKey(apiBeacon), new TimedAttachment(attachment));
         }
 
-        public Optional<BeaconAttachment> getAttachment(final Beacon apiBeacon) {
+        public String[] getAttachment(final Beacon apiBeacon) {
 
             String beaconKey = generateKey(apiBeacon);
 
-            BeaconAttachment cachedAttachment = null;
+            String[] cachedAttachment = null;
 
             TimedAttachment timedAttachment = attachmentCache.get(beaconKey);
             if (null != timedAttachment) {
@@ -344,7 +310,7 @@ public class BeaconProximityHelper {
                 }
             }
 
-            return Optional.fromNullable(cachedAttachment);
+            return cachedAttachment;
         }
 
         private String generateKey(final Beacon apiBeacon) {

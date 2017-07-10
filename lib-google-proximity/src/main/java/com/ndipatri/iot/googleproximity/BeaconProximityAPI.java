@@ -19,7 +19,6 @@ import android.util.Log;
 
 import com.google.common.collect.ImmutableList;
 import com.jakewharton.retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory;
-import com.ndipatri.iot.googleproximity.models.BeaconAttachment;
 import com.ndipatri.iot.googleproximity.models.api.AdvertisedId;
 import com.ndipatri.iot.googleproximity.models.api.AttachmentInfo;
 import com.ndipatri.iot.googleproximity.models.api.BatchDeleteResponse;
@@ -28,8 +27,10 @@ import com.ndipatri.iot.googleproximity.models.api.GetForObservedRequest;
 import com.ndipatri.iot.googleproximity.models.api.GetForObservedResponse;
 import com.ndipatri.iot.googleproximity.models.api.ListNamespacesResponse;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InvalidClassException;
+import java.io.ObjectInputStream;
 import java.security.cert.CertificateException;
 
 import javax.net.ssl.SSLContext;
@@ -38,6 +39,8 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 import io.reactivex.Completable;
+import io.reactivex.Maybe;
+import io.reactivex.MaybeEmitter;
 import io.reactivex.Single;
 import io.reactivex.SingleEmitter;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -88,49 +91,13 @@ public class BeaconProximityAPI {
         service = retrofit.create(GoogleProximityApiInterface.class) ;
     }
 
-    protected OkHttpClient getTrustAllSSLConnectionsClient() throws Exception {
-
-        final SSLContext sslContext = SSLContext.getInstance("SSL");
-        sslContext.init(null, getTrustAllCertsTrustManager(), new java.security.SecureRandom());
-
-        // Create an ssl socket factory with our all-trusting manager
-        final SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
-
-        OkHttpClient.Builder authClientBuilder = new OkHttpClient.Builder();
-        authClientBuilder.sslSocketFactory(sslSocketFactory);
-
-        return authClientBuilder.build();
-    }
-
-    // Create a trust manager that does not validate certificate chains
-    protected static TrustManager[] getTrustAllCertsTrustManager() {
-        return new TrustManager[]{
-                new X509TrustManager() {
-                    @Override
-                    public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
-                        // this must never throw the CertificateException
-                    }
-
-                    @Override
-                    public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
-                        // this must never throw the CertificateException
-                    }
-
-                    @Override
-                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-                        return new java.security.cert.X509Certificate[]{};
-                    }
-                }
-        };
-    }
-
     /**
      * @param advertisedId
      * @return BeaconAttachment associated with given beacon.
      * @throws CorruptAttachmentException if the retrieved attachment bytes can not be marshalled into
      *         a BeaconAttachment. (e.g. change in code)
      */
-    public Single<BeaconAttachment> getBeaconAttachment(AdvertisedId advertisedId) {
+    public Maybe<String[]> getBeaconAttachment(AdvertisedId advertisedId) {
 
         final GetForObservedRequest getForObservedRequest = new GetForObservedRequest();
         getForObservedRequest.namespacedTypes = ImmutableList.of("*");
@@ -140,14 +107,20 @@ public class BeaconProximityAPI {
         String url = ENDPOINT + "beaconinfo:getforobserved?key=" + API_KEY;
 
         return service.getForObserved(url, getForObservedRequest)
-                .flatMap(getForObservedResponse -> Single.create((SingleEmitter<BeaconAttachment> subscriber) -> {
+                .flatMapMaybe(getForObservedResponse -> Maybe.create((MaybeEmitter<String[]> subscriber) -> {
 
                     if (getForObservedResponse.beacons != null &&
                         getForObservedResponse.beacons.size() > 0 &&
                         null != getForObservedResponse.beacons.get(0).attachments) {
 
                         try {
-                            subscriber.onSuccess(BeaconAttachment.renderFromBytes(Base64.decode(getForObservedResponse.beacons.get(0).attachments.get(0).data, Base64.DEFAULT)));
+
+                            ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(Base64.decode(getForObservedResponse.beacons.get(0).attachments.get(0).data, Base64.DEFAULT));
+                            ObjectInputStream objectIn = new ObjectInputStream(byteArrayInputStream);
+
+                            String[] payload = (String[]) objectIn.readObject();
+
+                            subscriber.onSuccess(payload);
                         } catch (InvalidClassException | ClassNotFoundException e) {
                             Log.e(TAG, "Exception while fetching attachments (corruption)", e);
                             // This means the attachment is dead to us, so delete it...
@@ -158,7 +131,7 @@ public class BeaconProximityAPI {
                             subscriber.onError(e);
                         }
                     } else {
-                        subscriber.onSuccess(null);
+                        subscriber.onComplete();
                     }
                 }))
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
@@ -205,11 +178,13 @@ public class BeaconProximityAPI {
     }
 
     public Single<AttachmentInfo> createAttachment(AttachmentInfo attachment,
-                                                       String beaconName,
-                                                       String googleAccountToken) {
+                                                   String beaconName,
+                                                   String googleAccountToken) {
 
         return service.createAttachment(attachment, beaconName, "Bearer " + googleAccountToken);
     }
+
+    public static class CorruptAttachmentException extends Exception {}
 
     private interface GoogleProximityApiInterface {
 
@@ -237,5 +212,39 @@ public class BeaconProximityAPI {
                                                 @Header("Authorization") String authorization);
     }
 
-    public static class CorruptAttachmentException extends Exception {}
+    private OkHttpClient getTrustAllSSLConnectionsClient() throws Exception {
+
+        final SSLContext sslContext = SSLContext.getInstance("SSL");
+        sslContext.init(null, getTrustAllCertsTrustManager(), new java.security.SecureRandom());
+
+        // Create an ssl socket factory with our all-trusting manager
+        final SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
+
+        OkHttpClient.Builder authClientBuilder = new OkHttpClient.Builder();
+        authClientBuilder.sslSocketFactory(sslSocketFactory);
+
+        return authClientBuilder.build();
+    }
+
+    // Create a trust manager that does not validate certificate chains
+    private static TrustManager[] getTrustAllCertsTrustManager() {
+        return new TrustManager[]{
+                new X509TrustManager() {
+                    @Override
+                    public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
+                        // this must never throw the CertificateException
+                    }
+
+                    @Override
+                    public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {
+                        // this must never throw the CertificateException
+                    }
+
+                    @Override
+                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+                        return new java.security.cert.X509Certificate[]{};
+                    }
+                }
+        };
+    }
 }

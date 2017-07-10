@@ -10,8 +10,8 @@ import android.widget.RemoteViews;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
-import com.ndipatri.iot.roboButton.dagger.daos.ButtonDao;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -21,9 +21,6 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import io.realm.Realm;
-import io.realm.RealmResults;
-
-import static android.media.ToneGenerator.TONE_DTMF_0;
 
 /**
  * Responsible for displaying button notifications for nearby buttons when the

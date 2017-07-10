@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.dagger.daos;
+package com.ndipatri.iot.roboButton.daos;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;

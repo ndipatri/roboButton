@@ -2,7 +2,6 @@ package com.ndipatri.iot.googleproximity.models.api;
 
 import android.util.Base64;
 
-import com.ndipatri.iot.googleproximity.models.EddystoneBeacon;
 import com.ndipatri.iot.googleproximity.utils.ByteUtils;
 
 public class Beacon {

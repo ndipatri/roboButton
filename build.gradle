@@ -16,7 +16,7 @@ allprojects {
         currentBuildToolsVersion = "25.0.2"
         currentSupportLibVersion = "25.1.0"
         currentCompileSdkVersion = 25
-        currentMinSdkVersion = 23
+        currentMinSdkVersion = 24
         currentTargetSdkVersion = 25
     }
 }

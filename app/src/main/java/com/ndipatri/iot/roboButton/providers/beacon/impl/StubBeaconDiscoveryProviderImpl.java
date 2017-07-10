@@ -1,12 +1,12 @@
-package com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.impl;
+package com.ndipatri.iot.roboButton.providers.beacon.impl;
 
 import android.content.Context;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.dagger.bluetooth.discovery.interfaces.BeaconDiscoveryProvider;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import org.altbeacon.beacon.Identifier;

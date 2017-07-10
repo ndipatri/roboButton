@@ -15,7 +15,7 @@ import android.view.MenuItem;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
 import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;

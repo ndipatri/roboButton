@@ -2,6 +2,7 @@ package com.ndipatri.iot.googleproximity.container;
 
 import android.content.Context;
 
+import com.ndipatri.iot.googleproximity.GoogleProximity;
 import com.ndipatri.iot.googleproximity.activities.AuthenticationActivity;
 
 import javax.inject.Singleton;

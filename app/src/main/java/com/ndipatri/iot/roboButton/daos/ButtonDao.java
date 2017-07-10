@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.dagger.daos;
+package com.ndipatri.iot.roboButton.daos;
 
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;

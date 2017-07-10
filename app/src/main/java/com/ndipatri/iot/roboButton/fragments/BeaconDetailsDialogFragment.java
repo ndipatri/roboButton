@@ -26,10 +26,11 @@ import com.google.android.gms.location.places.Places;
 import com.google.android.gms.location.places.ui.PlacePicker;
 import com.google.common.base.Optional;
 import com.google.common.base.Strings;
-import com.ndipatri.iot.googleproximity.container.GoogleProximity;
+import com.ndipatri.iot.googleproximity.GoogleProximity;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.dagger.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.daos.BeaconDao;
+import com.ndipatri.iot.roboButton.models.RoboButtonAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -249,10 +250,11 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
     private void updateBeacon(final EddystoneBeacon updatedBeacon) {
 
-        GoogleProximity.getInstance().updateBeacon(updatedBeacon.getAdvertiseId(),
-                                                   updatedBeacon.getDescription(),
-                                                   updatedBeacon.getDistanceThreshold(),
-                                                   updatedBeacon.getPlaceId())
+        RoboButtonAttachment updatedAttachment = new RoboButtonAttachment(updatedBeacon);
+
+        GoogleProximity.getInstance()
+                .updateBeacon(updatedBeacon.getAdvertiseId(),
+                              updatedAttachment.getAttachment())
                 .subscribe(new CompletableObserver() {
             @Override
             public void onSubscribe(Disposable updateDisposable) {}

@@ -15,12 +15,10 @@ import com.google.android.gms.common.GooglePlayServicesUtil;
 import com.google.android.gms.common.SignInButton;
 import com.ndipatri.iot.googleproximity.BeaconProximityHelper;
 import com.ndipatri.iot.googleproximity.R;
-import com.ndipatri.iot.googleproximity.container.GoogleProximity;
+import com.ndipatri.iot.googleproximity.GoogleProximity;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
 import io.reactivex.SingleObserver;
 import io.reactivex.disposables.Disposable;
 
