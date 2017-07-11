@@ -70,7 +70,7 @@
 
     <application
         android:name=".RBApplication"
-        android:allowBackup="false"
+        android:allowBackup="true"
         android:icon="@drawable/green_button"
         android:label="RoboButton"
         android:theme="@style/AppTheme"

@@ -10,6 +10,7 @@ allprojects {
             dirs 'aars'
         }
         jcenter()
+        maven { url 'https://dl.bintray.com/ndipatri/maven' }
     }
     ext {
         currentGradleVersion = "2.14.1"
