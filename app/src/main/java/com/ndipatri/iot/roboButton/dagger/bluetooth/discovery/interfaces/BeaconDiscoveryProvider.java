@@ -127,7 +127,7 @@ public abstract class BeaconDiscoveryProvider {
                     existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
                     existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
                     existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
-                    existingBeacon.getPlaceId().equals(beacon.getPlaceId())) {
+                    ((null != existingBeacon.getPlaceId()) && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
                     beaconUpdated = false;
                 }
