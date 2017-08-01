@@ -88,8 +88,8 @@ public class MainActivity extends RoboBaseActivity {
     }
 
     @Override
-    protected void finishUserPermissionCheck() {
-        super.finishUserPermissionCheck();
+    protected void successfullyFulfilledRequirements() {
+        super.successfullyFulfilledRequirements();
 
         realm = Realm.getDefaultInstance();
         nearbyBeacons = beaconDao.getNearbyBeacons(realm);
