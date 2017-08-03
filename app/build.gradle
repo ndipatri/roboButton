@@ -176,5 +176,5 @@ dependencies {
     apt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
     provided 'javax.annotation:jsr250-api:1.0'
 
-    compile 'com.ndipatri.iot:lib-google-proximity:1.5'
+    compile 'com.ndipatri.iot:lib-google-proximity:1.9'
 }

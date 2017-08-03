@@ -6,7 +6,7 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity;
-import com.ndipatri.iot.roboButton.providers.beacon.impl.AltBeaconDiscoveryProviderImpl;
+import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.daos.BeaconDao;
@@ -28,7 +28,7 @@ import dagger.Component;
 @Component(modules = {RBModule.class})
 public interface ObjectGraph {
 
-    void inject(AltBeaconDiscoveryProviderImpl thingy);
+    void inject(BeaconDiscoveryProviderImpl thingy);
 
     void inject(RBApplication thingy);
 
