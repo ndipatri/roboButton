@@ -20,8 +20,6 @@ public abstract class BeaconDiscoveryProvider {
 
     private static RoboLogger Log = new RoboLogger(BeaconDiscoveryProvider.class);
 
-    private final Subject<Boolean> discoverySubject = PublishSubject.create();
-
     protected final Context context;
     protected final BeaconDao beaconDao;
 
@@ -38,9 +36,6 @@ public abstract class BeaconDiscoveryProvider {
         beaconDao.declareAllLost();
     }
 
-    public Observable<Boolean> getBeaconDiscoveryStateChange() {
-        return discoverySubject.distinctUntilChanged();
-    }
 
     public void startBeaconDiscovery() {
 
@@ -49,14 +44,12 @@ public abstract class BeaconDiscoveryProvider {
             return;
         }
 
-        discoverySubject.onNext(true);
         onStartBeaconDiscovery();
     }
 
     public void stopBeaconDiscovery() {
         beaconDao.declareAllLost();
         onStopBeaconDiscovery();
-        discoverySubject.onNext(false);
     }
 
     // It is assumed the passed beacon is a DTO (detached)
@@ -125,13 +118,14 @@ public abstract class BeaconDiscoveryProvider {
                 EddystoneBeacon existingBeacon = existingBeaconOptional.get();
 
                 if (existingBeacon.getDistanceThreshold().equals(beacon.getDistanceThreshold()) &&
-                        existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
-                        existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
-                        existingBeacon.getDescription().equals(beacon.getDescription()) &&
-                        existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
-                        existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
-                        existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
-                        ((null != beacon.getPlaceId()) && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
+                    existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
+                    existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
+                    existingBeacon.getDescription().equals(beacon.getDescription()) &&
+                    existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
+                    existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
+                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
+                    (null == beacon.getPlaceId() && null == existingBeacon.getPlaceId()) &&
+                    (null != beacon.getPlaceId() && null != existingBeacon.getPlaceId() && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
                     beaconUpdated = false;
                 }

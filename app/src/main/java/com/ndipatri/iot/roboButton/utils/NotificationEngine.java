@@ -5,6 +5,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.support.v4.app.NotificationCompat;
 import android.widget.RemoteViews;
 
 import com.ndipatri.iot.roboButton.R;
@@ -73,6 +74,7 @@ public class NotificationEngine {
 
             // Determine current notifications due to nearby buttons ...
             Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+            Log.d("Nearby buttons(" + nearbyButtons + ").");
             for (Button nearbyButton : nearbyButtons) {
                 int notificationId = sendButtonStateNotification(nearbyButton);
                 existingNotifications.add(notificationId);
@@ -139,50 +141,59 @@ public class NotificationEngine {
 
         Log.d("Sending notification for state '" + button.getState() + "'.");
 
-        StringBuilder sbuf = new StringBuilder("");
-
+        StringBuilder descSBuf = new StringBuilder("Nearby ");
+        descSBuf.append(button.getName());
         if (button.getState().equals(ButtonState.disabled.name())) {
-            sbuf.append(" enable ");
+            descSBuf.append(" is disabled.");
         } else {
-            sbuf.append("Turn");
-            sbuf.append(button.isOff() ? " on " : " off ");
+            descSBuf.append(" is ");
+            descSBuf.append(button.isOff() ? "off." : "on.");
         }
+        String buttonDescription = descSBuf.toString();
 
-        sbuf.append(button.getName()).append(" near ");
-        sbuf.append(button.getAssociatedBeacon().getDescription()).append(".");
+        StringBuilder actionSBuf = new StringBuilder("");
+        if (button.getState().equals(ButtonState.disabled.name())) {
+            actionSBuf.append("enable");
+        } else {
+            actionSBuf.append("Turn");
+            actionSBuf.append(button.isOff() ? " on " : " off ");
+        }
+        String actionDescription = actionSBuf.toString();
 
         int notificationId = button.getId().hashCode();
 
         // construct the Notification object.
-        Notification.Builder builder = new Notification.Builder(context);
-        builder.setWhen(System.currentTimeMillis());
-        builder.setSmallIcon(ButtonState.valueOf(button.getState()).smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
-        builder.setAutoCancel(true);
-        builder.setGroup(RBApplication.getInstance().getPackageName());
-        builder.setOnlyAlertOnce(true);
+        NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context);
+        notificationBuilder.setWhen(System.currentTimeMillis());
+        notificationBuilder.setSmallIcon(ButtonState.valueOf(button.getState()).smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
+        notificationBuilder.setContentText(buttonDescription);
+        notificationBuilder.setAutoCancel(true);
+        notificationBuilder.setGroup(RBApplication.getInstance().getPackageName());
+        notificationBuilder.setOnlyAlertOnce(true);
 
-        builder.setVibrate(new long[]{0,     // start immediately
+        notificationBuilder.setVibrate(new long[]{0,     // start immediately
                 200,   // on
                 1000,  // off
                 200,   // on
                 -1});  // no repeat
 
-        Notification notification = builder.build();
-
-        RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
-        contentView.setImageViewResource(R.id.buttonImageView, ButtonState.valueOf(button.getState()).smallDrawableResourceId);
-        contentView.setTextViewText(R.id.detailTextView, sbuf.toString());
-        notification.contentView = contentView;
+        Intent activityIntent = new Intent(context, MainActivity.class);
+        PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notificationId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+        notificationBuilder.setContentIntent(launchPendingIntent);
 
         Intent toggleIntent = new Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION);
         toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.getId());
         PendingIntent togglePendingIntent = PendingIntent.getBroadcast(context, notificationId, toggleIntent, PendingIntent.FLAG_CANCEL_CURRENT);
 
-        contentView.setOnClickPendingIntent(R.id.detailTextView, togglePendingIntent);
+        NotificationCompat.Action.Builder actionBuilder = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_call, actionDescription, togglePendingIntent);
+        notificationBuilder.addAction(actionBuilder.build());
 
-        Intent activityIntent = new Intent(context, MainActivity.class);
-        PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notificationId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);
-        contentView.setOnClickPendingIntent(R.id.buttonImageView, launchPendingIntent);
+        RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
+        contentView.setImageViewResource(R.id.buttonImageView, ButtonState.valueOf(button.getState()).smallDrawableResourceId);
+        contentView.setTextViewText(R.id.detailTextView, buttonDescription);
+        notificationBuilder.setCustomContentView(contentView);
+
+        Notification notification = notificationBuilder.build();
 
         notificationManager.notify(notificationId, notification);
 

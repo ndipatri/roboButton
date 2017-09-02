@@ -277,7 +277,7 @@ public class SystemStateService extends Service {
             bluetoothProvider.isBluetoothEnabled() &&
                 isProximalContextEnabled &&
                 (isAppForegrounded ||
-                 (nearGeoBeacons && (isScreenOn || inMotion)))) {
+                        (nearGeoBeacons && (isScreenOn || inMotion)))) {
 
             // We want to search for beacons even if proximalContext is
             // disabled as we display nearby beacon information regardless.

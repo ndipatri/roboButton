@@ -78,7 +78,6 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
     protected void onStopBeaconDiscovery() {
         Log.d("Stopping AltBeacon discovery...");
 
-        beaconDao.declareAllLost();
         nearbyBeaconDisposable.dispose();
         GoogleProximity.getInstance().stopBeaconScanning();
 

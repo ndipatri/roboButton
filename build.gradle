@@ -11,14 +11,18 @@ allprojects {
         }
         jcenter()
         maven { url 'https://dl.bintray.com/ndipatri/maven' }
+
+        maven {
+            url "https://maven.google.com"
+        }
     }
     ext {
         currentGradleVersion = "2.14.1"
-        currentBuildToolsVersion = "25.0.2"
-        currentSupportLibVersion = "25.1.0"
-        currentCompileSdkVersion = 25
-        currentMinSdkVersion = 24
-        currentTargetSdkVersion = 25
+        currentBuildToolsVersion = "26.0.1"
+        currentSupportLibVersion = "26.0.2"
+        currentCompileSdkVersion = 26
+        currentMinSdkVersion = 23
+        currentTargetSdkVersion = 26
     }
 }
 

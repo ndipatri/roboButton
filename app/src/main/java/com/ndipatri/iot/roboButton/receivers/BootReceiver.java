@@ -14,6 +14,9 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Log.d("Starting MonitoringService ...");
+
+        // The idea here is we start our service in the foreground and if we quickly
+        // stop if we're found not to be in a geoFence...
         context.startService(new Intent(context, SystemStateService.class));
     }
 }
