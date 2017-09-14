@@ -107,20 +107,6 @@ public class RBApplication extends Application {
         getAutoModeEnabled().set(autoModeEnabledFlag);
     }
 
-    public boolean isProximalContextEnabled() {
-        //noinspection ConstantConditions
-        // default value guaranteed
-        return getProximalContextEnabled().get();
-    }
-
-    public Preference<Boolean> getProximalContextEnabled() {
-        return sharedPreferences.getBoolean("PROXIMAL_CONTEXT_ENABLED_FLAG", getResources().getBoolean(R.bool.proximal_context_enabled_default));
-    }
-
-    public void setProximalContextEnabled(final boolean proximalContextEnabledFlag) {
-        getProximalContextEnabled().set(proximalContextEnabledFlag);
-    }
-
     public boolean isScreenOn() {
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH && powerManager.isInteractive() || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH && powerManager.isScreenOn();

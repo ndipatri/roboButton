@@ -41,14 +41,14 @@ import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_EXIT;
 
-public class GeoLocationHelper {
+public class GeoLocatedBeaconScanner {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
     public static final int GEO_FENCE_RADIUS_METERS = 500;
     public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 120000;
 
-    private static RoboLogger LOG = new RoboLogger(GeoLocationHelper.class);
+    private static RoboLogger LOG = new RoboLogger(GeoLocatedBeaconScanner.class);
 
     protected GoogleApiClient googleApiClient;
 
@@ -71,7 +71,7 @@ public class GeoLocationHelper {
 
     private boolean nearBeacon = false;
 
-    public GeoLocationHelper(Context context, BeaconDao beaconDao) {
+    public GeoLocatedBeaconScanner(Context context, BeaconDao beaconDao) {
         this.context = context;
         this.beaconDao = beaconDao;
 

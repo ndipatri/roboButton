@@ -10,18 +10,20 @@ import android.widget.Toast;
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
-import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
-import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
-import com.ndipatri.iot.roboButton.utils.NotificationEngine;
-import com.ndipatri.iot.roboButton.utils.RoboLogger;
+import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
+import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
+import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
+import java.util.Collection;
 
 import javax.inject.Inject;
 
@@ -48,7 +50,7 @@ public class SystemStateService extends Service {
     MotionDetector motionDetector;
 
     @Inject
-    GeoLocationHelper geoLocationHelper;
+    GeoLocatedBeaconScanner geoLocatedBeaconScanner;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -60,7 +62,7 @@ public class SystemStateService extends Service {
     protected ParticleCloudHelper particleCloudHelper;
 
     @Inject
-    protected NotificationEngine notificationEngine;
+    protected NotificationGenerator notificationGenerator;
 
     @Inject
     protected BeaconDao beaconDao;
@@ -83,7 +85,6 @@ public class SystemStateService extends Service {
     private Disposable appWatcherDisposable;
     private Disposable bluetoothStateChangeDisposable;
     private Disposable buttonToggleDisposable;
-    private Disposable proximalContextChangedDisposable;
     private Disposable geoLocationEventDisposable;
 
     private boolean inMotion;
@@ -107,8 +108,6 @@ public class SystemStateService extends Service {
 
         realm = Realm.getDefaultInstance();
 
-        notificationEngine.start();
-
         registerForNearbyBeacons();
 
         registerForNearbyButtons();
@@ -118,19 +117,74 @@ public class SystemStateService extends Service {
         appWatcherDisposable = registerForAppWatcherChanged();
         bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast();
         buttonToggleDisposable = registerForButtonToggleBroadcast();
-        proximalContextChangedDisposable = registerForProximalContextChanged();
         geoLocationEventDisposable = registerForGeoLocationEvents();
 
         configureProvidersBasedOnSystemStateChange();
     }
 
+    // Recall that this can be called multiple times during the lifetime of the app ...
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+
+        Log.d("onStartCommand()");
+
+        updateServiceState();
+
+        return START_REDELIVER_INTENT;
+    }
+
+    private void updateServiceState() {
+        NotificationGenerator.GeneratedNotification foregroundNotification = null;
+
+        if (RBApplication.getInstance().isInBackground()) {
+
+            // If in the background, we'll need a notification to foreground this service...
+
+            Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+            Log.d("Nearby buttons(" + nearbyButtons + ").");
+            for (Button nearbyButton : nearbyButtons) {
+
+                // we're close to at least one RoboButton!
+
+                int notificationId = nearbyButton.getId().hashCode();
+
+                foregroundNotification = notificationGenerator.generateButtonStateNotification(nearbyButton, notificationId);
+                Log.d("Generated notification for button (" + notificationId + ") ...");
+
+                break; // NJD TODO - for now create single notification for buttons.. we'll figure out notification groups
+                // later
+            }
+
+            if (null == foregroundNotification && beaconDiscoveryProvider.isScanning()) {
+
+                // We're scanning for beacons ...
+                foregroundNotification = notificationGenerator.generateBeaconScanningNotification();
+                Log.d("Generated notification for beacon scanning ...");
+            }
+
+            if (null == foregroundNotification) {
+
+                // At the very least, we're monitoring geo-fenced beacons
+                foregroundNotification = notificationGenerator.generateGeoFencingNotification();
+            }
+        }
+
+        configureProvidersBasedOnSystemStateChange();
+
+        if (null != foregroundNotification) {
+            Log.d("Pending notification.  Foregrounding service.");
+
+            startForeground(foregroundNotification.notificationId, foregroundNotification.notification);
+        }
+    }
+
     private void registerForNearbyButtons() {
         nearbyButtons = buttonDao.getAllNearbyButtons(realm);
-        nearbyButtons.addChangeListener(element -> notificationEngine.updateNotifications());
+        nearbyButtons.addChangeListener(element -> updateServiceState());
     }
 
     private Disposable registerForGeoLocationEvents() {
-        return geoLocationHelper.getGeoLocationEvents().subscribe(
+        return geoLocatedBeaconScanner.getGeoLocationEvents().subscribe(
                 nearGeoLocatedBeacon -> {
                     if (nearGeoLocatedBeacon) {
                         Log.d("We are near a geoLocated beacon.");
@@ -202,13 +256,6 @@ public class SystemStateService extends Service {
         });
     }
 
-    private Disposable registerForProximalContextChanged() {
-        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
-            Log.d("ProximalContextEnabled change detected (" + proximalContextEnabled + ") ...");
-            configureProvidersBasedOnSystemStateChange();
-        });
-    }
-
     @Override
     public void onDestroy() {
         super.onDestroy();
@@ -219,8 +266,6 @@ public class SystemStateService extends Service {
         particleCloudHelper.unsubscribeFromCloudEvents();
 
         realm.close();
-
-        notificationEngine.stop();
 
         if (null != motionDisposable) {
             motionDisposable.dispose();
@@ -242,10 +287,6 @@ public class SystemStateService extends Service {
             buttonToggleDisposable.dispose();
         }
 
-        if (null != proximalContextChangedDisposable) {
-            proximalContextChangedDisposable.dispose();
-        }
-
         if (null != geoLocationEventDisposable) {
             geoLocationEventDisposable.dispose();
         }
@@ -254,37 +295,22 @@ public class SystemStateService extends Service {
         unregisterForNearbyBeacons();
     }
 
-    // Recall that this can be called multiple times during the lifetime of the app...
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-
-        Log.d("onStartCommand()");
-
-        configureProvidersBasedOnSystemStateChange();
-
-        return START_STICKY;
-    }
-
     protected void configureProvidersBasedOnSystemStateChange() {
 
         boolean shouldListenForButtonEvents = false;
         boolean shouldSearchForBeacons = false;
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
         boolean isAppForegrounded = !RBApplication.getInstance().isInBackground();
-        boolean isProximalContextEnabled = RBApplication.getInstance().isProximalContextEnabled();
 
         if (bluetoothProvider.isBluetoothSupported() &&
             bluetoothProvider.isBluetoothEnabled() &&
-                isProximalContextEnabled &&
                 (isAppForegrounded ||
                         (nearGeoBeacons && (isScreenOn || inMotion)))) {
 
-            // We want to search for beacons even if proximalContext is
-            // disabled as we display nearby beacon information regardless.
             shouldSearchForBeacons = true;
         }
 
-        if (isScreenOn || (isProximalContextEnabled && inMotion)) {
+        if (isScreenOn || inMotion) {
             shouldListenForButtonEvents = true;
         }
 
@@ -301,8 +327,6 @@ public class SystemStateService extends Service {
             Log.d("Stopping beacon scanning...");
             beaconDiscoveryProvider.stopBeaconDiscovery();
         }
-
-        notificationEngine.updateNotifications();
     }
 
     public void toggleButton(String buttonId) {
@@ -382,11 +406,10 @@ public class SystemStateService extends Service {
 
             String desiredState = null;
 
-            if (RBApplication.getInstance().isProximalContextEnabled() &&
-                    RBApplication.getInstance().isAutoModeEnabled() &&
-                    connectedButton.isAutoMode() &&
-                    null != connectedButton.getAssociatedBeacon() &&
-                    connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
+            if ( RBApplication.getInstance().isAutoModeEnabled() &&
+                 connectedButton.isAutoMode() &&
+                 null != connectedButton.getAssociatedBeacon() &&
+                 connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
                 if (connectedButton.getAssociatedBeacon().isInRange()) {
                     Log.d("Button is nearby... (" + connectedButton + ").");

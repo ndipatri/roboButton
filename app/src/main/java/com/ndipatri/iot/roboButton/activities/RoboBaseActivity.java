@@ -2,6 +2,7 @@ package com.ndipatri.iot.roboButton.activities;
 
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -61,7 +62,15 @@ public class RoboBaseActivity extends RequirementsActivity {
 
         userRequestTimeoutDisposable = registerForUserRequestTimeoutBroadcast();
 
-        startService(new Intent(this, SystemStateService.class));
+        // The idea here is we start our service in the foreground but we'll eventually
+        // stop if we're found not to be in a geoFence...
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(new Intent(this, SystemStateService.class));
+        } else {
+            // The understanding is that this service will soon promote itself to foreground
+            startService(new Intent(this, SystemStateService.class));
+        }
     }
 
     protected boolean isProximalContextEnabled() {

@@ -3,9 +3,12 @@ package com.ndipatri.iot.roboButton.receivers;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
+
+import static com.ndipatri.iot.roboButton.services.SystemStateService.MONITOR_GEOFENCE_ACTION;
 
 public class BootReceiver extends BroadcastReceiver {
 
@@ -15,8 +18,13 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Log.d("Starting MonitoringService ...");
 
-        // The idea here is we start our service in the foreground and if we quickly
-        // stop if we're found not to be in a geoFence...
-        context.startService(new Intent(context, SystemStateService.class));
+        Intent serviceIntent = new Intent(context, SystemStateService.class);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(serviceIntent);
+        } else {
+            // The understanding is that this service will soon promote itself to foreground
+            context.startService(serviceIntent);
+        }
     }
 }

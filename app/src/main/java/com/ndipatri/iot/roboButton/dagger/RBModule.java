@@ -15,8 +15,8 @@ import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
-import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
-import com.ndipatri.iot.roboButton.utils.NotificationEngine;
+import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
+import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
 import javax.inject.Singleton;
@@ -47,8 +47,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    NotificationEngine provideNotificationHelper(ButtonDao buttonDao, BeaconDiscoveryProvider beaconDiscoveryProvider) {
-        return new NotificationEngine(context, buttonDao, beaconDiscoveryProvider);
+    NotificationGenerator provideNotificationHelper(ButtonDao buttonDao, BeaconDiscoveryProvider beaconDiscoveryProvider) {
+        return new NotificationGenerator(context, buttonDao, beaconDiscoveryProvider);
     }
 
     @Provides
@@ -81,8 +81,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    GeoLocationHelper provideGeoLocationHelper(BeaconDao beaconDao) {
-        return new GeoLocationHelper(context, beaconDao);
+    GeoLocatedBeaconScanner provideGeoLocationHelper(BeaconDao beaconDao) {
+        return new GeoLocatedBeaconScanner(context, beaconDao);
     }
 
     @Provides

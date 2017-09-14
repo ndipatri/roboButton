@@ -6,7 +6,6 @@
     android:versionName="1.0.0-SNAPSHOT">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.NETWORK" />
     <uses-permission android:name="android.permission.USE_CREDENTIALS" />
@@ -22,6 +21,7 @@
 
     <!-- for now, only for phones -->
     <compatible-screens>
+
         <!-- all small size screens -->
         <screen
             android:screenDensity="ldpi"
@@ -75,7 +75,6 @@
         android:label="RoboButton"
         android:theme="@style/AppTheme"
         tools:replace="android:label">
-
         <meta-data
             android:name="com.google.android.awareness.API_KEY"
             android:value="@string/google_api_key" />
@@ -85,7 +84,6 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="@string/google_api_key" />
-
         <meta-data
             android:name="com.google.android.gms.version"
             android:value="@integer/google_play_services_version" />
@@ -95,18 +93,20 @@
             android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity
             android:name=".activities.ViewNearbyBeaconsActivity"
             android:label="Select Beacon"
             android:screenOrientation="portrait" />
 
-        <!-- I shouldn't have to do this.. This Activity comes from google-proximity
+        <!--
+             I shouldn't have to do this.. This Activity comes from google-proximity
              library.. but for some reason, that Activity won't merge into the final
-             manifest so I include here as well -->
+             manifest so I include here as well
+        -->
         <activity
             android:name="com.ndipatri.iot.googleproximity.activities.AuthenticationActivity"
             android:label="Authentication Required"
@@ -116,9 +116,11 @@
             android:name=".services.SystemStateService"
             android:exported="false" />
 
-        <!-- Service that provides activity recognition data. Setting the android:exported attribute
+        <!--
+             Service that provides activity recognition data. Setting the android:exported attribute
              to "false" stops other apps from starting this service, even when using an explicit
-             intent. -->
+             intent.
+        -->
 
         <receiver android:name=".receivers.BootReceiver">
             <intent-filter>
@@ -135,5 +137,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <service
+            android:name=".services.LocationUpdateIntentService"
+            android:exported="false"></service>
     </application>
+
 </manifest>

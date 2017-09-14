@@ -1,25 +1,23 @@
 package com.ndipatri.iot.roboButton.utils;
 
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.support.v4.app.NotificationCompat;
 import android.widget.RemoteViews;
 
+import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
-import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 
 import java.util.Collection;
-import java.util.Set;
-import java.util.TreeSet;
 
 import io.realm.Realm;
 
@@ -29,23 +27,20 @@ import io.realm.Realm;
  *
  * Notifications are only used when application is using 'Proximal Context'
  */
-public class NotificationEngine {
+public class NotificationGenerator {
 
-    private static RoboLogger Log = new RoboLogger(NotificationEngine.class);
+    private static RoboLogger Log = new RoboLogger(NotificationGenerator.class);
 
     private Context context;
-
-    private Realm realm;
 
     private ButtonDao buttonDao;
 
     private BeaconDiscoveryProvider beaconDiscoveryProvider;
 
-    private Set<Integer> existingNotifications = new TreeSet<>();
+    private static final int GEO_LOCATED_BEACON_SCAN_NOTIFICATION_ID = 998;
+    private static final int EDDYSTONE_BEACON_SCAN_NOTIFICATION_ID = 999;
 
-    private NotificationManager notificationManager;
-
-    public NotificationEngine(final Context context, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
+    public NotificationGenerator(final Context context, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
         this.context = context;
         this.buttonDao = buttonDao;
         this.beaconDiscoveryProvider = beaconDiscoveryProvider;
@@ -53,62 +48,15 @@ public class NotificationEngine {
         ((RBApplication) RBApplication.getInstance().getApplicationContext()).getGraph().inject(this);
     }
 
-    public void start() {
-        realm = Realm.getDefaultInstance();
+    public GeneratedNotification generateGeoFencingNotification() {
 
-        notificationManager = (NotificationManager) RBApplication.getInstance().getSystemService(Context.NOTIFICATION_SERVICE);
+        // NJD TODO - for now, make them the same notification.. not sure if a new one is
+        // necessary.
+        return generateBeaconScanningNotification();
     }
 
-    public void stop() {
-        realm.close();
-    }
-
-    public void updateNotifications() {
-
-        Log.d("Updating notifications...");
-        if (RBApplication.getInstance().isInBackground() && RBApplication.getInstance().isProximalContextEnabled()) {
-
-            // Remember previous notifications
-            Set<Integer> previousNotifications = new TreeSet<>(existingNotifications);
-            existingNotifications.clear();
-
-            // Determine current notifications due to nearby buttons ...
-            Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
-            Log.d("Nearby buttons(" + nearbyButtons + ").");
-            for (Button nearbyButton : nearbyButtons) {
-                int notificationId = sendButtonStateNotification(nearbyButton);
-                existingNotifications.add(notificationId);
-                Log.d("Notifying for button (" + notificationId + ") ...");
-            }
-
-            if (existingNotifications.isEmpty()) {
-                // Determine current notifications due to beacon scanning ...
-                if (beaconDiscoveryProvider.isScanning()) {
-                    // NJD TODO - this will make people hate me
-                    //ToneHelper.playTone(TONE_DTMF_0, 250);
-                    int notificationId = sendBeaconScanningNotification();
-                    existingNotifications.add(notificationId);
-                    Log.d("Notifying for beacon scanning (" + notificationId + ") ...");
-                }
-            }
-
-            // Remove expired notifications.
-            previousNotifications.removeAll(existingNotifications);
-            for (Integer expiredNotificationId : previousNotifications) {
-                Log.d("Removing notification for button (" + expiredNotificationId + ") ...");
-                notificationManager.cancel(expiredNotificationId);
-            }
-        } else {
-            Log.d("Clearing notification for all buttons.");
-            notificationManager.cancelAll();
-            existingNotifications.clear();
-        }
-    }
-
-    private Integer sendBeaconScanningNotification() {
+    public GeneratedNotification generateBeaconScanningNotification() {
         Log.d("Sending notification for beacon scanning.");
-
-        int notificationId = 999; // hard coded for beacon scanning notification
 
         // construct the Notification object.
         Notification.Builder builder = new Notification.Builder(context);
@@ -117,6 +65,7 @@ public class NotificationEngine {
         builder.setAutoCancel(true);
         builder.setGroup(RBApplication.getInstance().getPackageName());
         builder.setOnlyAlertOnce(false);
+        builder.setPriority(Notification.PRIORITY_HIGH);
 
         builder.setLights(0xFFff0000, 100, 100);
 
@@ -128,16 +77,13 @@ public class NotificationEngine {
         notification.contentView = contentView;
 
         Intent activityIntent = new Intent(context, MainActivity.class);
-        PendingIntent launchPendingIntent = PendingIntent.getActivity(context, notificationId, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);
+        PendingIntent launchPendingIntent = PendingIntent.getActivity(context, EDDYSTONE_BEACON_SCAN_NOTIFICATION_ID, activityIntent, PendingIntent.FLAG_CANCEL_CURRENT);
         contentView.setOnClickPendingIntent(R.id.buttonImageView, launchPendingIntent);
 
-        notificationManager.notify(notificationId, notification);
-
-        return notificationId;
-
+        return new GeneratedNotification(EDDYSTONE_BEACON_SCAN_NOTIFICATION_ID, notification);
     }
 
-    private Integer sendButtonStateNotification(final Button button) {
+    public GeneratedNotification generateButtonStateNotification(final Button button, final Integer notificationId) {
 
         Log.d("Sending notification for state '" + button.getState() + "'.");
 
@@ -160,8 +106,6 @@ public class NotificationEngine {
         }
         String actionDescription = actionSBuf.toString();
 
-        int notificationId = button.getId().hashCode();
-
         // construct the Notification object.
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context);
         notificationBuilder.setWhen(System.currentTimeMillis());
@@ -170,6 +114,7 @@ public class NotificationEngine {
         notificationBuilder.setAutoCancel(true);
         notificationBuilder.setGroup(RBApplication.getInstance().getPackageName());
         notificationBuilder.setOnlyAlertOnce(true);
+        notificationBuilder.setPriority(Notification.PRIORITY_HIGH);
 
         notificationBuilder.setVibrate(new long[]{0,     // start immediately
                 200,   // on
@@ -193,10 +138,16 @@ public class NotificationEngine {
         contentView.setTextViewText(R.id.detailTextView, buttonDescription);
         notificationBuilder.setCustomContentView(contentView);
 
-        Notification notification = notificationBuilder.build();
+        return new GeneratedNotification(notificationId, notificationBuilder.build());
+    }
 
-        notificationManager.notify(notificationId, notification);
+    public static class GeneratedNotification {
+        public Notification notification;
+        public int notificationId;
 
-        return notificationId;
+        public GeneratedNotification(int notificationId, Notification notification) {
+            this.notification = notification;
+            this.notificationId = notificationId;
+        }
     }
 }

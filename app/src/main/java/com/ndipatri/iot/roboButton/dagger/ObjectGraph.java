@@ -16,9 +16,10 @@ import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
 import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
+import com.ndipatri.iot.roboButton.services.LocationUpdateReceiver;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
-import com.ndipatri.iot.roboButton.utils.NotificationEngine;
+import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 
 import javax.inject.Singleton;
 
@@ -54,7 +55,9 @@ public interface ObjectGraph {
 
     void inject(BeaconDiscoveryProvider thingy);
 
-    void inject(NotificationEngine thingy);
+    void inject(NotificationGenerator thingy);
+
+    void inject(LocationUpdateReceiver thingy);
 
     final class Initializer {
         public static ObjectGraph init(Context context) {

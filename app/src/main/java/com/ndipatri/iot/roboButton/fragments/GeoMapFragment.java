@@ -24,7 +24,7 @@ import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.GeoLocationHelper;
+import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.HashSet;
@@ -151,7 +151,7 @@ public class GeoMapFragment extends SupportMapFragment {
 
                     googleMap.addCircle(new CircleOptions()
                         .center(place.getLatLng())
-                        .radius(GeoLocationHelper.GEO_FENCE_RADIUS_METERS)
+                        .radius(GeoLocatedBeaconScanner.GEO_FENCE_RADIUS_METERS)
                         .strokeWidth(2)
                         .strokeColor(getContext().getColor(R.color.red))
                         .fillColor(getContext().getColor(R.color.light_blue_70))
