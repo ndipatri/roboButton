@@ -10,11 +10,8 @@ import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.googleproximity.activities.RequirementsActivity;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-
-import javax.inject.Inject;
 
 import io.reactivex.disposables.Disposable;
 
@@ -71,10 +68,6 @@ public class RoboBaseActivity extends RequirementsActivity {
             // The understanding is that this service will soon promote itself to foreground
             startService(new Intent(this, SystemStateService.class));
         }
-    }
-
-    protected boolean isProximalContextEnabled() {
-        return RBApplication.getInstance().isProximalContextEnabled();
     }
 
     protected boolean isAutoModeEnabled() {
