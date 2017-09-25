@@ -49,13 +49,14 @@ public class NotificationGenerator {
     }
 
     public GeneratedNotification generateGeoFencingNotification() {
-
-        // NJD TODO - for now, make them the same notification.. not sure if a new one is
-        // necessary.
-        return generateBeaconScanningNotification();
+        return generateScanningNotification(R.string.scanning_for_nearby_fences);
     }
 
     public GeneratedNotification generateBeaconScanningNotification() {
+        return generateScanningNotification(R.string.scanning_for_nearby_buttons);
+    }
+
+    private GeneratedNotification generateScanningNotification(int scanningTextResId) {
         Log.d("Sending notification for beacon scanning.");
 
         // construct the Notification object.
@@ -73,7 +74,7 @@ public class NotificationGenerator {
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
         contentView.setImageViewResource(R.id.buttonImageView, R.drawable.beacon_small);
-        contentView.setTextViewText(R.id.detailTextView, context.getString(R.string.scanning_for_nearby_buttons));
+        contentView.setTextViewText(R.id.detailTextView, context.getString(scanningTextResId));
         notification.contentView = contentView;
 
         Intent activityIntent = new Intent(context, MainActivity.class);

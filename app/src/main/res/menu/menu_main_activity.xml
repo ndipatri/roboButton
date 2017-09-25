@@ -15,9 +15,4 @@
         android:icon="@drawable/beacon_gray"
         android:title="@string/enable_auto_control" />
 
-    <item
-        android:id="@+id/toggle_proximal_context"
-        android:icon="@drawable/beacon_gray"
-        android:title="@string/enable_proximal_context" />
-
 </menu>

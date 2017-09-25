@@ -254,10 +254,6 @@ public class MainActivity extends RoboBaseActivity {
         int autoControlStringResource = isAutoModeEnabled() ? R.string.disable_auto_control : R.string.enable_auto_control;
         toggleAutoControlMenuItem.setTitle(autoControlStringResource);
 
-        MenuItem toggleProximalContextMenuItem = menu.findItem(R.id.toggle_proximal_context);
-        int proximalContexStringResource = isProximalContextEnabled() ? R.string.disable_proximal_context : R.string.enable_proximal_context;
-        toggleProximalContextMenuItem.setTitle(proximalContexStringResource);
-
         return true;
     }
 
@@ -276,12 +272,6 @@ public class MainActivity extends RoboBaseActivity {
             case R.id.toggle_auto_control:
 
                 RBApplication.getInstance().setAutoModeEnabled(!isAutoModeEnabled());
-
-                return true;
-
-            case R.id.toggle_proximal_context:
-
-                RBApplication.getInstance().setProximalContextEnabled(!isProximalContextEnabled());
 
                 return true;
 

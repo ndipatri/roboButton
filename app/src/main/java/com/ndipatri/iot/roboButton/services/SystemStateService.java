@@ -88,7 +88,7 @@ public class SystemStateService extends Service {
     private Disposable geoLocationEventDisposable;
 
     private boolean inMotion;
-    private boolean nearGeoBeacons;
+    private boolean inRoboFence;
 
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
@@ -136,6 +136,8 @@ public class SystemStateService extends Service {
     private void updateServiceState() {
         NotificationGenerator.GeneratedNotification foregroundNotification = null;
 
+        configureProvidersBasedOnSystemStateChange();
+
         if (RBApplication.getInstance().isInBackground()) {
 
             // If in the background, we'll need a notification to foreground this service...
@@ -169,12 +171,12 @@ public class SystemStateService extends Service {
             }
         }
 
-        configureProvidersBasedOnSystemStateChange();
-
         if (null != foregroundNotification) {
             Log.d("Pending notification.  Foregrounding service.");
 
             startForeground(foregroundNotification.notificationId, foregroundNotification.notification);
+        } else {
+            Log.d("No Pending notifications. Not promoting service to foreground.");
         }
     }
 
@@ -187,20 +189,20 @@ public class SystemStateService extends Service {
         return geoLocatedBeaconScanner.getGeoLocationEvents().subscribe(
                 nearGeoLocatedBeacon -> {
                     if (nearGeoLocatedBeacon) {
-                        Log.d("We are near a geoLocated beacon.");
+                        Log.d("We are near a geoLocated beacons.");
 
-                        nearGeoBeacons = true;
+                        inRoboFence = true;
 
                         motionDetector.startMotionSensor();
                     } else {
-                        Log.d("We are far from a geoLocated beacon.");
+                        Log.d("We are far from a geoLocated beacons.");
                         motionDetector.stopMotionSensor();
 
-                        nearGeoBeacons = false;
+                        inRoboFence = false;
                         inMotion = false;
                     }
 
-                    configureProvidersBasedOnSystemStateChange();
+                    updateServiceState();
                 },
 
                 throwable -> {
@@ -213,7 +215,7 @@ public class SystemStateService extends Service {
                 inMotion -> {
                     Log.d("New Motion Sample (inMotionNearGeoBeacons='" + inMotion + "')");
                     SystemStateService.this.inMotion = inMotion;
-                    configureProvidersBasedOnSystemStateChange();
+                    updateServiceState();
                 },
 
                 throwable -> {
@@ -228,12 +230,12 @@ public class SystemStateService extends Service {
 
         return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe(intent -> {
             Log.d("ScreenWakeBroadcast received ...");
-            configureProvidersBasedOnSystemStateChange();
+            updateServiceState();
         });
     }
 
     private Disposable registerForAppWatcherChanged() {
-        return applicationWatcher.getAppState().subscribe(app_state -> configureProvidersBasedOnSystemStateChange());
+        return applicationWatcher.getAppState().subscribe(app_state -> updateServiceState());
     }
 
     private Disposable registerForBluetoothStateChangeBroadcast() {
@@ -242,7 +244,7 @@ public class SystemStateService extends Service {
 
         return RxBroadcast.fromBroadcast(this, filter).subscribe(intent -> {
             Log.d("BluetoothStateChangeBroadcast received ...");
-            configureProvidersBasedOnSystemStateChange();
+            updateServiceState();
         });
     }
 
@@ -302,10 +304,9 @@ public class SystemStateService extends Service {
         boolean isScreenOn = RBApplication.getInstance().isScreenOn();
         boolean isAppForegrounded = !RBApplication.getInstance().isInBackground();
 
-        if (bluetoothProvider.isBluetoothSupported() &&
-            bluetoothProvider.isBluetoothEnabled() &&
-                (isAppForegrounded ||
-                        (nearGeoBeacons && (isScreenOn || inMotion)))) {
+        if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled() &&
+           (isAppForegrounded ||
+           (inRoboFence && (isScreenOn || inMotion)))) {
 
             shouldSearchForBeacons = true;
         }

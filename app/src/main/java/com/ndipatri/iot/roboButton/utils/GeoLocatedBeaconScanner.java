@@ -89,6 +89,7 @@ public class GeoLocatedBeaconScanner {
 
     // Register for changes to what beacons have been 'geo located' with a placeId.
     private RealmResults<EddystoneBeacon> registerForGeoLocatedBeacons() {
+
         RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
         geoLocatedBeacons.addChangeListener(updatedGeoLocatedBeacons -> {
             processNewGeoLocatedBeaconUpdate(updatedGeoLocatedBeacons);
@@ -144,7 +145,7 @@ public class GeoLocatedBeaconScanner {
                                      new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
 
                 LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
-                nearBeacon = false;
+
                 for (PlaceLikelihood likelihood : placeLikelihoods) {
                     // if it's remotely close, we'll take it.
                     nearBeacon = true;

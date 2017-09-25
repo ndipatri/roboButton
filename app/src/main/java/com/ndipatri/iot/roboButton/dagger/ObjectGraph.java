@@ -6,9 +6,6 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity;
-import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl;
-import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl;
-import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
@@ -16,7 +13,9 @@ import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
 import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
-import com.ndipatri.iot.roboButton.services.LocationUpdateReceiver;
+import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl;
+import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl;
+import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
@@ -56,8 +55,6 @@ public interface ObjectGraph {
     void inject(BeaconDiscoveryProvider thingy);
 
     void inject(NotificationGenerator thingy);
-
-    void inject(LocationUpdateReceiver thingy);
 
     final class Initializer {
         public static ObjectGraph init(Context context) {

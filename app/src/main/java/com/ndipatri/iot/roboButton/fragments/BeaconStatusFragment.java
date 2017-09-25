@@ -55,7 +55,6 @@ public class BeaconStatusFragment extends Fragment {
     @Inject
     MotionDetector motionDetector;
 
-    Disposable proximalContextChangedDisposable;
     Disposable motionDisposable;
 
     public BeaconStatusFragment() {
@@ -81,7 +80,6 @@ public class BeaconStatusFragment extends Fragment {
             updateButtonVisualState();
         });
 
-        proximalContextChangedDisposable = registerForProximalContextChanged();
         motionDisposable = registerForMotionDetection();
 
         updateButtonVisualState();
@@ -95,23 +93,11 @@ public class BeaconStatusFragment extends Fragment {
             nearbyBeacons.removeAllChangeListeners();
         }
 
-        if (null != proximalContextChangedDisposable) {
-            proximalContextChangedDisposable.dispose();
-        }
-
         if (null != motionDisposable) {
             motionDisposable.dispose();
         }
 
         realm.close();
-    }
-
-    protected Disposable registerForProximalContextChanged() {
-        return RBApplication.getInstance().getProximalContextEnabled().asObservable().subscribe(proximalContextEnabled -> {
-            Log.d("ProximalContextEnabled change detected ...");
-
-            updateButtonVisualState();
-        });
     }
 
     private Disposable registerForMotionDetection() {
@@ -138,7 +124,7 @@ public class BeaconStatusFragment extends Fragment {
                 BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.getHardwareAddress());
                 dialog.show(getActivity().getSupportFragmentManager().beginTransaction(), "beacon details dialog");
             });
-            descriptionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            descriptionTextView.setAlpha(1);
 
             if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
                 temperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
@@ -146,7 +132,7 @@ public class BeaconStatusFragment extends Fragment {
             } else {
                 temperatureTextView.setVisibility(View.INVISIBLE);
             }
-            temperatureTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            temperatureTextView.setAlpha(1);
 
             int beaconDistance = closestBeacon.getCurrentDistance();
             int beaconThreshold = closestBeacon.getDistanceThreshold();
@@ -154,13 +140,13 @@ public class BeaconStatusFragment extends Fragment {
             distanceTextView.setVisibility(View.VISIBLE);
             distanceTextView.setText(Integer.toString(beaconDistance));
             distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold));
-            distanceTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            distanceTextView.setAlpha(1);
 
             thresholdTextView.setVisibility(View.VISIBLE);
             thresholdTextView.setText("(" + beaconThreshold + ")");
-            thresholdTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            thresholdTextView.setAlpha(1);
 
-            motionTextView.setAlpha(isProximalContextEnabled() ? 1 : .5f);
+            motionTextView.setAlpha(1);
 
             if (motionDetector.inMotion()) {
                 motionTextView.setVisibility(View.INVISIBLE);
@@ -187,9 +173,5 @@ public class BeaconStatusFragment extends Fragment {
         }
 
         return distanceColor;
-    }
-
-    private boolean isProximalContextEnabled() {
-        return RBApplication.getInstance().isProximalContextEnabled();
     }
 }

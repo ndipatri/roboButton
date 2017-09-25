@@ -8,8 +8,6 @@ import android.os.Build;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
-import static com.ndipatri.iot.roboButton.services.SystemStateService.MONITOR_GEOFENCE_ACTION;
-
 public class BootReceiver extends BroadcastReceiver {
 
     private static RoboLogger Log = new RoboLogger(BootReceiver.class);
