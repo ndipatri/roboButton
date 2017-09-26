@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.googleproximity.GoogleProximity;
+import com.ndipatri.iot.googleproximity.utils.BeaconScanHelper;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.daos.BeaconDao;
@@ -45,7 +46,7 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
         // A beacon with this namespace is, by definition, a roboButton beacon
         String beaconNamespaceId = context.getResources().getString(R.string.beaconNamespaceId);
 
-        GoogleProximity.getInstance().scanForNearbyBeacon(beaconNamespaceId).subscribe(new Observer<Beacon>() {
+        GoogleProximity.getInstance().scanForNearbyBeacon(beaconNamespaceId).subscribe(new Observer<BeaconScanHelper.BeaconUpdate>() {
             @Override
             public void onSubscribe(Disposable nearbyBeaconDisposable) {
                 Log.d("subscribed.");
@@ -53,9 +54,16 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
             }
 
             @Override
-            public void onNext(Beacon nearbyBeacon) {
-                Log.d("Nearby beacon found!");
-                processNearbyBeacon(nearbyBeacon);
+            public void onNext(BeaconScanHelper.BeaconUpdate nearbyBeaconUpdate) {
+                Optional<Beacon>  nearbyBeaconOptional = nearbyBeaconUpdate.getBeacon();
+
+                if (nearbyBeaconOptional.isPresent()) {
+                    Log.d("Nearby beacon found!");
+                    processNearbyBeacon(nearbyBeaconOptional.get());
+                } else {
+                    Log.d("No more nearby beacons!");
+                    beaconDao.declareAllLost();
+                }
             }
 
             @Override
@@ -78,7 +86,9 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
     protected void onStopBeaconDiscovery() {
         Log.d("Stopping AltBeacon discovery...");
 
-        nearbyBeaconDisposable.dispose();
+        if (null != nearbyBeaconDisposable) {
+            nearbyBeaconDisposable.dispose();
+        }
         GoogleProximity.getInstance().stopBeaconScanning();
 
         isScanning = false;
