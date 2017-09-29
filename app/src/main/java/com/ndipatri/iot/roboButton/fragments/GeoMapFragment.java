@@ -4,9 +4,9 @@ import android.app.Activity;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
+import android.support.annotation.Nullable;
 import android.support.design.widget.Snackbar;
 
-import com.android.annotations.Nullable;
 import com.google.android.gms.common.api.GoogleApiClient;
 import com.google.android.gms.location.LocationListener;
 import com.google.android.gms.location.LocationRequest;
@@ -162,7 +162,7 @@ public class GeoMapFragment extends SupportMapFragment {
                 // First we zoom down map to include all our geo beacons
                 googleMap.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 100));
 
-                currentLocationZoomHandler.postDelayed(zoomAndTrackCurrentLocationRunnable, 3000);
+                currentLocationZoomHandler.postDelayed(zoomAndTrackCurrentLocationRunnable, 5000);
             });
         } else {
             zoomToAndTrackCurrentLocation();

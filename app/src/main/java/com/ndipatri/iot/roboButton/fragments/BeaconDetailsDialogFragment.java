@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.support.annotation.Nullable;
 import android.support.v4.app.DialogFragment;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -16,7 +17,6 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.android.annotations.Nullable;
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException;
 import com.google.android.gms.common.GooglePlayServicesRepairableException;
 import com.google.android.gms.common.api.GoogleApiClient;
@@ -39,8 +39,8 @@ import java.util.Objects;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
+import butterknife.BindView;
+import butterknife.ButterKnife;
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
@@ -54,23 +54,23 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     private static RoboLogger LOG = new RoboLogger(BeaconDetailsDialogFragment.class);
 
     protected
-    @InjectView(R.id.descriptionEditText)
+    @BindView(R.id.descriptionEditText)
     EditText descriptionEditText;
 
     protected
-    @InjectView(R.id.sensitivitySeekbar)
+    @BindView(R.id.sensitivitySeekbar)
     SeekBar sensitivitySeekbar;
 
     protected
-    @InjectView(R.id.rangeTextView)
+    @BindView(R.id.rangeTextView)
     TextView rangeTextView;
 
     protected
-    @InjectView(R.id.placeTextView)
+    @BindView(R.id.placeTextView)
     TextView placeTextView;
 
     protected
-    @InjectView(R.id.capturePlaceButton)
+    @BindView(R.id.capturePlaceButton)
     Button capturePlaceButton;
 
     @Inject
@@ -115,7 +115,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         View dialogView = LayoutInflater.from(getActivity()).inflate(R.layout.dialog_beacon_details, null);
 
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
-        Views.inject(this, dialogView);
+        ButterKnife.bind(this, dialogView);
 
         Optional<EddystoneBeacon> beaconToUpdateOptional = beaconDao.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
         if (!beaconToUpdateOptional.isPresent()) {

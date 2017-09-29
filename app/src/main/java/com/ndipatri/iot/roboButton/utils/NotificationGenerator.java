@@ -1,10 +1,14 @@
 package com.ndipatri.iot.roboButton.utils;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.support.v4.app.NotificationCompat;
+import android.support.v4.app.NotificationManagerCompat;
 import android.widget.RemoteViews;
 
 import com.google.common.base.Optional;
@@ -39,6 +43,8 @@ public class NotificationGenerator {
 
     private static final int GEO_LOCATED_BEACON_SCAN_NOTIFICATION_ID = 998;
     private static final int EDDYSTONE_BEACON_SCAN_NOTIFICATION_ID = 999;
+    private static final String NOTIFICATION_CHANNEL_ID = "rbChannelId_01";
+    private static final String NOTIFICATION_CHANNEL_NAME = "RoboButton Notification Channel";
 
     public NotificationGenerator(final Context context, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
         this.context = context;
@@ -57,24 +63,29 @@ public class NotificationGenerator {
     }
 
     private GeneratedNotification generateScanningNotification(int scanningTextResId) {
-        Log.d("Sending notification for beacon scanning.");
+
+        String scanningString = context.getString(scanningTextResId);
+
+        Log.d("Sending notification for scanning: '" + scanningString + "'.");
 
         // construct the Notification object.
-        Notification.Builder builder = new Notification.Builder(context);
-        builder.setWhen(System.currentTimeMillis());
-        builder.setSmallIcon(R.drawable.beacon_small);
-        builder.setAutoCancel(true);
-        builder.setGroup(RBApplication.getInstance().getPackageName());
-        builder.setOnlyAlertOnce(false);
-        builder.setPriority(Notification.PRIORITY_HIGH);
+        NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context);
+        notificationBuilder.setWhen(System.currentTimeMillis());
+        notificationBuilder.setSmallIcon(R.drawable.beacon_small);
+        notificationBuilder.setAutoCancel(true);
+        notificationBuilder.setGroup(RBApplication.getInstance().getPackageName());
+        notificationBuilder.setOnlyAlertOnce(false);
+        notificationBuilder.setPriority(Notification.PRIORITY_HIGH);
 
-        builder.setLights(0xFFff0000, 100, 100);
+        notificationBuilder.setLights(0xFFff0000, 100, 100);
 
-        Notification notification = builder.build();
+        joinNotificationChannel(notificationBuilder);
+
+        Notification notification = notificationBuilder.build();
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
         contentView.setImageViewResource(R.id.buttonImageView, R.drawable.beacon_small);
-        contentView.setTextViewText(R.id.detailTextView, context.getString(scanningTextResId));
+        contentView.setTextViewText(R.id.detailTextView, scanningString);
         notification.contentView = contentView;
 
         Intent activityIntent = new Intent(context, MainActivity.class);
@@ -117,6 +128,8 @@ public class NotificationGenerator {
         notificationBuilder.setOnlyAlertOnce(true);
         notificationBuilder.setPriority(Notification.PRIORITY_HIGH);
 
+        joinNotificationChannel(notificationBuilder);
+
         notificationBuilder.setVibrate(new long[]{0,     // start immediately
                 200,   // on
                 1000,  // off
@@ -140,6 +153,16 @@ public class NotificationGenerator {
         notificationBuilder.setCustomContentView(contentView);
 
         return new GeneratedNotification(notificationId, notificationBuilder.build());
+    }
+
+    private void joinNotificationChannel(NotificationCompat.Builder notificationBuilder) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID, NOTIFICATION_CHANNEL_NAME, NotificationManagerCompat.IMPORTANCE_LOW);
+            channel.setSound(null, null);
+
+            notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_ID);
+            ((NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+        }
     }
 
     public static class GeneratedNotification {

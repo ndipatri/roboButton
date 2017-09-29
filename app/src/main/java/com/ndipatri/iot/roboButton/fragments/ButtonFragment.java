@@ -20,8 +20,8 @@ import com.ndipatri.iot.roboButton.views.ProgressView;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
+import butterknife.BindView;
+import butterknife.ButterKnife;
 import io.realm.Realm;
 
 public class ButtonFragment extends Fragment {
@@ -38,13 +38,13 @@ public class ButtonFragment extends Fragment {
 
     // ButterKnife Injected Views
     protected
-    @InjectView(R.id.buttonImageView)
+    @BindView(R.id.buttonImageView)
     ImageView imageView;
     protected
-    @InjectView(R.id.progressView)
+    @BindView(R.id.progressView)
     ProgressView progressView;
     protected
-    @InjectView(R.id.buttonLabelTextView)
+    @BindView(R.id.buttonLabelTextView)
     TextView buttonLabelTextView;
 
     public ButtonFragment() {
@@ -67,7 +67,7 @@ public class ButtonFragment extends Fragment {
         View rootView = inflater.inflate(R.layout.fragment_button, container, false);
 
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
-        Views.inject(this, rootView);
+        ButterKnife.bind(this, rootView);
 
         rootView.setOnLongClickListener(v -> {
 

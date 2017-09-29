@@ -17,8 +17,8 @@ import com.ndipatri.iot.roboButton.utils.MotionDetector;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
+import butterknife.BindView;
+import butterknife.ButterKnife;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
 import io.realm.RealmResults;
@@ -34,22 +34,22 @@ public class BeaconStatusFragment extends Fragment {
 
     private Realm realm;
 
-    @InjectView(R.id.descriptionTextView)
+    @BindView(R.id.descriptionTextView)
     TextView descriptionTextView;
 
-    @InjectView(R.id.temperatureTextView)
+    @BindView(R.id.temperatureTextView)
     TextView temperatureTextView;
 
-    @InjectView(R.id.distanceTextView)
+    @BindView(R.id.distanceTextView)
     TextView distanceTextView;
 
-    @InjectView(R.id.thresholdTextView)
+    @BindView(R.id.thresholdTextView)
     TextView thresholdTextView;
 
-    @InjectView(R.id.motionTextView)
+    @BindView(R.id.motionTextView)
     TextView motionTextView;
 
-    @InjectView(R.id.geoLocationIndicatorImageView)
+    @BindView(R.id.geoLocationIndicatorImageView)
     ImageView geoLocationIndicatorImageView;
 
     @Inject
@@ -65,7 +65,7 @@ public class BeaconStatusFragment extends Fragment {
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View rootView = inflater.inflate(R.layout.fragment_beacon_status, container, false);
 
-        Views.inject(this, rootView);
+        ButterKnife.bind(this, rootView);
 
         return rootView;
     }

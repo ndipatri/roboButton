@@ -130,45 +130,44 @@ public class SystemStateService extends Service {
 
         updateServiceState();
 
-        return START_REDELIVER_INTENT;
+        return START_STICKY;
     }
 
     private void updateServiceState() {
+
+        // NJD TODO experiment to see how geoLocationHelper is staying connected or not...
+        geoLocatedBeaconScanner.reconnect();
+
         NotificationGenerator.GeneratedNotification foregroundNotification = null;
 
         configureProvidersBasedOnSystemStateChange();
 
-        if (RBApplication.getInstance().isInBackground()) {
+        Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        Log.d("Nearby buttons(" + nearbyButtons + ").");
+        for (Button nearbyButton : nearbyButtons) {
 
-            // If in the background, we'll need a notification to foreground this service...
+            // we're close to at least one RoboButton!
 
-            Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
-            Log.d("Nearby buttons(" + nearbyButtons + ").");
-            for (Button nearbyButton : nearbyButtons) {
+            int notificationId = nearbyButton.getId().hashCode();
 
-                // we're close to at least one RoboButton!
+            foregroundNotification = notificationGenerator.generateButtonStateNotification(nearbyButton, notificationId);
+            Log.d("Generated notification for button (" + notificationId + ") ...");
 
-                int notificationId = nearbyButton.getId().hashCode();
+            break; // NJD TODO - for now create single notification for buttons.. we'll figure out notification groups
+            // later
+        }
 
-                foregroundNotification = notificationGenerator.generateButtonStateNotification(nearbyButton, notificationId);
-                Log.d("Generated notification for button (" + notificationId + ") ...");
+        if (null == foregroundNotification && beaconDiscoveryProvider.isScanning()) {
 
-                break; // NJD TODO - for now create single notification for buttons.. we'll figure out notification groups
-                // later
-            }
+            // We're scanning for beacons ...
+            foregroundNotification = notificationGenerator.generateBeaconScanningNotification();
+            Log.d("Generated notification for beacon scanning ...");
+        }
 
-            if (null == foregroundNotification && beaconDiscoveryProvider.isScanning()) {
+        if (null == foregroundNotification) {
 
-                // We're scanning for beacons ...
-                foregroundNotification = notificationGenerator.generateBeaconScanningNotification();
-                Log.d("Generated notification for beacon scanning ...");
-            }
-
-            if (null == foregroundNotification) {
-
-                // At the very least, we're monitoring geo-fenced beacons
-                foregroundNotification = notificationGenerator.generateGeoFencingNotification();
-            }
+            // At the very least, we're monitoring geo-fenced beacons
+            foregroundNotification = notificationGenerator.generateGeoFencingNotification();
         }
 
         if (null != foregroundNotification) {
@@ -305,8 +304,8 @@ public class SystemStateService extends Service {
         boolean isAppForegrounded = !RBApplication.getInstance().isInBackground();
 
         if (bluetoothProvider.isBluetoothSupported() && bluetoothProvider.isBluetoothEnabled() &&
-           (isAppForegrounded ||
-           (inRoboFence && (isScreenOn || inMotion)))) {
+                (isAppForegrounded ||
+                        (inRoboFence && (isScreenOn || inMotion)))) {
 
             shouldSearchForBeacons = true;
         }
@@ -328,6 +327,12 @@ public class SystemStateService extends Service {
             Log.d("Stopping beacon scanning...");
             beaconDiscoveryProvider.stopBeaconDiscovery();
         }
+
+        Log.d("SystemState: " +
+            "isScreenOn='" + isScreenOn +
+            "', isAppForegrounded='" + isAppForegrounded +
+            "', inRoboFence='" + inRoboFence +
+            "', inMotion='" + inMotion + "'.");
     }
 
     public void toggleButton(String buttonId) {
@@ -407,10 +412,10 @@ public class SystemStateService extends Service {
 
             String desiredState = null;
 
-            if ( RBApplication.getInstance().isAutoModeEnabled() &&
-                 connectedButton.isAutoMode() &&
-                 null != connectedButton.getAssociatedBeacon() &&
-                 connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
+            if (RBApplication.getInstance().isAutoModeEnabled() &&
+                    connectedButton.isAutoMode() &&
+                    null != connectedButton.getAssociatedBeacon() &&
+                    connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
                 if (connectedButton.getAssociatedBeacon().isInRange()) {
                     Log.d("Button is nearby... (" + connectedButton + ").");

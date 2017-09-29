@@ -39,8 +39,8 @@ import java.util.List;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
+import butterknife.BindView;
+import butterknife.ButterKnife;
 import io.reactivex.CompletableObserver;
 import io.reactivex.disposables.Disposable;
 import io.realm.Realm;
@@ -57,35 +57,35 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
 
     // ButterKnife Injected Views
     protected
-    @InjectView(R.id.nameEditText)
+    @BindView(R.id.nameEditText)
     EditText nameEditText;
 
     protected
-    @InjectView(R.id.momentarySwitch)
+    @BindView(R.id.momentarySwitch)
     Switch momentarySwitch;
 
     protected
-    @InjectView(R.id.autoDisableSwitch)
+    @BindView(R.id.autoDisableSwitch)
     Switch autoDisableSwitch;
 
     protected
-    @InjectView(R.id.enabledSwitch)
+    @BindView(R.id.enabledSwitch)
     Switch enabledSwitch;
 
     protected
-    @InjectView(R.id.attachedSwitch)
+    @BindView(R.id.attachedSwitch)
     Switch attachedSwitch;
 
     protected
-    @InjectView(R.id.captureOnImageButton)
+    @BindView(R.id.captureOnImageButton)
     View captureOnImageButton;
 
     protected
-    @InjectView(R.id.captureOffImageButton)
+    @BindView(R.id.captureOffImageButton)
     View captureOffImageButton;
 
     protected
-    @InjectView(R.id.captureDisableImageButton)
+    @BindView(R.id.captureDisableImageButton)
     View captureDisableImageButton;
 
     @Inject
@@ -131,7 +131,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         View dialogView = LayoutInflater.from(getActivity()).inflate(R.layout.dialog_button_details, null);
 
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
-        Views.inject(this, dialogView);
+        ButterKnife.bind(this, dialogView);
 
         final Button buttonToUpdate = buttonDao.getButtonById(realm, getButtonId());
         if (null == buttonToUpdate) {

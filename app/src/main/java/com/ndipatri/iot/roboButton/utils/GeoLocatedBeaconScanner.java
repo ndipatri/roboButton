@@ -7,10 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.support.annotation.Nullable;
 import android.support.v4.app.ActivityCompat;
 import android.widget.Toast;
 
-import com.android.annotations.Nullable;
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.google.android.gms.common.api.GoogleApiClient;
 import com.google.android.gms.location.Geofence;
@@ -37,17 +37,17 @@ import io.realm.Realm;
 import io.realm.RealmResults;
 
 import static com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_DWELL;
+import static com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_ENTER;
 import static com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_EXIT;
 import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER;
-import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_EXIT;
 
 public class GeoLocatedBeaconScanner {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
-    public static final int GEO_FENCE_RADIUS_METERS = 500;
+    public static final int GEO_FENCE_RADIUS_METERS = 300;
 
     // NJD TODO - should be made longer once testing is complete
     public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 30000;
@@ -84,6 +84,14 @@ public class GeoLocatedBeaconScanner {
         createLocationServicesAPIConnection();
     }
 
+    public void reconnect() {
+        if (null != googleApiClient) {
+            LOG.d("Reconnecting to GoogleAPI client...");
+            googleApiClient.disconnect();
+            googleApiClient.connect();
+        }
+    }
+
     public Observable<Boolean> getGeoLocationEvents() {
         return geoLocationSubject
 
@@ -117,12 +125,6 @@ public class GeoLocatedBeaconScanner {
 
     private Disposable registerForLocationUpdateBroadcast() {
 
-        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            LOG.d("The GeoLocation feature will not work as we've not received proper user permission.");
-
-            return null;
-        }
-
         IntentFilter filter = new IntentFilter();
         filter.addAction(GEOFENCE_UPDATE_INTENT_ACTION);
 
@@ -130,32 +132,57 @@ public class GeoLocatedBeaconScanner {
 
             GeofencingEvent geofencingEvent = GeofencingEvent.fromIntent(intent);
             LOG.d("LocationUpdate received: '" + geofencingEvent.toString() + "'.");
+            /**
             Toast.makeText(context,
                            "LocationUpdate Received: " + geofencingEvent.toString(),
                            Toast.LENGTH_LONG).show();
+             **/
 
             if (geofencingEvent.hasError()) {
                 LOG.e("Error receiving location update: '" + geofencingEvent.getErrorCode());
                 return;
             }
 
+            checkForProximityToFence();
+        });
+    }
+
+    public void checkForProximityToFence() {
+
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            LOG.d("The GeoLocation feature will not work as we've not received proper user permission.");
+
+            return;
+        }
+
+        if (null != geoLocatedBeacons && !geoLocatedBeacons.isEmpty()) {
             List<String> placeIds = new ArrayList<>();
             for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
                 placeIds.add(geoLocatedBeacon.getPlaceId());
             }
 
+            LOG.d("Requesting proximity to PlaceIds: " + placeIds);
             Places.PlaceDetectionApi
                     .getCurrentPlace(googleApiClient,
-                                     new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
+                            new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
 
                 LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
 
-                boolean currentNearBeacon = false;
-                for (PlaceLikelihood likelihood : placeLikelihoods) {
-                    // if it's remotely close, we'll take it.
-                    LOG.d("Current Likelihood PlaceId: '" + likelihood.getPlace().getId());
-                    currentNearBeacon = true;
-                    break;
+                // if only one returned likelihood, we can assume it's nearby
+                boolean currentNearBeacon = placeLikelihoods.getCount() == 1;
+
+                if (!currentNearBeacon) {
+                    // instead we need to compare the values...
+
+                    for (PlaceLikelihood likelihood : placeLikelihoods) {
+                        // if it's remotely close, we'll take it.
+                        LOG.d("Current Likelihood PlaceId: '" + likelihood.getPlace().getId() + "' (" + likelihood.getLikelihood() + ").");
+
+                        if (likelihood.getLikelihood() > 0.0f) {
+                            currentNearBeacon = true;
+                            break;
+                        }
+                    }
                 }
                 this.nearBeacon = currentNearBeacon;
 
@@ -163,8 +190,7 @@ public class GeoLocatedBeaconScanner {
 
                 geoLocationSubject.onNext(nearBeacon);
             });
-
-        });
+        }
     }
 
     protected void createLocationServicesAPIConnection() {
@@ -178,6 +204,7 @@ public class GeoLocatedBeaconScanner {
 
                         geoLocatedBeacons = registerForGeoLocatedBeacons();
                         locationUpdateDisposable = registerForLocationUpdateBroadcast();
+                        checkForProximityToFence();
                     }
 
                     @Override
@@ -252,7 +279,7 @@ public class GeoLocatedBeaconScanner {
 
     private GeofencingRequest generateGeoFencingRequest(List<Geofence> geoFenceList) {
         GeofencingRequest.Builder builder = new GeofencingRequest.Builder();
-        builder.setInitialTrigger(INITIAL_TRIGGER_DWELL);
+        builder.setInitialTrigger(INITIAL_TRIGGER_DWELL|INITIAL_TRIGGER_ENTER);
         builder.addGeofences(geoFenceList);
 
         return builder.build();
@@ -271,7 +298,7 @@ public class GeoLocatedBeaconScanner {
                 .setExpirationDuration(NEVER_EXPIRE)
                 // this has impact on battery i believe
 
-                .setTransitionTypes(GEOFENCE_TRANSITION_DWELL|GEOFENCE_TRANSITION_EXIT)
+                .setTransitionTypes(GEOFENCE_TRANSITION_ENTER | GEOFENCE_TRANSITION_EXIT | GEOFENCE_TRANSITION_DWELL)
                 .setLoiteringDelay(GEO_FENCE_LOITERING_DELAY_MILLIS)
                 .build();
     }

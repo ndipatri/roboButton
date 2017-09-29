@@ -24,8 +24,8 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import javax.inject.Inject;
 
-import butterknife.InjectView;
-import butterknife.Views;
+import butterknife.BindView;
+import butterknife.ButterKnife;
 import io.realm.Realm;
 import io.realm.RealmResults;
 
@@ -36,12 +36,12 @@ public class MainActivity extends RoboBaseActivity {
     @Inject
     BeaconDao beaconDao;
 
-    @InjectView(R.id.buttonViewPager)
+    @BindView(R.id.buttonViewPager)
     ViewPager buttonViewPager;
 
     int currentSelectedPage = 0;
 
-    @InjectView(R.id.tabs)
+    @BindView(R.id.tabs)
     TabLayout tabs;
 
     private DrawerLayout mDrawerLayout;
@@ -57,7 +57,7 @@ public class MainActivity extends RoboBaseActivity {
 
         setContentView(R.layout.activity_main);
 
-        Views.inject(this);
+        ButterKnife.bind(this);
 
         ((RBApplication) getApplicationContext()).getGraph().inject(this);
 
