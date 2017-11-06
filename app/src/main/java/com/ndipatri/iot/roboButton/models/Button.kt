@@ -1,0 +1,101 @@
+package com.ndipatri.iot.roboButton.models
+
+import com.ndipatri.iot.roboButton.enums.ButtonMode
+import com.ndipatri.iot.roboButton.enums.ButtonState
+import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.realm.RealmObject
+import io.realm.annotations.PrimaryKey
+import java.io.File
+import java.util.*
+
+open class Button (
+
+        @PrimaryKey
+        var id: String? = null,
+
+        var name: String
+
+    ) : RealmObject() {
+
+    var isAutoMode = false
+
+    // Decides how the button behaves when it is turned 'on'.
+    var switchMode = ButtonMode.spst.name
+
+    var associatedBeacon: EddystoneBeacon? = null
+
+    var state: String = ButtonState.offline.name
+        set(state) {
+            field = state
+
+            lastStateChangeRequested = Date()
+        }
+
+    var lastStateChangeRequested: Date? = null
+
+    val isEnabled: Boolean
+        get() = this.state != ButtonState.disabled.name
+
+    val isOff: Boolean
+        get() = this.state == ButtonState.off.name
+
+    /**
+     * @param enabled
+     */
+    fun setEnabled(enabled: Boolean) {
+
+        // only if we're changing 'enabled' status do we update
+        // actual state.
+        if (!isEnabled && enabled) {
+
+            // we wish to enable the button in
+            // the 'off' state
+            state = ButtonState.off_pending.name
+        } else if (isEnabled && !enabled) {
+            state = ButtonState.disabled.name
+        }
+    }
+
+    fun toggle() {
+        Log.d("toggle()")
+        if (state == ButtonState.on.name) {
+            state = ButtonState.off_pending.name
+        } else if (state == ButtonState.off.name) {
+            state = ButtonState.on_pending.name
+        }
+    }
+
+    override fun equals(o: Any?): Boolean {
+        if (this === o) return true
+        if (o == null || javaClass != o.javaClass) return false
+
+        val button = o as Button?
+
+        return if (id != null) id == button!!.id else button!!.id == null
+
+    }
+
+    fun getPhotoFile(filesDir: File, buttonState: ButtonState): File {
+        var buttonState = buttonState
+
+        if (buttonState == ButtonState.on_pending) {
+            buttonState = ButtonState.off
+        } else if (buttonState == ButtonState.off_pending) {
+            buttonState = ButtonState.on
+        }
+
+        return File(File(filesDir, "photos"), "btn_" + buttonState + "_" + id + ".jpg")
+    }
+
+    override fun hashCode(): Int {
+        return if (id != null) id!!.hashCode() else 0
+    }
+
+    override fun toString(): String {
+        return "Button(id=$id, name='$name', isAutoMode=$isAutoMode, switchMode='$switchMode', associatedBeacon=$associatedBeacon, state='$state', lastStateChangeRequested=$lastStateChangeRequested)"
+    }
+
+    companion object {
+        private val Log = RoboLogger(Button::class.java)
+    }
+}

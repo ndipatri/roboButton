@@ -1,5 +1,6 @@
 // Android Gradle Plugin
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 
 // In support of Dagger
 apply plugin: 'android-apt'
@@ -34,8 +35,10 @@ android {
             storePassword 'android'
         }
     }
+
     compileSdkVersion rootProject.ext.get("currentCompileSdkVersion")
     buildToolsVersion rootProject.ext.get("currentBuildToolsVersion")
+
     defaultConfig {
         minSdkVersion rootProject.ext.get("currentMinSdkVersion")
         targetSdkVersion rootProject.ext.get("currentTargetSdkVersion")
@@ -184,4 +187,5 @@ dependencies {
     provided 'javax.annotation:jsr250-api:1.0'
 
     compile 'com.ndipatri.iot:lib-google-proximity:1.25'
+    compile "org.jetbrains.kotlin:kotlin-stdlib-jre7:1.1.51"
 }

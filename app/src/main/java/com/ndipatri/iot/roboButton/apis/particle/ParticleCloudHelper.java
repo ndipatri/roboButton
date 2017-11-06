@@ -445,9 +445,7 @@ public class ParticleCloudHelper {
                 deviceName = particleDevice.getName();
                 Log.d("Rendering button for '" + deviceName + "'.");
 
-                Button renderedButton = new Button();
-                renderedButton.setId(particleDevice.getID());
-                renderedButton.setName(deviceName);
+                Button renderedButton = new Button(particleDevice.getID(), deviceName);
 
                 if (particleDevice.isConnected()) {
                     if (particleDevice.getVariables().keySet().contains("state")) {
@@ -459,8 +457,6 @@ public class ParticleCloudHelper {
                         Log.d("Skipping button '" + deviceName + "'. Not a valid RoboButton.");
                         return;
                     }
-                } else {
-                    renderedButton.setState(ButtonState.offline.name());
                 }
 
                 Log.d("Button rendered.");
