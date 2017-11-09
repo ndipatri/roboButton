@@ -126,8 +126,8 @@ public class BeaconStatusFragment extends Fragment {
             });
             descriptionTextView.setAlpha(1);
 
-            if (closestBeacon.getTemperatureInFahrenheit().isPresent()) {
-                temperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit().get()) + "°");
+            if (null == closestBeacon.getTemperatureInFahrenheit()) {
+                temperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit()) + "°");
                 temperatureTextView.setVisibility(View.VISIBLE);
             } else {
                 temperatureTextView.setVisibility(View.INVISIBLE);

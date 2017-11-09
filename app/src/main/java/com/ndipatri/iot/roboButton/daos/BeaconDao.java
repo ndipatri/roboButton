@@ -11,8 +11,6 @@ import io.realm.Sort;
 
 public class BeaconDao {
 
-    public static final int BEACON_OUT_OF_RANGE_VALUE = 999;
-
     // It is assumed the passed Realm will be closed properly elsewhere.
     public Optional<EddystoneBeacon> getBeaconById(final Realm realm, final String hardwareAddress) {
         return Optional.fromNullable(realm.where(EddystoneBeacon.class)
@@ -48,7 +46,7 @@ public class BeaconDao {
 
     public RealmResults<EddystoneBeacon> getAllBeaconsOrderedByDistance(Realm realm) {
         return realm.where(EddystoneBeacon.class)
-                .lessThan("currentDistance", BEACON_OUT_OF_RANGE_VALUE)
+                .lessThan("currentDistance", EddystoneBeacon.Companion.getBEACON_OUT_OF_RANGE_VALUE())
                 .findAllSorted("currentDistance", Sort.ASCENDING);
     }
 
@@ -57,7 +55,7 @@ public class BeaconDao {
         realm.executeTransactionAsync(realm1 -> {
             Collection<EddystoneBeacon> beacons = realm1.where(EddystoneBeacon.class).findAll();
             for (EddystoneBeacon beacon : beacons) {
-                beacon.setCurrentDistance(BEACON_OUT_OF_RANGE_VALUE);
+                beacon.setCurrentDistance(EddystoneBeacon.Companion.getBEACON_OUT_OF_RANGE_VALUE());
             };
             realm1.copyToRealmOrUpdate(beacons);
         });

@@ -137,7 +137,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
                     int updatedDistanceThreshold = Integer.parseInt(rangeTextView.getText().toString());
 
                     if (!detachedBeacon.getDescription().equals(updatedDescription) ||
-                        !detachedBeacon.getDistanceThreshold().equals(updatedDistanceThreshold) ||
+                        detachedBeacon.getDistanceThreshold() != updatedDistanceThreshold ||
                         !Objects.equals(updatedPlaceId, detachedBeacon.getPlaceId())) {
 
                         detachedBeacon.setDescription(updatedDescription);
@@ -199,7 +199,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
 
         sensitivitySeekbar.setProgress(detachedBeacon.getDistanceThreshold());
-        sensitivitySeekbar.setMax(EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT); // a range value between 0 and 5
+        sensitivitySeekbar.setMax(EddystoneBeacon.Companion.getBEACON_MAX_RANGE_DEFAULT()); // a range value between 0 and 5
         sensitivitySeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
 
             @Override

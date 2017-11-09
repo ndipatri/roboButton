@@ -139,7 +139,7 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
                     detachedEddystoneBeacon.setBatteryVoltage((short) batteryMilliVolts);
 
                     int tempFahenheit = (int) ((nearbyBeacon.getExtraDataFields().get(2)) / 100);
-                    detachedEddystoneBeacon.setTemperature(tempFahenheit);
+                    detachedEddystoneBeacon.setTemperatureInFahrenheit(tempFahenheit);
                 }
 
                 processBeaconFound(detachedEddystoneBeacon);

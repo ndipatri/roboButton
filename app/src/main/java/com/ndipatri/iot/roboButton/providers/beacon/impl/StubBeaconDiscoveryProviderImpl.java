@@ -65,7 +65,7 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
             Log.d("EddystoneBeacon detected at distance '" + fakeBeaconDistance + "'!");
 
             detachedEddystoneBeacon.setBatteryVoltage((short)123);
-            detachedEddystoneBeacon.setTemperature(72);
+            detachedEddystoneBeacon.setTemperatureInFahrenheit(72);
 
             processBeaconFound(detachedEddystoneBeacon);
         } finally {

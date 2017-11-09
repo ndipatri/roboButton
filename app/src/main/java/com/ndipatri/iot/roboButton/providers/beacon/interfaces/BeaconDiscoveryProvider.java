@@ -117,13 +117,13 @@ public abstract class BeaconDiscoveryProvider {
             if (existingBeaconOptional.isPresent()) {
                 EddystoneBeacon existingBeacon = existingBeaconOptional.get();
 
-                if (existingBeacon.getDistanceThreshold().equals(beacon.getDistanceThreshold()) &&
+                if (existingBeacon.getDistanceThreshold() == beacon.getDistanceThreshold() &&
                     existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
                     existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
                     existingBeacon.getDescription().equals(beacon.getDescription()) &&
                     existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
                     existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
-                    existingBeacon.getCurrentDistance().equals(beacon.getCurrentDistance()) &&
+                    existingBeacon.getCurrentDistance() == beacon.getCurrentDistance() &&
                     (null == beacon.getPlaceId() && null == existingBeacon.getPlaceId()) &&
                     (null != beacon.getPlaceId() && null != existingBeacon.getPlaceId() && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {
 
