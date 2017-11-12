@@ -3,7 +3,7 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
 // In support of Dagger
-apply plugin: 'android-apt'
+apply plugin: 'kotlin-kapt'
 
 apply plugin: 'me.tatarka.retrolambda'
 apply plugin: 'realm-android'
@@ -117,7 +117,7 @@ dependencies {
     compile 'org.joda:joda-convert:1.7'
     compile 'com.squareup.okio:okio:1.4.0'
 
-    compile ('io.particle:cloudsdk:0.3.4') {
+    compile ('io.particle:cloudsdk:0.4.7') {
         exclude group: 'joda-time'
         exclude group: 'com.android.support'
     }
@@ -170,7 +170,7 @@ dependencies {
     compile 'commons-io:commons-io:2.4'
 
     compile 'com.jakewharton:butterknife:8.8.1'
-    apt 'com.jakewharton:butterknife-compiler:8.8.1'
+    kapt 'com.jakewharton:butterknife-compiler:8.8.1'
 
     //  need this for latest Nearby work...
     compile 'com.google.android.gms:play-services:10.2.1'
@@ -183,7 +183,7 @@ dependencies {
 
     // Dagger dependencies
     compile "com.google.dagger:dagger:${DAGGER_VERSION}"
-    apt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
+    kapt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
     provided 'javax.annotation:jsr250-api:1.0'
 
     compile 'com.ndipatri.iot:lib-google-proximity:1.25'

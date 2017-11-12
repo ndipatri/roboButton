@@ -16,7 +16,6 @@ import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
@@ -25,18 +24,12 @@ import com.ndipatri.iot.roboButton.views.ProgressView;
 
 import java.io.File;
 
-import javax.inject.Inject;
-
 import io.realm.Realm;
-import io.realm.RealmChangeListener;
 import io.realm.RealmResults;
 
 public class ButtonsFragment extends Fragment {
 
     private static RoboLogger Log = new RoboLogger(ButtonsFragment.class);
-
-    @Inject
-    ButtonDao buttonDao;
 
     private Realm realm;
 
@@ -70,8 +63,8 @@ public class ButtonsFragment extends Fragment {
         realm = Realm.getDefaultInstance();
 
         RealmResults<Button> relevantButtons =
-                getMode().equals(MODE.ALL) ? buttonDao.getAllConnectedButtons(realm) :
-                                             buttonDao.getAllNearbyButtons(realm);
+                getMode().equals(MODE.ALL) ? Button.Companion.getAllConnectedButtons(realm) :
+                                             Button.Companion.getAllNearbyButtons(realm);
 
         ButtonsAdapter adapter = new ButtonsAdapter(relevantButtons);
         recyclerView.setAdapter(adapter);

@@ -4,16 +4,12 @@ import android.content.Context;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.googleproximity.GoogleProximity;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.models.RoboButtonAttachment;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import io.reactivex.MaybeObserver;
-import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
-import io.reactivex.subjects.PublishSubject;
-import io.reactivex.subjects.Subject;
 import io.realm.Realm;
 
 public abstract class BeaconDiscoveryProvider {
@@ -21,7 +17,6 @@ public abstract class BeaconDiscoveryProvider {
     private static RoboLogger Log = new RoboLogger(BeaconDiscoveryProvider.class);
 
     protected final Context context;
-    protected final BeaconDao beaconDao;
 
     protected abstract void onStartBeaconDiscovery();
 
@@ -29,11 +24,10 @@ public abstract class BeaconDiscoveryProvider {
 
     public abstract boolean isScanning();
 
-    public BeaconDiscoveryProvider(final Context context, final BeaconDao beaconDao) {
+    public BeaconDiscoveryProvider(final Context context) {
         this.context = context;
-        this.beaconDao = beaconDao;
 
-        beaconDao.declareAllLost();
+        EddystoneBeacon.Companion.declareAllLost();
     }
 
 
@@ -48,7 +42,7 @@ public abstract class BeaconDiscoveryProvider {
     }
 
     public void stopBeaconDiscovery() {
-        beaconDao.declareAllLost();
+        EddystoneBeacon.Companion.declareAllLost();
         onStopBeaconDiscovery();
     }
 
@@ -113,16 +107,16 @@ public abstract class BeaconDiscoveryProvider {
         realm.executeTransactionAsync(realm1 -> {
 
             boolean beaconUpdated = true;
-            Optional<EddystoneBeacon> existingBeaconOptional = beaconDao.getBeaconById(realm1, beacon.getHardwareAddress());
+            Optional<EddystoneBeacon> existingBeaconOptional = EddystoneBeacon.Companion.getBeaconById(realm1, beacon.getHardwareAddress());
             if (existingBeaconOptional.isPresent()) {
                 EddystoneBeacon existingBeacon = existingBeaconOptional.get();
 
                 if (existingBeacon.getDistanceThreshold() == beacon.getDistanceThreshold() &&
-                    existingBeacon.getNamespaceHex().equals(beacon.getNamespaceHex()) &&
-                    existingBeacon.getInstanceHex().equals(beacon.getInstanceHex()) &&
-                    existingBeacon.getDescription().equals(beacon.getDescription()) &&
-                    existingBeacon.getBatteryVoltage().equals(beacon.getBatteryVoltage()) &&
-                    existingBeacon.getTemperatureInFahrenheit().equals(beacon.getTemperatureInFahrenheit()) &&
+                    existingBeacon.getNamespaceHex() == beacon.getNamespaceHex() &&
+                    existingBeacon.getInstanceHex() == beacon.getInstanceHex() &&
+                    existingBeacon.getDescription() == beacon.getDescription() &&
+                    existingBeacon.getBatteryVoltage() == beacon.getBatteryVoltage() &&
+                    existingBeacon.getTemperatureInFahrenheit() == beacon.getTemperatureInFahrenheit() &&
                     existingBeacon.getCurrentDistance() == beacon.getCurrentDistance() &&
                     (null == beacon.getPlaceId() && null == existingBeacon.getPlaceId()) &&
                     (null != beacon.getPlaceId() && null != existingBeacon.getPlaceId() && existingBeacon.getPlaceId().equals(beacon.getPlaceId()))) {

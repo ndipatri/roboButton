@@ -2,31 +2,41 @@ package com.ndipatri.iot.roboButton.models
 
 
 import android.content.Context
+import com.google.common.base.Optional
 
 import com.google.common.primitives.Bytes
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.realm.Realm
 
 import org.apache.commons.codec.DecoderException
 import org.apache.commons.codec.binary.Hex
 
 import io.realm.RealmObject
+import io.realm.RealmResults
+import io.realm.Sort
 import io.realm.annotations.PrimaryKey
 
-class EddystoneBeacon (
+open class EddystoneBeacon() : RealmObject() {
 
-        @PrimaryKey
-        val hardwareAddress: String,
+    @PrimaryKey
+    var hardwareAddress: String? = null
 
-        var namespaceHex: String,
+    var namespaceHex: String? = null
 
-        var instanceHex: String,
+    var instanceHex: String? = null
 
-        val context: Context
+    var description: String? = null
 
-    ): RealmObject() {
+    constructor(hardwareAddress: String, namespaceHex: String, instanceHex: String, context: Context) : this() {
+        this.hardwareAddress = hardwareAddress
+        this.namespaceHex = namespaceHex
+        this.instanceHex = instanceHex
 
-    var description = context.getString(R.string.a_new_beacon)
+        this.description = context.getString(R.string.a_new_beacon)
+    }
+
+    // Default constructor only called by Realm
 
     var batteryVoltage: Short? = null
 
@@ -34,7 +44,7 @@ class EddystoneBeacon (
 
     var distanceThreshold: Int = BEACON_MAX_RANGE_DEFAULT
 
-    var isInRange = false
+    var inRange = false
         private set
 
     // indicates that the 'inRange' values has been updated.  Meant as a flag
@@ -46,9 +56,9 @@ class EddystoneBeacon (
         set(currentDistance) {
             field = currentDistance
 
-            val oldInRange = this.isInRange
-            this.isInRange = currentDistance <= distanceThreshold
-            this.isRangeStateChanged = oldInRange != this.isInRange
+            val oldInRange = this.inRange
+            this.inRange = currentDistance <= distanceThreshold
+            this.isRangeStateChanged = oldInRange != this.inRange
 
             if (this.isRangeStateChanged) {
                 Log.d("rangeStateChanged for Beacon (" + this + ").")
@@ -87,8 +97,9 @@ class EddystoneBeacon (
         return hardwareAddress == that!!.hardwareAddress
     }
 
+    // Default constructor only called by Realm
     override fun hashCode(): Int {
-        return hardwareAddress.hashCode()
+        return hardwareAddress!!.hashCode()
     }
 
     override fun toString(): String {
@@ -100,7 +111,7 @@ class EddystoneBeacon (
                 ", temperature=" + temperatureInFahrenheit +
                 ", description='" + description + '\'' +
                 ", currentDistance=" + this.currentDistance +
-                ", inRange=" + isInRange +
+                ", inRange=" + inRange +
                 ", placeId=" + placeId +
                 ", distanceThreshold ='" + distanceThreshold + '\'' +
                 '}'
@@ -112,5 +123,56 @@ class EddystoneBeacon (
 
         val BEACON_MAX_RANGE_DEFAULT = 5
         val BEACON_OUT_OF_RANGE_VALUE = 999
+
+        // It is assumed the passed Realm will be closed properly elsewhere.
+        fun getBeaconById(realm: Realm, hardwareAddress: String): Optional<EddystoneBeacon> {
+            return Optional.fromNullable(realm.where(EddystoneBeacon::class.java)
+                    .equalTo("hardwareAddress", hardwareAddress)
+                    .findFirst())
+        }
+
+        // It is assumed the passed Realm will be closed properly elsewhere.
+        fun getAllBeacons(realm: Realm): RealmResults<EddystoneBeacon> {
+            return realm.where(EddystoneBeacon::class.java).findAll()
+        }
+
+        // It is assumed the passed Realm will be closed properly elsewhere.
+        fun getClosestBeacon(realm: Realm): Optional<EddystoneBeacon> {
+            return Optional.fromNullable(realm.where(EddystoneBeacon::class.java)
+                    .equalTo("inRange", true)
+                    .findAllSorted("currentDistance", Sort.ASCENDING)
+                    .first(null))
+        }
+
+        // It is assumed the passed Realm will be closed properly elsewhere.
+        fun getNearbyBeacons(realm: Realm): RealmResults<EddystoneBeacon> {
+            return realm.where(EddystoneBeacon::class.java)
+                    .equalTo("inRange", true)
+                    .findAll()
+        }
+
+        fun getGeoLocatedBeacons(realm: Realm): RealmResults<EddystoneBeacon> {
+            return realm.where(EddystoneBeacon::class.java)
+                    .isNotNull("placeId")
+                    .findAll()
+        }
+
+        fun getAllBeaconsOrderedByDistance(realm: Realm): RealmResults<EddystoneBeacon> {
+            return realm.where(EddystoneBeacon::class.java)
+                    .lessThan("currentDistance", EddystoneBeacon.BEACON_OUT_OF_RANGE_VALUE)
+                    .findAllSorted("currentDistance", Sort.ASCENDING)
+        }
+
+        fun declareAllLost() {
+            val realm = Realm.getDefaultInstance()
+            realm.executeTransactionAsync { realm1 ->
+                val beacons = realm1.where(EddystoneBeacon::class.java).findAll()
+                for (beacon in beacons) {
+                    beacon.currentDistance = EddystoneBeacon.BEACON_OUT_OF_RANGE_VALUE
+                }
+                realm1.copyToRealmOrUpdate(beacons)
+            }
+            realm.close()
+        }
     }
 }

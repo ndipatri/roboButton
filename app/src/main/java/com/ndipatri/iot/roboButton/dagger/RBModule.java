@@ -11,13 +11,11 @@ import com.ndipatri.iot.roboButton.providers.beacon.impl.StubBeaconDiscoveryProv
 import com.ndipatri.iot.roboButton.providers.beacon.impl.StubBluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
-import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
+import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 
 import javax.inject.Singleton;
 
@@ -41,26 +39,14 @@ public class RBModule {
 
     @Provides
     @Singleton
-    ParticleCloudHelper provideParticleCloudHelper(ButtonDao buttonDao, BeaconDao beaconDao) {
-        return new ParticleCloudHelper(context, buttonDao, beaconDao);
+    ParticleCloudHelper provideParticleCloudHelper() {
+        return new ParticleCloudHelper(context);
     }
 
     @Provides
     @Singleton
-    NotificationGenerator provideNotificationHelper(ButtonDao buttonDao, BeaconDiscoveryProvider beaconDiscoveryProvider) {
-        return new NotificationGenerator(context, buttonDao, beaconDiscoveryProvider);
-    }
-
-    @Provides
-    @Singleton
-    BeaconDao provideBeaconDao() {
-        return new BeaconDao();
-    }
-
-    @Provides
-    @Singleton
-    ButtonDao provideButtonDao() {
-        return new ButtonDao();
+    NotificationGenerator provideNotificationHelper(BeaconDiscoveryProvider beaconDiscoveryProvider) {
+        return new NotificationGenerator(context, beaconDiscoveryProvider);
     }
 
     @Provides
@@ -81,24 +67,23 @@ public class RBModule {
 
     @Provides
     @Singleton
-    GeoLocatedBeaconScanner provideGeoLocationHelper(BeaconDao beaconDao) {
-        return new GeoLocatedBeaconScanner(context, beaconDao);
+    GeoLocatedBeaconScanner provideGeoLocationHelper() {
+        return new GeoLocatedBeaconScanner(context);
     }
 
     @Provides
     @Singleton
-    BeaconDiscoveryProvider provideRegionDiscoveryProvider(BeaconDao beaconDao) {
+    BeaconDiscoveryProvider provideRegionDiscoveryProvider() {
         if (isNoBluetoothFlavor()) {
-            return new StubBeaconDiscoveryProviderImpl(context, beaconDao);
+            return new StubBeaconDiscoveryProviderImpl(context);
         } else {
-            return new BeaconDiscoveryProviderImpl(context, beaconDao);
+            return new BeaconDiscoveryProviderImpl(context);
         }
     }
 
     @Provides
-    BeaconListAdapter provideBeaconListAdapter(final BeaconDao beaconDao) {
-
-        return new BeaconListAdapter(context, beaconDao);
+    BeaconListAdapter provideBeaconListAdapter() {
+        return new BeaconListAdapter(context);
     }
 
     private boolean isNoBluetoothFlavor() {

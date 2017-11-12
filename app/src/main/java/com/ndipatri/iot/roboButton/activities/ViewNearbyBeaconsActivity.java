@@ -39,6 +39,8 @@ public class ViewNearbyBeaconsActivity extends RoboBaseActivity {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
 
+        beaconListAdapter.start();
+
         // Configure device list.
         ListView list = (ListView) findViewById(R.id.device_list);
         list.setAdapter(beaconListAdapter);

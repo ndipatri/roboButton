@@ -10,7 +10,6 @@ import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
@@ -26,9 +25,6 @@ import io.realm.RealmResults;
 public class BeaconStatusFragment extends Fragment {
 
     private static RoboLogger Log = new RoboLogger(BeaconStatusFragment.class);
-
-    @Inject
-    BeaconDao beaconDao;
 
     private RealmResults<EddystoneBeacon> nearbyBeacons;
 
@@ -75,7 +71,7 @@ public class BeaconStatusFragment extends Fragment {
         super.onResume();
 
         realm = Realm.getDefaultInstance();
-        nearbyBeacons = beaconDao.getAllBeaconsOrderedByDistance(realm);
+        nearbyBeacons = EddystoneBeacon.Companion.getAllBeaconsOrderedByDistance(realm);
         nearbyBeacons.addChangeListener(element -> {
             updateButtonVisualState();
         });
@@ -126,7 +122,7 @@ public class BeaconStatusFragment extends Fragment {
             });
             descriptionTextView.setAlpha(1);
 
-            if (null == closestBeacon.getTemperatureInFahrenheit()) {
+            if (null != closestBeacon.getTemperatureInFahrenheit()) {
                 temperatureTextView.setText(Integer.toString(closestBeacon.getTemperatureInFahrenheit()) + "°");
                 temperatureTextView.setVisibility(View.VISIBLE);
             } else {

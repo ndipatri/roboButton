@@ -26,8 +26,6 @@ import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -89,12 +87,6 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
     View captureDisableImageButton;
 
     @Inject
-    protected BeaconDao beaconDao;
-
-    @Inject
-    protected ButtonDao buttonDao;
-
-    @Inject
     protected ParticleCloudHelper particleCloudHelper;
 
     private Realm realm;
@@ -133,7 +125,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         ButterKnife.bind(this, dialogView);
 
-        final Button buttonToUpdate = buttonDao.getButtonById(realm, getButtonId());
+        final Button buttonToUpdate = Button.Companion.getButtonById(realm, getButtonId());
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -164,7 +156,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
                         if (!attachedSwitch.isChecked()) {
                             detachedButton.setAssociatedBeacon(null);
                         } else {
-                            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
+                            final Optional<EddystoneBeacon> closestBeaconOptional = EddystoneBeacon.Companion.getClosestBeacon(realm);
                             if (closestBeaconOptional.isPresent()) {
 
                                 EddystoneBeacon detachedBeacon = realm.copyFromRealm(closestBeaconOptional.get());
@@ -227,7 +219,7 @@ public class ButtonDetailsDialogFragment extends DialogFragment {
         enabledSwitch.setChecked(detachedButton.isEnabled());
 
         if (null == detachedButton.getAssociatedBeacon()) {
-            final Optional<EddystoneBeacon> closestBeaconOptional = beaconDao.getClosestBeacon(realm);
+            final Optional<EddystoneBeacon> closestBeaconOptional = EddystoneBeacon.Companion.getClosestBeacon(realm);
 
             if (!closestBeaconOptional.isPresent()) {
                 attachedSwitch.setVisibility(View.GONE);

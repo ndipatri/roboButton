@@ -15,14 +15,11 @@ import android.view.MenuItem;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonsFragment;
 import com.ndipatri.iot.roboButton.fragments.GeoMapFragment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
-
-import javax.inject.Inject;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
@@ -32,9 +29,6 @@ import io.realm.RealmResults;
 public class MainActivity extends RoboBaseActivity {
 
     private static RoboLogger Log = new RoboLogger(MainActivity.class);
-
-    @Inject
-    BeaconDao beaconDao;
 
     @BindView(R.id.buttonViewPager)
     ViewPager buttonViewPager;
@@ -92,7 +86,7 @@ public class MainActivity extends RoboBaseActivity {
         super.successfullyFulfilledRequirements();
 
         realm = Realm.getDefaultInstance();
-        nearbyBeacons = beaconDao.getNearbyBeacons(realm);
+        nearbyBeacons = EddystoneBeacon.Companion.getNearbyBeacons(realm);
 
         nearbyBeacons.addChangeListener(element -> {
             Log.d("Nearby beacons updated ...");

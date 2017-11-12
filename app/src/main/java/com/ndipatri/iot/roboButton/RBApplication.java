@@ -24,8 +24,6 @@ public class RBApplication extends Application {
 
     private static RoboLogger Log = new RoboLogger(RBApplication.class);
 
-    private ApplicationWatcher.APP_STATE appState = ApplicationWatcher.APP_STATE.BACKGROUND;
-
     private ObjectGraph graph;
 
     private static RBApplication instance = null;
@@ -50,19 +48,15 @@ public class RBApplication extends Application {
                 .Builder()
                 .deleteRealmIfMigrationNeeded()
                 .build();
+        Realm.setDefaultConfiguration(config);
 
         sharedPreferences = RxSharedPreferences.create(PreferenceManager.getDefaultSharedPreferences(this));
-
-        applicationWatcher.getAppState().subscribe(appState -> {
-            Log.d("Application state updated (" + appState + ").");
-            RBApplication.this.appState = appState;
-        });
 
         GoogleProximity.initialize(this, isFlavorTypeWithSSLProxy());
     }
 
     public boolean isInBackground() {
-        return appState == ApplicationWatcher.APP_STATE.BACKGROUND;
+        return applicationWatcher.isBackgrounded();
     }
 
     public synchronized ObjectGraph getGraph() {

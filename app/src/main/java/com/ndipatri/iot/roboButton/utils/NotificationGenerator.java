@@ -11,19 +11,13 @@ import android.support.v4.app.NotificationCompat;
 import android.support.v4.app.NotificationManagerCompat;
 import android.widget.RemoteViews;
 
-import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
-
-import java.util.Collection;
-
-import io.realm.Realm;
 
 /**
  * Responsible for displaying button notifications for nearby buttons when the
@@ -37,8 +31,6 @@ public class NotificationGenerator {
 
     private Context context;
 
-    private ButtonDao buttonDao;
-
     private BeaconDiscoveryProvider beaconDiscoveryProvider;
 
     private static final int GEO_LOCATED_BEACON_SCAN_NOTIFICATION_ID = 998;
@@ -46,9 +38,8 @@ public class NotificationGenerator {
     private static final String NOTIFICATION_CHANNEL_ID = "rbChannelId_01";
     private static final String NOTIFICATION_CHANNEL_NAME = "RoboButton Notification Channel";
 
-    public NotificationGenerator(final Context context, final ButtonDao buttonDao, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
+    public NotificationGenerator(final Context context, final BeaconDiscoveryProvider beaconDiscoveryProvider) {
         this.context = context;
-        this.buttonDao = buttonDao;
         this.beaconDiscoveryProvider = beaconDiscoveryProvider;
 
         ((RBApplication) RBApplication.getInstance().getApplicationContext()).getGraph().inject(this);

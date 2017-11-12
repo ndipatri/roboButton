@@ -22,15 +22,12 @@ import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.HashSet;
 import java.util.Set;
-
-import javax.inject.Inject;
 
 import io.realm.Realm;
 import io.realm.RealmResults;
@@ -47,9 +44,6 @@ public class GeoMapFragment extends SupportMapFragment {
     protected GoogleMap googleMap;
 
     protected Set<Place> currentGeoFencePlaces = new HashSet<>();
-
-    @Inject
-    protected BeaconDao beaconDao;
 
     private Realm realm;
 
@@ -131,7 +125,7 @@ public class GeoMapFragment extends SupportMapFragment {
         LOG.d("Updating map with current geoFences ...");
 
         // First consider all geoLocated beacons ...
-        RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
+        RealmResults<EddystoneBeacon> geoLocatedBeacons = EddystoneBeacon.Companion.getGeoLocatedBeacons(realm);
         Set<String> placeIdSet = new HashSet<>();
         for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
             placeIdSet.add(geoLocatedBeacon.getPlaceId());

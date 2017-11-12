@@ -7,7 +7,6 @@ import com.ndipatri.iot.googleproximity.GoogleProximity;
 import com.ndipatri.iot.googleproximity.utils.BeaconScanHelper;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -27,14 +26,11 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
     private boolean isScanning;
 
-    private BeaconDao beaconDao;
-
     private Disposable nearbyBeaconDisposable;
 
-    public BeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao) {
-        super(context, beaconDao);
+    public BeaconDiscoveryProviderImpl(Context context) {
+        super(context);
         this.context = context;
-        this.beaconDao = beaconDao;
 
         RBApplication.getInstance().getGraph().inject(this);
     }
@@ -62,7 +58,7 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
                     processNearbyBeacon(nearbyBeaconOptional.get());
                 } else {
                     Log.d("No more nearby beacons!");
-                    beaconDao.declareAllLost();
+                    EddystoneBeacon.Companion.declareAllLost();
                 }
             }
 
@@ -114,7 +110,7 @@ public class BeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
                 EddystoneBeacon detachedEddystoneBeacon;
 
-                Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, nearbyBeacon.getBluetoothAddress());
+                Optional<EddystoneBeacon> eddystoneBeaconOptional = EddystoneBeacon.Companion.getBeaconById(realm, nearbyBeacon.getBluetoothAddress());
                 if (eddystoneBeaconOptional.isPresent()) {
                     detachedEddystoneBeacon = realm.copyFromRealm(eddystoneBeaconOptional.get());
 

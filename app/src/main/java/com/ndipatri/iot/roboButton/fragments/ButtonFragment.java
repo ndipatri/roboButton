@@ -11,14 +11,11 @@ import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 import com.ndipatri.iot.roboButton.views.ProgressView;
-
-import javax.inject.Inject;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
@@ -27,9 +24,6 @@ import io.realm.Realm;
 public class ButtonFragment extends Fragment {
 
     private static RoboLogger Log = new RoboLogger(ButtonFragment.class);
-
-    @Inject
-    ButtonDao buttonDao;
 
     // This is a 'live' Realm object.
     private Button liveButton;
@@ -86,7 +80,7 @@ public class ButtonFragment extends Fragment {
 
         realm = Realm.getDefaultInstance();
 
-        liveButton = buttonDao.getButtonById(realm, getButtonId());
+        liveButton = Button.Companion.getButtonById(realm, getButtonId());
         if (null != liveButton) {
 
             getView().setOnClickListener(v -> {

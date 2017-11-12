@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.support.annotation.Nullable;
 import android.support.v4.app.ActivityCompat;
-import android.widget.Toast;
 
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.google.android.gms.common.api.GoogleApiClient;
@@ -21,7 +20,6 @@ import com.google.android.gms.location.places.Place;
 import com.google.android.gms.location.places.PlaceFilter;
 import com.google.android.gms.location.places.PlaceLikelihood;
 import com.google.android.gms.location.places.Places;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
 import java.util.ArrayList;
@@ -64,8 +62,6 @@ public class GeoLocatedBeaconScanner {
 
     protected Context context;
 
-    protected BeaconDao beaconDao;
-
     private Realm realm;
 
     private RealmResults<EddystoneBeacon> geoLocatedBeacons;
@@ -75,9 +71,8 @@ public class GeoLocatedBeaconScanner {
 
     private boolean nearBeacon = false;
 
-    public GeoLocatedBeaconScanner(Context context, BeaconDao beaconDao) {
+    public GeoLocatedBeaconScanner(Context context) {
         this.context = context;
-        this.beaconDao = beaconDao;
 
         realm = Realm.getDefaultInstance();
 
@@ -102,7 +97,7 @@ public class GeoLocatedBeaconScanner {
     // Register for changes to what beacons have been 'geo located' with a placeId.
     private RealmResults<EddystoneBeacon> registerForGeoLocatedBeacons() {
 
-        RealmResults<EddystoneBeacon> geoLocatedBeacons = beaconDao.getGeoLocatedBeacons(realm);
+        RealmResults<EddystoneBeacon> geoLocatedBeacons = EddystoneBeacon.Companion.getGeoLocatedBeacons(realm);
         geoLocatedBeacons.addChangeListener(updatedGeoLocatedBeacons -> {
             processNewGeoLocatedBeaconUpdate(updatedGeoLocatedBeacons);
         });

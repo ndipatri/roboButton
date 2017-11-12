@@ -10,8 +10,6 @@ import android.widget.Toast;
 import com.cantrowitz.rxbroadcast.RxBroadcast;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -63,12 +61,6 @@ public class SystemStateService extends Service {
 
     @Inject
     protected NotificationGenerator notificationGenerator;
-
-    @Inject
-    protected BeaconDao beaconDao;
-
-    @Inject
-    protected ButtonDao buttonDao;
 
     @Inject
     protected ApplicationWatcher applicationWatcher;
@@ -142,7 +134,7 @@ public class SystemStateService extends Service {
 
         configureProvidersBasedOnSystemStateChange();
 
-        Collection<Button> nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        Collection<Button> nearbyButtons = Button.Companion.getAllNearbyButtons(realm);
         Log.d("Nearby buttons(" + nearbyButtons + ").");
         for (Button nearbyButton : nearbyButtons) {
 
@@ -180,7 +172,7 @@ public class SystemStateService extends Service {
     }
 
     private void registerForNearbyButtons() {
-        nearbyButtons = buttonDao.getAllNearbyButtons(realm);
+        nearbyButtons = Button.Companion.getAllNearbyButtons(realm);
         nearbyButtons.addChangeListener(element -> updateServiceState());
     }
 
@@ -234,7 +226,7 @@ public class SystemStateService extends Service {
     }
 
     private Disposable registerForAppWatcherChanged() {
-        return applicationWatcher.getAppState().subscribe(app_state -> updateServiceState());
+        return applicationWatcher.getAppStateChange().subscribe(app_state -> updateServiceState());
     }
 
     private Disposable registerForBluetoothStateChangeBroadcast() {
@@ -339,7 +331,7 @@ public class SystemStateService extends Service {
 
         Log.d("Request to toggle button.");
 
-        Button existingButton = buttonDao.getButtonById(realm, buttonId);
+        Button existingButton = Button.Companion.getButtonById(realm, buttonId);
 
         if (null != existingButton) {
 
@@ -375,7 +367,7 @@ public class SystemStateService extends Service {
     }
 
     private RealmResults<EddystoneBeacon> registerForNearbyBeacons() {
-        nearbyBeacons = beaconDao.getNearbyBeacons(realm);
+        nearbyBeacons = EddystoneBeacon.Companion.getNearbyBeacons(realm);
         nearbyBeacons.addChangeListener(new OrderedRealmCollectionChangeListener<RealmResults<EddystoneBeacon>>() {
             @Override
             public void onChange(RealmResults<EddystoneBeacon> collection, OrderedCollectionChangeSet changeSet) {
@@ -408,7 +400,7 @@ public class SystemStateService extends Service {
 
     private void updateProximityStateOfAllAutoEnabledButtons() {
 
-        for (Button connectedButton : buttonDao.getAllConnectedButtons(realm)) {
+        for (Button connectedButton : Button.Companion.getAllConnectedButtons(realm)) {
 
             String desiredState = null;
 
@@ -417,7 +409,7 @@ public class SystemStateService extends Service {
                     null != connectedButton.getAssociatedBeacon() &&
                     connectedButton.getAssociatedBeacon().isRangeStateChanged()) {
 
-                if (connectedButton.getAssociatedBeacon().isInRange()) {
+                if (connectedButton.getAssociatedBeacon().getInRange()) {
                     Log.d("Button is nearby... (" + connectedButton + ").");
 
                     if (!connectedButton.isEnabled()) {
@@ -478,7 +470,7 @@ public class SystemStateService extends Service {
 
         // How reset the 'rangeStateChanged' flag on all beacons.
         realm.executeTransaction(realm1 -> {
-            for (EddystoneBeacon beacon : beaconDao.getAllBeacons(realm)) {
+            for (EddystoneBeacon beacon : EddystoneBeacon.Companion.getAllBeacons(realm)) {
                 beacon.setRangeStateChanged(false);
             }
         });

@@ -8,8 +8,6 @@ import android.support.v4.content.LocalBroadcastManager;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
-import com.ndipatri.iot.roboButton.daos.ButtonDao;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
@@ -48,34 +46,32 @@ public class ParticleCloudHelper {
 
     private Context context;
 
-    private ButtonDao buttonDao;
-
-    private BeaconDao beaconDao;
-
     private Long cloudSubscription = null;
 
     private Handler auditHandler = null;
     private Runnable auditRunnable = null;
 
-    public ParticleCloudHelper(final Context context,
-                               final ButtonDao buttonDao,
-                               final BeaconDao beaconDao) {
+
+    public ParticleCloudHelper(final Context context) {
         this.context = context;
-        this.buttonDao = buttonDao;
-        this.beaconDao = beaconDao;
 
         auditHandler = new Handler(Looper.getMainLooper());
         auditRunnable = getAuditRunnable();
     }
 
     private Completable initParticleCloud() {
-        return Completable.create(subscriber -> {
+        return initParticleCloud;
+    }
+
+    private Completable initParticleCloud =
+        Completable.create(subscriber -> {
 
             try {
                 ParticleCloudSDK.init(context);
                 // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
                 // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
                 ParticleCloudSDK.getCloud().logIn(context.getResources().getString(R.string.particlePhotonLogin), context.getResources().getString(R.string.particlePhotonPassword));
+                Log.d("Successfully logged into Particle cloud.");
             } catch (ParticleCloudException e) {
                 Log.e("Exception while initializing Particle cloud.", e);
                 subscriber.onError(e);
@@ -83,10 +79,8 @@ public class ParticleCloudHelper {
 
             subscriber.onComplete();
         })
-
-        .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
-        .cache();
-    }
+        .cache()
+        .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
 
     // Idempotent
     public void subscribeToCloudEvents() {
@@ -202,7 +196,7 @@ public class ParticleCloudHelper {
                         Realm realm = Realm.getDefaultInstance();
                         try {
 
-                            Button oldButton = buttonDao.getButtonById(realm, updatedButton.getId());
+                            Button oldButton = Button.Companion.getButtonById(realm, updatedButton.getId());
                             if (null != oldButton) {
 
                                 try {
@@ -213,7 +207,7 @@ public class ParticleCloudHelper {
                                     // First we createOrUpdate information locally persisted.
                                     realm.executeTransaction(realm1 -> {
                                         if (null != updatedButton.getAssociatedBeacon()) {
-                                            Optional<EddystoneBeacon> associatedBeaconOptional = beaconDao.getBeaconById(realm1, updatedButton.getAssociatedBeacon().getHardwareAddress());
+                                            Optional<EddystoneBeacon> associatedBeaconOptional = EddystoneBeacon.Companion.getBeaconById(realm1, updatedButton.getAssociatedBeacon().getHardwareAddress());
                                             if (associatedBeaconOptional.isPresent()) {
                                                 oldButton.setAssociatedBeacon(associatedBeaconOptional.get());
                                             }
@@ -303,14 +297,14 @@ public class ParticleCloudHelper {
             // Our cloud event is specific enough that we can simply createOrUpdate our local cache
             // directly.
             Realm realm = Realm.getDefaultInstance();
-            Button existingButton = buttonDao.getButtonById(realm, particleEvent.deviceId);
+            Button existingButton = Button.Companion.getButtonById(realm, particleEvent.deviceId);
             realm.close();
 
             if (null != existingButton) {
                 refreshCompletable = Completable.create(subscriber -> {
 
                     Realm thisRealm = Realm.getDefaultInstance();
-                    Button updatedButton = buttonDao.getButtonById(thisRealm, particleEvent.deviceId);
+                    Button updatedButton = Button.Companion.getButtonById(thisRealm, particleEvent.deviceId);
 
                     thisRealm.executeTransaction(realm1 -> {
                         updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload);
@@ -347,7 +341,7 @@ public class ParticleCloudHelper {
                     // We need to copy over all locally persisted information onto new set
                     // of buttons from cloud..
                     // These cloud buttons are un-attached to Realm...
-                    Button localButton = buttonDao.getButtonById(realm, renderedButton.getId());
+                    Button localButton = Button.Companion.getButtonById(realm, renderedButton.getId());
                     if (null != localButton) {
                         renderedButton.setAssociatedBeacon(localButton.getAssociatedBeacon());
                         renderedButton.setAutoMode(localButton.isAutoMode());
@@ -520,7 +514,7 @@ public class ParticleCloudHelper {
             Realm realm = Realm.getDefaultInstance();
 
             realm.executeTransactionAsync(bgRealm -> {
-                Collection<Button> pendingButtons = buttonDao.getAllButtonsInPendingState(bgRealm);
+                Collection<Button> pendingButtons = Button.Companion.getAllButtonsInPendingState(bgRealm);
 
                 for (Button pendingButton : pendingButtons) {
 
@@ -552,7 +546,7 @@ public class ParticleCloudHelper {
             Realm realm = Realm.getDefaultInstance();
 
             realm.executeTransactionAsync(bgRealm -> {
-                Collection<Button> pendingButtons = buttonDao.getAllButtonsInPendingState(bgRealm);
+                Collection<Button> pendingButtons = Button.Companion.getAllButtonsInPendingState(bgRealm);
 
                 for (Button pendingButton : pendingButtons) {
 

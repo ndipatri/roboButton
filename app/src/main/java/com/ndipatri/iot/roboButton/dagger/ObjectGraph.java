@@ -6,7 +6,6 @@ import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.activities.MainActivity;
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity;
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment;
 import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment;
 import com.ndipatri.iot.roboButton.fragments.ButtonDetailsDialogFragment;
@@ -49,8 +48,6 @@ public interface ObjectGraph {
     void inject(MainActivity thingy);
 
     void inject(BluetoothProviderImpl thingy);
-
-    void inject(BeaconDao thingy);
 
     void inject(BeaconDiscoveryProvider thingy);
 

@@ -3,19 +3,26 @@ package com.ndipatri.iot.roboButton.models
 import com.ndipatri.iot.roboButton.enums.ButtonMode
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.realm.Realm
 import io.realm.RealmObject
+import io.realm.RealmResults
+import io.realm.annotations.Ignore
 import io.realm.annotations.PrimaryKey
 import java.io.File
 import java.util.*
 
-open class Button (
+open class Button() : RealmObject() {
 
-        @PrimaryKey
-        var id: String? = null,
+    @PrimaryKey
+    var id: String? = null
 
-        var name: String
+    @Ignore
+    var name: String? = null
 
-    ) : RealmObject() {
+    constructor (id : String, name : String) : this() {
+        this.id = id
+        this.name = name
+    }
 
     var isAutoMode = false
 
@@ -97,5 +104,32 @@ open class Button (
 
     companion object {
         private val Log = RoboLogger(Button::class.java)
+
+        fun getButtonById(realm: Realm, id: String): Button? {
+            return realm.where(Button::class.java).equalTo("id", id).findFirst()
+        }
+
+        fun getAllConnectedButtons(realm: Realm): RealmResults<Button> {
+            return realm.where(Button::class.java)
+                    .notEqualTo("state", ButtonState.offline.name)
+                    .findAll()
+        }
+
+        fun getAllNearbyButtons(realm: Realm): RealmResults<Button> {
+            return realm.where(Button::class.java)
+                    .notEqualTo("state", ButtonState.offline.name)
+                    .equalTo("associatedBeacon.inRange", true)
+                    .findAll()
+        }
+
+        fun getAllButtonsInPendingState(realm: Realm): RealmResults<Button> {
+
+            val buttonQuery = realm.where(Button::class.java)
+                    .equalTo("state", ButtonState.off_pending.name)
+                    .or()
+                    .equalTo("state", ButtonState.on_pending.name)
+
+            return buttonQuery.findAll()
+        }
     }
 }

@@ -8,7 +8,6 @@ import android.widget.BaseAdapter;
 import android.widget.TextView;
 
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 
 import io.realm.Realm;
@@ -26,12 +25,10 @@ public class BeaconListAdapter extends BaseAdapter {
     private RealmResults<EddystoneBeacon> eddystoneBeaconList;
     private LayoutInflater inflater;
     private Realm realm;
-    private BeaconDao beaconDao;
 
-    public BeaconListAdapter(final Context context, final BeaconDao beaconDao) {
+    public BeaconListAdapter(final Context context) {
 
         this.context = context;
-        this.beaconDao = beaconDao;
 
         this.inflater = LayoutInflater.from(context);
     }
@@ -39,7 +36,7 @@ public class BeaconListAdapter extends BaseAdapter {
     public void start() {
         realm = Realm.getDefaultInstance();
 
-        eddystoneBeaconList = beaconDao.getAllBeaconsOrderedByDistance(realm);
+        eddystoneBeaconList = EddystoneBeacon.Companion.getAllBeaconsOrderedByDistance(realm);
         eddystoneBeaconList.addChangeListener(element -> notifyDataSetChanged());
     }
 
@@ -76,7 +73,7 @@ public class BeaconListAdapter extends BaseAdapter {
 
         holder.beaconIconImageView.setEnabled(true);
 
-        if (localEddystoneBeacon.isInRange()) {
+        if (localEddystoneBeacon.getInRange()) {
             holder.currentDistance.setText("distance: " + localEddystoneBeacon.getCurrentDistance() + "ft");
         } else {
             holder.currentDistance.setText("distance: unknown.");

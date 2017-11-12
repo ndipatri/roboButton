@@ -4,7 +4,6 @@ import android.content.Context;
 
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -24,8 +23,8 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
     boolean isScanning = false;
 
-    public StubBeaconDiscoveryProviderImpl(Context context, BeaconDao beaconDao) {
-        super(context, beaconDao);
+    public StubBeaconDiscoveryProviderImpl(Context context) {
+        super(context);
     }
 
     @Override
@@ -50,7 +49,7 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
 
             EddystoneBeacon detachedEddystoneBeacon;
 
-            Optional<EddystoneBeacon> eddystoneBeaconOptional = beaconDao.getBeaconById(realm, macAddress);
+            Optional<EddystoneBeacon> eddystoneBeaconOptional = EddystoneBeacon.Companion.getBeaconById(realm, macAddress);
             if (eddystoneBeaconOptional.isPresent()) {
                 detachedEddystoneBeacon = realm.copyFromRealm(eddystoneBeaconOptional.get());
             } else {
@@ -77,7 +76,7 @@ public class StubBeaconDiscoveryProviderImpl extends BeaconDiscoveryProvider {
     protected void onStopBeaconDiscovery() {
         Log.d("Stopping fake beacon emitter ...");
         timer.cancel();
-        beaconDao.declareAllLost();
+        EddystoneBeacon.Companion.declareAllLost();
         this.isScanning = false;
     }
 

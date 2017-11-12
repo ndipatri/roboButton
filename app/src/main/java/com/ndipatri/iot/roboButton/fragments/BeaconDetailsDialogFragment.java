@@ -29,15 +29,12 @@ import com.google.common.base.Strings;
 import com.ndipatri.iot.googleproximity.GoogleProximity;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.daos.BeaconDao;
 import com.ndipatri.iot.roboButton.models.RoboButtonAttachment;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.utils.DisplayUtils;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.Objects;
-
-import javax.inject.Inject;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
@@ -72,9 +69,6 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
     protected
     @BindView(R.id.capturePlaceButton)
     Button capturePlaceButton;
-
-    @Inject
-    BeaconDao beaconDao;
 
     private Realm realm;
 
@@ -117,7 +111,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         ButterKnife.bind(this, dialogView);
 
-        Optional<EddystoneBeacon> beaconToUpdateOptional = beaconDao.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
+        Optional<EddystoneBeacon> beaconToUpdateOptional = EddystoneBeacon.Companion.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
         if (!beaconToUpdateOptional.isPresent()) {
             Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
             dismiss();
@@ -196,7 +190,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         descriptionEditText.setText(detachedBeacon.getDescription());
 
         rangeTextView.setText(Integer.toString(detachedBeacon.getDistanceThreshold()));
-        rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
+        rangeTextView.setTextSize(DisplayUtils.INSTANCE.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
 
         sensitivitySeekbar.setProgress(detachedBeacon.getDistanceThreshold());
         sensitivitySeekbar.setMax(EddystoneBeacon.Companion.getBEACON_MAX_RANGE_DEFAULT()); // a range value between 0 and 5
@@ -209,12 +203,12 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
-                rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 20));
+                rangeTextView.setTextSize(DisplayUtils.INSTANCE.getPixels(TypedValue.COMPLEX_UNIT_SP, 20));
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                rangeTextView.setTextSize(DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
+                rangeTextView.setTextSize(DisplayUtils.INSTANCE.getPixels(TypedValue.COMPLEX_UNIT_SP, 8));
             }
         });
 
