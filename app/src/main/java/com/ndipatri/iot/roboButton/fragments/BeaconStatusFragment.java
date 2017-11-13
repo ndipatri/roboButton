@@ -144,7 +144,7 @@ public class BeaconStatusFragment extends Fragment {
 
             motionTextView.setAlpha(1);
 
-            if (motionDetector.inMotion()) {
+            if (motionDetector.getInMotion()) {
                 motionTextView.setVisibility(View.INVISIBLE);
             } else {
                 motionTextView.setVisibility(View.VISIBLE);

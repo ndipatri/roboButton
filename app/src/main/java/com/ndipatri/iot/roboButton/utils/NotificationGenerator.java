@@ -112,7 +112,7 @@ public class NotificationGenerator {
         // construct the Notification object.
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context);
         notificationBuilder.setWhen(System.currentTimeMillis());
-        notificationBuilder.setSmallIcon(ButtonState.valueOf(button.getState()).smallDrawableResourceId); // this is what shows up in notification bar before you pull it down
+        notificationBuilder.setSmallIcon(ButtonState.valueOf(button.getState()).getSmallDrawableResourceId()); // this is what shows up in notification bar before you pull it down
         notificationBuilder.setContentText(buttonDescription);
         notificationBuilder.setAutoCancel(true);
         notificationBuilder.setGroup(RBApplication.getInstance().getPackageName());
@@ -139,7 +139,7 @@ public class NotificationGenerator {
         notificationBuilder.addAction(actionBuilder.build());
 
         RemoteViews contentView = new RemoteViews(context.getPackageName(), R.layout.notification);
-        contentView.setImageViewResource(R.id.buttonImageView, ButtonState.valueOf(button.getState()).smallDrawableResourceId);
+        contentView.setImageViewResource(R.id.buttonImageView, ButtonState.valueOf(button.getState()).getSmallDrawableResourceId());
         contentView.setTextViewText(R.id.detailTextView, buttonDescription);
         notificationBuilder.setCustomContentView(contentView);
 

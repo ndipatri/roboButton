@@ -114,10 +114,10 @@ public class ButtonsFragment extends Fragment {
             Button button = buttons.get(position);
 
             holder.button = button;
-            holder.statusImageView.setImageResource(ButtonState.valueOf(button.getState()).drawableResourceId);
+            holder.statusImageView.setImageResource(ButtonState.valueOf(button.getState()).getDrawableResourceId());
             holder.nameTextView.setText(button.getName());
 
-            if (ButtonState.valueOf(button.getState()).uiClickable) {
+            if (ButtonState.valueOf(button.getState()).getUiClickable()) {
                 holder.progressView.setVisibility(View.INVISIBLE);
                 holder.progressView.stop();
             } else {
@@ -189,7 +189,7 @@ public class ButtonsFragment extends Fragment {
             buttonImageView = (ImageView) itemView.findViewById(R.id.buttonImageView);
 
             statusImageView.setOnClickListener(v -> {
-                if (ButtonState.valueOf(button.getState()).uiClickable) {
+                if (ButtonState.valueOf(button.getState()).getUiClickable()) {
                     Snackbar.make(v, "Toggling Button ...", Snackbar.LENGTH_LONG).show();
                     Intent toggleIntent = new Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION);
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.getId());
