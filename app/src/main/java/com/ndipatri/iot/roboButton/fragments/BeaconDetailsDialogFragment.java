@@ -111,8 +111,8 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         // Use ButterKnife for view injection (http://jakewharton.github.io/butterknife/)
         ButterKnife.bind(this, dialogView);
 
-        Optional<EddystoneBeacon> beaconToUpdateOptional = EddystoneBeacon.Companion.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
-        if (!beaconToUpdateOptional.isPresent()) {
+        EddystoneBeacon beaconToUpdate = EddystoneBeacon.Companion.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
+        if (null != beaconToUpdate) {
             Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
             dismiss();
 
@@ -120,7 +120,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         }
 
         // We're now using this as a simple DTO.. not a DAO..
-        detachedBeacon = realm.copyFromRealm(beaconToUpdateOptional.get());
+        detachedBeacon = realm.copyFromRealm(beaconToUpdate);
 
         builder.setTitle(dialogTitle)
                 //.setCustomTitle(titleView)

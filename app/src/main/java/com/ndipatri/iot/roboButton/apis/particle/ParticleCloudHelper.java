@@ -207,9 +207,9 @@ public class ParticleCloudHelper {
                                     // First we createOrUpdate information locally persisted.
                                     realm.executeTransaction(realm1 -> {
                                         if (null != updatedButton.getAssociatedBeacon()) {
-                                            Optional<EddystoneBeacon> associatedBeaconOptional = EddystoneBeacon.Companion.getBeaconById(realm1, updatedButton.getAssociatedBeacon().getHardwareAddress());
-                                            if (associatedBeaconOptional.isPresent()) {
-                                                oldButton.setAssociatedBeacon(associatedBeaconOptional.get());
+                                            EddystoneBeacon associatedBeacon = EddystoneBeacon.Companion.getBeaconById(realm1, updatedButton.getAssociatedBeacon().getHardwareAddress());
+                                            if (null != associatedBeacon) {
+                                                oldButton.setAssociatedBeacon(associatedBeacon);
                                             }
                                         } else {
                                             oldButton.setAssociatedBeacon(null);

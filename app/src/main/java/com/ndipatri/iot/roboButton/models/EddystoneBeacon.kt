@@ -1,21 +1,20 @@
 package com.ndipatri.iot.roboButton.models
 
-
 import android.content.Context
 import com.google.common.base.Optional
-
 import com.google.common.primitives.Bytes
+import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.reactivex.MaybeObserver
+import io.reactivex.disposables.Disposable
 import io.realm.Realm
-
-import org.apache.commons.codec.DecoderException
-import org.apache.commons.codec.binary.Hex
-
 import io.realm.RealmObject
 import io.realm.RealmResults
 import io.realm.Sort
 import io.realm.annotations.PrimaryKey
+import org.apache.commons.codec.DecoderException
+import org.apache.commons.codec.binary.Hex
 
 open class EddystoneBeacon() : RealmObject() {
 
@@ -124,11 +123,95 @@ open class EddystoneBeacon() : RealmObject() {
         val BEACON_MAX_RANGE_DEFAULT = 5
         val BEACON_OUT_OF_RANGE_VALUE = 999
 
+
+        // It is assumed the passed beacon is a DTO (detached)
+        fun extractBeaconMetaDataFromCloud(beacon: EddystoneBeacon) {
+            Log.d("Found beacon! ($beacon')")
+
+            // Some beacon information is stored in the Google Cloud so it's available to
+            // all consumers of these beacons and is mutable.
+            //
+            // We could use Google's NearbyAPI, but it has requirements on the foregrounded-ness of
+            // our app, so we use the ProximityAPI, particularly since we're already using it...
+            //
+
+            // We use the unauthorized version so the user isn't challenged in any way: the user's google account
+            // doesn't have to be declared.
+
+            GoogleProximity.getInstance().retrieveAttachment(beacon.advertiseId).subscribe(object : MaybeObserver<Array<String>> {
+                override fun onSubscribe(d: Disposable) {}
+
+                override fun onSuccess(beaconAttachment: Array<String>) {
+
+                    val (description, distanceThreshold, placeId) = RoboButtonAttachment(beaconAttachment)
+
+                    Log.d("Information retrieved for found beacon: '$beaconAttachment'.")
+
+                    beacon.description = description
+                    beacon.distanceThreshold = distanceThreshold
+                    beacon.placeId = placeId
+
+                    updateBeacon(beacon)
+                }
+
+                override fun onError(e: Throwable) {
+                    Log.e("Error while retrieving attachment.", e)
+
+                    updateBeacon(beacon)
+                }
+
+                override fun onComplete() {
+                    Log.d("No attachment exists for found beacon! Assuming default values.")
+
+                    val (description, distanceThreshold, placeId) = RoboButtonAttachment()
+
+                    beacon.description = description
+                    beacon.distanceThreshold = distanceThreshold
+                    beacon.placeId = placeId
+
+                    updateBeacon(beacon)
+                }
+            })
+        }
+
+        fun updateBeacon(beacon: EddystoneBeacon) {
+            Log.d("Updating beacon ($beacon).")
+
+            val realm = Realm.getDefaultInstance()
+            realm.executeTransactionAsync { realm1 ->
+
+                var beaconUpdated = true
+                val existingBeacon = EddystoneBeacon.getBeaconById(realm1, beacon.hardwareAddress!!)
+                if (null != existingBeacon) {
+
+                    if (existingBeacon.distanceThreshold == beacon.distanceThreshold &&
+                            existingBeacon.namespaceHex == beacon.namespaceHex &&
+                            existingBeacon.instanceHex == beacon.instanceHex &&
+                            existingBeacon.description == beacon.description &&
+                            existingBeacon.batteryVoltage == beacon.batteryVoltage &&
+                            existingBeacon.temperatureInFahrenheit == beacon.temperatureInFahrenheit &&
+                            existingBeacon.currentDistance == beacon.currentDistance &&
+                            existingBeacon.placeId == beacon.placeId) {
+
+                        beaconUpdated = false
+                    }
+                }
+
+                if (beaconUpdated) {
+                    Log.d("Detected beacon update.")
+                    realm1.copyToRealmOrUpdate(beacon)
+                } else {
+                    Log.d("Ignoring redundant beacon update.")
+                }
+            }
+            realm.close()
+        }
+
         // It is assumed the passed Realm will be closed properly elsewhere.
-        fun getBeaconById(realm: Realm, hardwareAddress: String): Optional<EddystoneBeacon> {
-            return Optional.fromNullable(realm.where(EddystoneBeacon::class.java)
+        fun getBeaconById(realm: Realm, hardwareAddress: String): EddystoneBeacon? {
+            return realm.where(EddystoneBeacon::class.java)
                     .equalTo("hardwareAddress", hardwareAddress)
-                    .findFirst())
+                    .findFirst()
         }
 
         // It is assumed the passed Realm will be closed properly elsewhere.
