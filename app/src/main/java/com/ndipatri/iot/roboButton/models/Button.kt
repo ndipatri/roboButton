@@ -16,7 +16,6 @@ open class Button() : RealmObject() {
     @PrimaryKey
     var id: String? = null
 
-    @Ignore
     var name: String? = null
 
     constructor (id : String, name : String) : this() {
