@@ -41,7 +41,7 @@ import static com.google.android.gms.location.Geofence.NEVER_EXPIRE;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL;
 import static com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER;
 
-public class GeoLocatedBeaconScanner {
+public class GeoFenceScanner {
 
     public static final String GEOFENCE_UPDATE_INTENT_ACTION = "com.ndipatri.iot.roboButton.intent.action.GEOFENCE_UPDATE";
 
@@ -50,7 +50,7 @@ public class GeoLocatedBeaconScanner {
     // NJD TODO - should be made longer once testing is complete
     public static final int GEO_FENCE_LOITERING_DELAY_MILLIS = 30000;
 
-    private static RoboLogger LOG = new RoboLogger(GeoLocatedBeaconScanner.class);
+    private static RoboLogger LOG = new RoboLogger(GeoFenceScanner.class);
 
     protected GoogleApiClient googleApiClient;
 
@@ -71,7 +71,7 @@ public class GeoLocatedBeaconScanner {
 
     private boolean nearBeacon = false;
 
-    public GeoLocatedBeaconScanner(Context context) {
+    public GeoFenceScanner(Context context) {
         this.context = context;
 
         realm = Realm.getDefaultInstance();
@@ -92,6 +92,52 @@ public class GeoLocatedBeaconScanner {
 
                 // only emit if change from previous value
                 .distinctUntilChanged();
+    }
+
+    public void checkForProximityToFence() {
+
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            LOG.d("The GeoLocation feature will not work as we've not received proper user permission.");
+
+            return;
+        }
+
+        if (null != geoLocatedBeacons && !geoLocatedBeacons.isEmpty()) {
+            List<String> placeIds = new ArrayList<>();
+            for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
+                placeIds.add(geoLocatedBeacon.getPlaceId());
+            }
+
+            LOG.d("Requesting proximity to PlaceIds: " + placeIds);
+            Places.PlaceDetectionApi
+                    .getCurrentPlace(googleApiClient,
+                            new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
+
+                LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
+
+                // if only one returned likelihood, we can assume it's nearby
+                boolean currentNearBeacon = placeLikelihoods.getCount() == 1;
+
+                if (!currentNearBeacon) {
+                    // instead we need to compare the values...
+
+                    for (PlaceLikelihood likelihood : placeLikelihoods) {
+                        // if it's remotely close, we'll take it.
+                        LOG.d("Current Likelihood PlaceId: '" + likelihood.getPlace().getId() + "' (" + likelihood.getLikelihood() + ").");
+
+                        if (likelihood.getLikelihood() > 0.0f) {
+                            currentNearBeacon = true;
+                            break;
+                        }
+                    }
+                }
+                this.nearBeacon = currentNearBeacon;
+
+                LOG.d("Beacon probably " + (nearBeacon ? "is" : "is not") + " nearby.");
+
+                geoLocationSubject.onNext(nearBeacon);
+            });
+        }
     }
 
     // Register for changes to what beacons have been 'geo located' with a placeId.
@@ -140,52 +186,6 @@ public class GeoLocatedBeaconScanner {
 
             checkForProximityToFence();
         });
-    }
-
-    public void checkForProximityToFence() {
-
-        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            LOG.d("The GeoLocation feature will not work as we've not received proper user permission.");
-
-            return;
-        }
-
-        if (null != geoLocatedBeacons && !geoLocatedBeacons.isEmpty()) {
-            List<String> placeIds = new ArrayList<>();
-            for (EddystoneBeacon geoLocatedBeacon : geoLocatedBeacons) {
-                placeIds.add(geoLocatedBeacon.getPlaceId());
-            }
-
-            LOG.d("Requesting proximity to PlaceIds: " + placeIds);
-            Places.PlaceDetectionApi
-                    .getCurrentPlace(googleApiClient,
-                            new PlaceFilter(false, placeIds)).setResultCallback(placeLikelihoods -> {
-
-                LOG.d("Calculating likelihood of nearby beacon...(likelihoods=" + placeLikelihoods + ").");
-
-                // if only one returned likelihood, we can assume it's nearby
-                boolean currentNearBeacon = placeLikelihoods.getCount() == 1;
-
-                if (!currentNearBeacon) {
-                    // instead we need to compare the values...
-
-                    for (PlaceLikelihood likelihood : placeLikelihoods) {
-                        // if it's remotely close, we'll take it.
-                        LOG.d("Current Likelihood PlaceId: '" + likelihood.getPlace().getId() + "' (" + likelihood.getLikelihood() + ").");
-
-                        if (likelihood.getLikelihood() > 0.0f) {
-                            currentNearBeacon = true;
-                            break;
-                        }
-                    }
-                }
-                this.nearBeacon = currentNearBeacon;
-
-                LOG.d("Beacon probably " + (nearBeacon ? "is" : "is not") + " nearby.");
-
-                geoLocationSubject.onNext(nearBeacon);
-            });
-        }
     }
 
     protected void createLocationServicesAPIConnection() {

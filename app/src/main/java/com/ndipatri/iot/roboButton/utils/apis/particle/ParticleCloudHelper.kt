@@ -16,7 +16,6 @@ import org.joda.time.DateTime
 
 import java.io.IOException
 import java.util.Arrays
-import java.util.Date
 
 import io.particle.android.sdk.cloud.ParticleCloudException
 import io.particle.android.sdk.cloud.ParticleCloudSDK
@@ -60,7 +59,7 @@ class ParticleCloudHelper(private val context: Context) {
     private val buttonsFromCloud: Observable<Button>
         get() = initParticleCloud()
                 .andThen(devices)
-                .flatMap { particleDevice -> renderButton(particleDevice).toObservable() }
+                .flatMap { particleDevice -> particleDevice.toButton().toObservable() }
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
 
@@ -297,6 +296,39 @@ class ParticleCloudHelper(private val context: Context) {
                 }
     }
 
+    fun ParticleDevice.toButton(): Single<Button> {
+
+        return Single.create { subscriber: SingleEmitter<Button> ->
+
+            var deviceName = "unknown"
+            try {
+                deviceName = name
+                Log.d("Rendering button for '$deviceName'.")
+
+                val renderedButton = Button(id, deviceName)
+
+                if (isConnected) {
+                    if (variables.keys.contains("state")) {
+                        val compositeState = getStringVariable("state")
+                        Log.d("Composite state for '$deviceName'is '$compositeState'. ")
+                        updateButtonWithCompositeState(renderedButton, compositeState)
+                    } else {
+                        Log.d("Skipping button '$deviceName'. Not a valid RoboButton.")
+                    }
+                }
+
+                Log.d("Button rendered.")
+                subscriber.onSuccess(renderedButton)
+
+            } catch (e: Exception) {
+                Log.e("Error while rendering button '$deviceName.  Ignoring.")
+            }
+        }
+
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+    }
+
     private fun refreshLocalCacheWithFromCloudEvent(cloudEventType: CloudEventType, particleEvent: ParticleEvent?): Completable {
 
         // By default, we might communicate back to the cloud to retrieve ALL buttons
@@ -342,7 +374,7 @@ class ParticleCloudHelper(private val context: Context) {
                 .observeOn(AndroidSchedulers.mainThread())
     }
 
-    protected fun refreshStateOfTheWorld(): Completable {
+    private fun refreshStateOfTheWorld(): Completable {
 
         return buttonsFromCloud
                 .flatMapCompletable { renderedButton ->
@@ -408,39 +440,6 @@ class ParticleCloudHelper(private val context: Context) {
                                 .subscribeOn(Schedulers.io())
                                 .observeOn(AndroidSchedulers.mainThread())
                 )
-    }
-
-    private fun renderButton(particleDevice: ParticleDevice): Single<Button> {
-
-        return Single.create { subscriber: SingleEmitter<Button> ->
-
-            var deviceName = "unknown"
-            try {
-                deviceName = particleDevice.name
-                Log.d("Rendering button for '$deviceName'.")
-
-                val renderedButton = Button(particleDevice.id, deviceName)
-
-                if (particleDevice.isConnected) {
-                    if (particleDevice.variables.keys.contains("state")) {
-                        val compositeState = particleDevice.getStringVariable("state")
-                        Log.d("Composite state for '$deviceName'is '$compositeState'. ")
-                        updateButtonWithCompositeState(renderedButton, compositeState)
-                    } else {
-                        Log.d("Skipping button '$deviceName'. Not a valid RoboButton.")
-                    }
-                }
-
-                Log.d("Button rendered.")
-                subscriber.onSuccess(renderedButton)
-
-            } catch (e: Exception) {
-                Log.e("Error while rendering button '$deviceName.  Ignoring.")
-            }
-        }
-
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
     }
 
     // Composite state looks like:

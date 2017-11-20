@@ -23,7 +23,7 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
-import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
+import com.ndipatri.iot.roboButton.utils.GeoFenceScanner;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
 
 import java.util.HashSet;
@@ -145,7 +145,7 @@ public class GeoMapFragment extends SupportMapFragment {
 
                     googleMap.addCircle(new CircleOptions()
                         .center(place.getLatLng())
-                        .radius(GeoLocatedBeaconScanner.GEO_FENCE_RADIUS_METERS)
+                        .radius(GeoFenceScanner.GEO_FENCE_RADIUS_METERS)
                         .strokeWidth(2)
                         .strokeColor(getContext().getColor(R.color.red))
                         .fillColor(getContext().getColor(R.color.light_blue_70))

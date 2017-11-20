@@ -16,7 +16,7 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
-import com.ndipatri.iot.roboButton.utils.GeoLocatedBeaconScanner;
+import com.ndipatri.iot.roboButton.utils.GeoFenceScanner;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 import com.ndipatri.iot.roboButton.utils.RoboLogger;
@@ -48,7 +48,7 @@ public class SystemStateService extends Service {
     MotionDetector motionDetector;
 
     @Inject
-    GeoLocatedBeaconScanner geoLocatedBeaconScanner;
+    GeoFenceScanner geoFenceScanner;
 
     @Inject
     BluetoothProvider bluetoothProvider;
@@ -128,7 +128,7 @@ public class SystemStateService extends Service {
     private void updateServiceState() {
 
         // NJD TODO experiment to see how geoLocationHelper is staying connected or not...
-        geoLocatedBeaconScanner.reconnect();
+        geoFenceScanner.reconnect();
 
         NotificationGenerator.GeneratedNotification foregroundNotification = null;
 
@@ -177,7 +177,7 @@ public class SystemStateService extends Service {
     }
 
     private Disposable registerForGeoLocationEvents() {
-        return geoLocatedBeaconScanner.getGeoLocationEvents().subscribe(
+        return geoFenceScanner.getGeoLocationEvents().subscribe(
                 nearGeoLocatedBeacon -> {
                     if (nearGeoLocatedBeacon) {
                         Log.d("We are near a geoLocated beacons.");
