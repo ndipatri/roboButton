@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.apis.particle;
+package com.ndipatri.iot.roboButton.utils.apis.particle;
 
 import android.content.Context;
 import android.content.Intent;
@@ -6,7 +6,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.content.LocalBroadcastManager;
 
-import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
@@ -36,9 +35,9 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import io.realm.Realm;
 
-public class ParticleCloudHelper {
+public class ParticleCloudHelperJava {
 
-    private static RoboLogger Log = new RoboLogger(ParticleCloudHelper.class);
+    private static RoboLogger Log = new RoboLogger(ParticleCloudHelperJava.class);
 
     public static final String USER_REQUEST_TIMEOUT = "USER_REQUEST_TIMEOUT";
 
@@ -52,7 +51,7 @@ public class ParticleCloudHelper {
     private Runnable auditRunnable = null;
 
 
-    public ParticleCloudHelper(final Context context) {
+    public ParticleCloudHelperJava(final Context context) {
         this.context = context;
 
         auditHandler = new Handler(Looper.getMainLooper());
@@ -68,8 +67,7 @@ public class ParticleCloudHelper {
 
             try {
                 ParticleCloudSDK.init(context);
-                // NJD TODO - Eventually this needs to use 'Product' OAuth credentials, etc.
-                // see https://docs.particle.io/guide/how-to-build-a-product/authentication/
+                // This gets converted to a token w/ refresh support so it does not expire.
                 ParticleCloudSDK.getCloud().logIn(context.getResources().getString(R.string.particlePhotonLogin), context.getResources().getString(R.string.particlePhotonPassword));
                 Log.d("Successfully logged into Particle cloud.");
             } catch (ParticleCloudException e) {
@@ -406,7 +404,7 @@ public class ParticleCloudHelper {
         })
 
         .subscribeOn(Schedulers.io())
-        .observeOn(io.reactivex.android.schedulers.AndroidSchedulers.mainThread());
+        .observeOn(AndroidSchedulers.mainThread());
     }
 
     private Single<ParticleDevice> getDevice(String deviceId) {

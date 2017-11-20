@@ -4,7 +4,7 @@ import android.content.Context;
 
 import com.ndipatri.iot.roboButton.BuildConfig;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
+import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.impl.StubBeaconDiscoveryProviderImpl;

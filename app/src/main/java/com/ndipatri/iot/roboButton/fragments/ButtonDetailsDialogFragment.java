@@ -25,7 +25,7 @@ import android.widget.Toast;
 import com.google.common.base.Optional;
 import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
-import com.ndipatri.iot.roboButton.apis.particle.ParticleCloudHelper;
+import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.enums.ButtonMode;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
 import com.ndipatri.iot.roboButton.models.Button;
