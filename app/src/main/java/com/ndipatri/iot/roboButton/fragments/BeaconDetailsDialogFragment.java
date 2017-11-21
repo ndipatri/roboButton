@@ -112,7 +112,7 @@ public class BeaconDetailsDialogFragment extends DialogFragment {
         ButterKnife.bind(this, dialogView);
 
         EddystoneBeacon beaconToUpdate = EddystoneBeacon.Companion.getBeaconById(Realm.getDefaultInstance(), getBeaconHardwareAddress());
-        if (null != beaconToUpdate) {
+        if (null == beaconToUpdate) {
             Toast.makeText(getActivity(), "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show();
             dismiss();
 

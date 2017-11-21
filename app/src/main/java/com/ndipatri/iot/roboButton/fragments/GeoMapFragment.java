@@ -145,7 +145,7 @@ public class GeoMapFragment extends SupportMapFragment {
 
                     googleMap.addCircle(new CircleOptions()
                         .center(place.getLatLng())
-                        .radius(GeoFenceScanner.GEO_FENCE_RADIUS_METERS)
+                        .radius(GeoFenceScanner.Companion.getGEO_FENCE_RADIUS_METERS())
                         .strokeWidth(2)
                         .strokeColor(getContext().getColor(R.color.red))
                         .fillColor(getContext().getColor(R.color.light_blue_70))
