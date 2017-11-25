@@ -8,6 +8,7 @@ import android.os.IBinder;
 import android.widget.Toast;
 
 import com.cantrowitz.rxbroadcast.RxBroadcast;
+import com.ndipatri.iot.roboButton.R;
 import com.ndipatri.iot.roboButton.RBApplication;
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper;
 import com.ndipatri.iot.roboButton.enums.ButtonState;
@@ -152,14 +153,14 @@ public class SystemStateService extends Service {
         if (null == foregroundNotification && beaconDiscoveryProvider.isScanning()) {
 
             // We're scanning for beacons ...
-            foregroundNotification = notificationGenerator.generateBeaconScanningNotification();
+            foregroundNotification = notificationGenerator.generateScanningNotification(R.string.scanning_for_nearby_buttons);
             Log.d("Generated notification for beacon scanning ...");
         }
 
         if (null == foregroundNotification) {
 
             // At the very least, we're monitoring geo-fenced beacons
-            foregroundNotification = notificationGenerator.generateGeoFencingNotification();
+            foregroundNotification = notificationGenerator.generateScanningNotification(R.string.scanning_for_nearby_fences);
         }
 
         if (null != foregroundNotification) {

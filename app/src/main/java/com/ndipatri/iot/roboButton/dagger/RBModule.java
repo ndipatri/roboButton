@@ -45,8 +45,8 @@ public class RBModule {
 
     @Provides
     @Singleton
-    NotificationGenerator provideNotificationHelper(BeaconDiscoveryProvider beaconDiscoveryProvider) {
-        return new NotificationGenerator(context, beaconDiscoveryProvider);
+    NotificationGenerator provideNotificationHelper() {
+        return new NotificationGenerator(context);
     }
 
     @Provides
