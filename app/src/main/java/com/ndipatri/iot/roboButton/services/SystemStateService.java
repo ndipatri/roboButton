@@ -166,7 +166,7 @@ public class SystemStateService extends Service {
         if (null != foregroundNotification) {
             Log.d("Pending notification.  Foregrounding service.");
 
-            startForeground(foregroundNotification.notificationId, foregroundNotification.notification);
+            startForeground(foregroundNotification.getNotificationId(), foregroundNotification.getNotification());
         } else {
             Log.d("No Pending notifications. Not promoting service to foreground.");
         }
