@@ -22,7 +22,6 @@ import javax.inject.Inject;
  */
 public class ViewNearbyBeaconsActivity extends RoboBaseActivity {
 
-    @Inject
     protected BeaconListAdapter beaconListAdapter;
 
     public ViewNearbyBeaconsActivity() {
@@ -39,6 +38,7 @@ public class ViewNearbyBeaconsActivity extends RoboBaseActivity {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
 
+        beaconListAdapter = new BeaconListAdapter(this);
         beaconListAdapter.start();
 
         // Configure device list.

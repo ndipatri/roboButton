@@ -16,7 +16,6 @@ import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProvider
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.services.SystemStateService;
-import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
 
 import javax.inject.Singleton;
@@ -40,8 +39,6 @@ public interface ObjectGraph {
     void inject(BeaconDetailsDialogFragment thingy);
     void inject(ViewNearbyBeaconsActivity thingy);
     void inject(RoboBaseActivity thingy);
-
-    void inject(BeaconListAdapter thingy);
 
     void inject(SystemStateService thingy);
 

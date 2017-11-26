@@ -12,7 +12,6 @@ import com.ndipatri.iot.roboButton.providers.beacon.impl.StubBluetoothProviderIm
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider;
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider;
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher;
-import com.ndipatri.iot.roboButton.utils.BeaconListAdapter;
 import com.ndipatri.iot.roboButton.utils.GeoFenceScanner;
 import com.ndipatri.iot.roboButton.utils.MotionDetector;
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator;
@@ -79,11 +78,6 @@ public class RBModule {
         } else {
             return new BeaconDiscoveryProviderImpl(context);
         }
-    }
-
-    @Provides
-    BeaconListAdapter provideBeaconListAdapter() {
-        return new BeaconListAdapter(context);
     }
 
     private boolean isNoBluetoothFlavor() {
