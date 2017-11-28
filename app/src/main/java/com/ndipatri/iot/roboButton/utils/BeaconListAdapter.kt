@@ -34,12 +34,8 @@ class BeaconListAdapter(val context: Context): BaseAdapter() {
         return eddystoneBeaconList.get(position)
     }
 
-    override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-        var inflatedView = inflateIfRequired(convertView, position, parent)
-        bind(getItem(position) as EddystoneBeacon, inflatedView)
-
-        return inflatedView
-    }
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup?) =
+        (convertView ?: createView(parent)).also { bind(getItem(position), it) }
 
     override fun getItemId(position: Int): Long {
         return position.toLong()
@@ -77,13 +73,9 @@ class BeaconListAdapter(val context: Context): BaseAdapter() {
         }
     }
 
-    private fun inflateIfRequired(view: View?, position: Int, parent: ViewGroup?): View {
-
-        var inflatedView = view
-        if (null == inflatedView) {
-            inflatedView = inflater.inflate(R.layout.beacon_row, null) as View
-            inflatedView!!.setTag(ViewHolder(inflatedView))
-        }
+    private fun createView(parent: ViewGroup?): View {
+        var inflatedView = inflater.inflate(R.layout.beacon_row, null) as View
+        inflatedView!!.setTag(ViewHolder(inflatedView))
 
         return inflatedView
     }
