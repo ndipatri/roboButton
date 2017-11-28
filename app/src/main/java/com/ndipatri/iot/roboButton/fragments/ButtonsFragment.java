@@ -89,7 +89,7 @@ public class ButtonsFragment extends Fragment {
 
         RealmResults<Button> buttons;
 
-        public ButtonsAdapter(RealmResults<Button> buttons) {
+        ButtonsAdapter(RealmResults<Button> buttons) {
 
             this.buttons = buttons;
             buttons.addChangeListener(element -> {
@@ -98,7 +98,7 @@ public class ButtonsFragment extends Fragment {
             });
         }
 
-        public void stop() {
+        void stop() {
             if (null != buttons) {
                 buttons.removeAllChangeListeners();
             }
@@ -153,7 +153,6 @@ public class ButtonsFragment extends Fragment {
                 /* Set bitmap options to scale the image decode target */
                 bmOptions.inJustDecodeBounds = false;
                 bmOptions.inSampleSize = scaleFactor;
-                bmOptions.inPurgeable = true;
 
                 /* Decode the JPEG file into a Bitmap */
                 Bitmap bitmap = BitmapFactory.decodeFile(buttonPhotoFile.getAbsolutePath(), bmOptions);
@@ -172,7 +171,7 @@ public class ButtonsFragment extends Fragment {
         }
     }
 
-    public class ViewHolder extends RecyclerView.ViewHolder {
+    class ViewHolder extends RecyclerView.ViewHolder {
 
         Button button;
         ImageView statusImageView;
@@ -180,13 +179,13 @@ public class ButtonsFragment extends Fragment {
         ProgressView progressView;
         ImageView buttonImageView;
 
-        public ViewHolder(LayoutInflater inflater, ViewGroup parent) {
+        ViewHolder(LayoutInflater inflater, ViewGroup parent) {
             super(inflater.inflate(R.layout.card_button, parent, false));
 
-            statusImageView = (ImageView) itemView.findViewById(R.id.statusImageView);
-            nameTextView = (TextView) itemView.findViewById(R.id.titleTextView);
-            progressView = (ProgressView) itemView.findViewById(R.id.progressView);
-            buttonImageView = (ImageView) itemView.findViewById(R.id.buttonImageView);
+            statusImageView = itemView.findViewById(R.id.statusImageView);
+            nameTextView = itemView.findViewById(R.id.titleTextView);
+            progressView = itemView.findViewById(R.id.progressView);
+            buttonImageView = itemView.findViewById(R.id.buttonImageView);
 
             statusImageView.setOnClickListener(v -> {
                 if (ButtonState.valueOf(button.getState()).getUiClickable()) {
@@ -200,7 +199,7 @@ public class ButtonsFragment extends Fragment {
             View editImageButton = itemView.findViewById(R.id.editImageButton);
             editImageButton.setOnClickListener(v -> {
                 ButtonDetailsDialogFragment dialog = ButtonDetailsDialogFragment.newInstance(button.getId());
-                dialog.show(getFragmentManager().beginTransaction(), "button details dialog");
+                dialog.show(getFragmentManager(), "button details dialog");
             });
         }
     }
