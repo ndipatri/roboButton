@@ -27,9 +27,9 @@ import java.io.File;
 import io.realm.Realm;
 import io.realm.RealmResults;
 
-public class ButtonsFragment extends Fragment {
+public class ButtonsFragmentJava extends Fragment {
 
-    private static RoboLogger Log = new RoboLogger(ButtonsFragment.class);
+    private static RoboLogger Log = new RoboLogger(ButtonsFragmentJava.class);
 
     private Realm realm;
 
@@ -40,9 +40,9 @@ public class ButtonsFragment extends Fragment {
         ALL,;
     }
 
-    public static ButtonsFragment newInstance(MODE mode) {
+    public static ButtonsFragmentJava newInstance(MODE mode) {
 
-        ButtonsFragment buttonsFragment = new ButtonsFragment();
+        ButtonsFragmentJava buttonsFragment = new ButtonsFragmentJava();
         Bundle args = new Bundle();
         buttonsFragment.setArguments(args);
 
@@ -51,7 +51,7 @@ public class ButtonsFragment extends Fragment {
         return buttonsFragment;
     }
 
-    public ButtonsFragment() {
+    public ButtonsFragmentJava() {
         RBApplication.getInstance().getGraph().inject(this);
     }
 

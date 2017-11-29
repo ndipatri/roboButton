@@ -208,8 +208,8 @@ public class MainActivity extends RoboBaseActivity {
     private static class ButtonsFragmentPagerAdapter extends FragmentStatePagerAdapter {
 
         private Fragment[] fragments = new Fragment[] {
-                ButtonsFragment.newInstance(ButtonsFragment.MODE.NEARBY),
-                ButtonsFragment.newInstance(ButtonsFragment.MODE.ALL)
+                ButtonsFragment.Companion.newInstance(ButtonsFragment.MODE.NEARBY),
+                ButtonsFragment.Companion.newInstance(ButtonsFragment.MODE.ALL)
         };
 
         private String[] titles = new String[] {"Nearby Buttons", "All Buttons"};
