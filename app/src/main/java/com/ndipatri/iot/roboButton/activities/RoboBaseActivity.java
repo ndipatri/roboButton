@@ -39,7 +39,7 @@ public class RoboBaseActivity extends RequirementsActivity {
 
     private Disposable registerForUserRequestTimeoutBroadcast() {
         IntentFilter filter = new IntentFilter();
-        filter.addAction(ParticleCloudHelper.Companion.getUSER_REQUEST_TIMEOUT());
+        filter.addAction(ParticleCloudHelper.USER_REQUEST_TIMEOUT);
 
         return RxBroadcast.fromLocalBroadcast(this, filter).subscribe(intent -> {
             Toast.makeText(RoboBaseActivity.this, "Request Failed.  Try again.", Toast.LENGTH_SHORT).show();

@@ -85,7 +85,7 @@ public class ViewNearbyBeaconsActivity extends RoboBaseActivity {
 
                 EddystoneBeacon beacon = beaconListAdapter.getItem(position);
 
-                BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.newInstance(beacon.getHardwareAddress());
+                BeaconDetailsDialogFragment dialog = BeaconDetailsDialogFragment.Companion.newInstance(beacon.getHardwareAddress());
                 dialog.show(getSupportFragmentManager().beginTransaction(), "beacon details dialog");
             }
         };

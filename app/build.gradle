@@ -110,6 +110,10 @@ android {
     }
 }
 
+kapt {
+    generateStubs = true
+}
+
 dependencies {
     compile group: 'com.google.guava', name: 'guava', version: '19.0'
     compile 'commons-codec:commons-codec:1.10'

@@ -18,8 +18,9 @@ import org.apache.commons.codec.binary.Hex
 
 open class EddystoneBeacon() : RealmObject() {
 
+    // Will be populated by Realm during default construction.
     @PrimaryKey
-    var hardwareAddress: String? = null
+    lateinit var hardwareAddress: String
 
     var namespaceHex: String? = null
 

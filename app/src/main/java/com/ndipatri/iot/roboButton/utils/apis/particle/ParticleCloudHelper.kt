@@ -526,7 +526,7 @@ class ParticleCloudHelper(private val context: Context) {
 
         private val Log = RoboLogger(ParticleCloudHelper::class.java)
 
-        val USER_REQUEST_TIMEOUT = "USER_REQUEST_TIMEOUT"
+        const val USER_REQUEST_TIMEOUT = "USER_REQUEST_TIMEOUT"
 
         private val PENDING_BUTTON_STATE_CHANGE_THRESHOLD_MILLIS: Long = 15000
     }

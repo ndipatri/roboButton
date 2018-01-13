@@ -13,8 +13,9 @@ import java.util.*
 
 open class Button() : RealmObject() {
 
+    // Will be populated by Realm during default construction.
     @PrimaryKey
-    var id: String? = null
+    lateinit var id: String
 
     var name: String? = null
 

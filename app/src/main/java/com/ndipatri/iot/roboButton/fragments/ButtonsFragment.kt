@@ -1,7 +1,6 @@
 package com.ndipatri.iot.roboButton.fragments
 
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.support.design.widget.Snackbar
@@ -13,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
@@ -21,9 +19,6 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.services.SystemStateService
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.ProgressView
-
-import java.io.File
-
 import io.realm.Realm
 import io.realm.RealmResults
 
@@ -50,10 +45,11 @@ class ButtonsFragment : Fragment() {
 
         val recyclerView = inflater!!.inflate(R.layout.fragment_nearby_buttons, container, false) as RecyclerView
 
-        val relevantButtons = if (mode == MODE.ALL)
-            Button.getAllConnectedButtons(realm)
-        else
-            Button.getAllNearbyButtons(realm)
+        val relevantButtons =
+                if (mode == MODE.ALL)
+                    Button.getAllConnectedButtons(realm)
+                else
+                    Button.getAllNearbyButtons(realm)
 
         val adapter = ButtonsAdapter(relevantButtons)
         recyclerView.adapter = adapter
@@ -66,14 +62,12 @@ class ButtonsFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
 
-        if (null != buttonsAdapter) {
-            buttonsAdapter!!.stop()
-        }
+        buttonsAdapter?.stop()
 
         realm.close()
     }
 
-    inner class ButtonsAdapter internal constructor(internal var buttons: RealmResults<Button>?) : RecyclerView.Adapter<ViewHolder>() {
+    internal inner class ButtonsAdapter(private var buttons: RealmResults<Button>) : RecyclerView.Adapter<ViewHolder>() {
 
         init {
             buttons.addChangeListener { element ->
@@ -82,18 +76,15 @@ class ButtonsFragment : Fragment() {
             }
         }
 
-        internal fun stop() {
-            if (null != buttons) {
-                buttons!!.removeAllChangeListeners()
-            }
-        }
+        internal fun stop() = buttons.removeAllChangeListeners()
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             return ViewHolder(LayoutInflater.from(parent.context), parent)
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val button = buttons!![position]
+
+            val button = buttons[position]
 
             holder.button = button
             holder.statusImageView.setImageResource(ButtonState.valueOf(button.state).drawableResourceId)
@@ -148,37 +139,34 @@ class ButtonsFragment : Fragment() {
         }
 
         override fun getItemCount(): Int {
-            return buttons!!.size
+            return buttons.size
         }
     }
 
     internal inner class ViewHolder(inflater: LayoutInflater, parent: ViewGroup) : RecyclerView.ViewHolder(inflater.inflate(R.layout.card_button, parent, false)) {
 
-        var button: Button? = null
-        var statusImageView: ImageView
-        var nameTextView: TextView
-        var progressView: ProgressView
-        var buttonImageView: ImageView
+        // we'll assume that this button is defined before any of these view
+        // elements could be used.
+        lateinit var button: Button
+
+        val statusImageView : ImageView = itemView.findViewById(R.id.statusImageView)
+        val nameTextView : TextView = itemView.findViewById(R.id.titleTextView)
+        val progressView : ProgressView = itemView.findViewById(R.id.progressView)
+        val buttonImageView : ImageView = itemView.findViewById(R.id.buttonImageView)
 
         init {
-
-            statusImageView = itemView.findViewById(R.id.statusImageView)
-            nameTextView = itemView.findViewById(R.id.titleTextView)
-            progressView = itemView.findViewById(R.id.progressView)
-            buttonImageView = itemView.findViewById(R.id.buttonImageView)
-
             statusImageView.setOnClickListener { v ->
                 if (ButtonState.valueOf(button!!.state).uiClickable) {
                     Snackbar.make(v, "Toggling Button ...", Snackbar.LENGTH_LONG).show()
                     val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
-                    toggleIntent.putExtra(SystemStateService.BUTTON_ID, button!!.id)
+                    toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
                     activity.sendBroadcast(toggleIntent)
                 }
             }
 
             val editImageButton = itemView.findViewById<View>(R.id.editImageButton)
             editImageButton.setOnClickListener { v ->
-                val dialog = ButtonDetailsDialogFragment.newInstance(button!!.id)
+                val dialog = ButtonDetailsDialogFragment.newInstance(button.id)
                 dialog.show(fragmentManager, "button details dialog")
             }
         }
