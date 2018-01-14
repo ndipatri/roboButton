@@ -5,7 +5,6 @@ apply plugin: 'kotlin-android'
 // In support of Dagger
 apply plugin: 'kotlin-kapt'
 
-apply plugin: 'me.tatarka.retrolambda'
 apply plugin: 'realm-android'
 
 final DAGGER_VERSION = '2.7';
@@ -77,14 +76,21 @@ android {
             }
         }
     }
+    flavorDimensions "roboButton"
     productFlavors {
-        live {}
+        live {
+            dimension "roboButton"
+        }
 
         // This is just a marker flavor so we know to enable overly-forgiving SSL
         // trust-store for testing purposes.
-        liveWithSSLProxy {}
+        liveWithSSLProxy {
+            dimension "roboButton"
+        }
 
-        stubbedBluetooth{}
+        stubbedBluetooth{
+            dimension "roboButton"
+        }
     }
     buildTypes {
         release {
@@ -99,10 +105,6 @@ android {
             debuggable true
             signingConfig signingConfigs.dev
         }
-    }
-
-    dataBinding {
-        enabled = true
     }
 
     configurations.all {
@@ -191,5 +193,5 @@ dependencies {
     provided 'javax.annotation:jsr250-api:1.0'
 
     compile 'com.ndipatri.iot:lib-google-proximity:1.25'
-    compile "org.jetbrains.kotlin:kotlin-stdlib-jre7:1.1.51"
+    compile "org.jetbrains.kotlin:kotlin-stdlib-jre7:$KOTLIN_VERSION"
 }

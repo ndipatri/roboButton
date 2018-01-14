@@ -17,8 +17,8 @@ allprojects {
         }
     }
     ext {
-        currentGradleVersion = "2.14.1"
-        currentBuildToolsVersion = "26.0.1"
+        currentGradleVersion = "4.1"
+        currentBuildToolsVersion = "26.0.2"
         currentSupportLibVersion = "26.0.2"
         currentCompileSdkVersion = 26
         currentMinSdkVersion = 23
@@ -28,6 +28,7 @@ allprojects {
 
 subprojects {
     buildscript {
+        ext.KOTLIN_VERSION = '1.1.51'
         repositories {
             mavenCentral()
             mavenLocal()
@@ -35,6 +36,10 @@ subprojects {
                 url 'https://oss.sonatype.org/content/repositories/snapshots/'
             }
             maven { url "https://jitpack.io" }
+            maven {
+                url 'https://maven.google.com/'
+                name 'Google'
+            }
             flatDir {
                 dirs 'libs'
                 dirs 'aars'
@@ -43,10 +48,9 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:2.2.3'
-            classpath 'me.tatarka:gradle-retrolambda:3.4.0'
-            classpath "io.realm:realm-gradle-plugin:3.0.0"
-            classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.1.51"
+            classpath 'com.android.tools.build:gradle:3.0.1'
+            classpath "io.realm:realm-gradle-plugin:3.5.0"
+            classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$KOTLIN_VERSION"
         }
     }
 }
