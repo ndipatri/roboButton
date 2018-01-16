@@ -21,7 +21,7 @@ class BeaconDiscoveryProviderImpl(private val context: Context) : BeaconDiscover
     private var nearbyBeaconDisposable: Disposable? = null
 
     init {
-        RBApplication.getInstance().graph.inject(this)
+        RBApplication.instance.graph.inject(this)
     }
 
     override fun onStartBeaconDiscovery() {

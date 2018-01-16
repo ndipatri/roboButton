@@ -19,7 +19,7 @@ import com.ndipatri.iot.roboButton.services.SystemStateService
 class NotificationGenerator(private val context: Context) {
 
     init {
-        (RBApplication.getInstance().applicationContext as RBApplication).graph.inject(this)
+        (RBApplication.instance.applicationContext as RBApplication).graph.inject(this)
     }
 
     data class GeneratedNotification (var notificationId: Int, var notification: Notification)
@@ -53,7 +53,7 @@ class NotificationGenerator(private val context: Context) {
         notificationBuilder.setSmallIcon(ButtonState.valueOf(button.state).smallDrawableResourceId) // this is what shows up in notification bar before you pull it down
         notificationBuilder.setContentText(buttonDescription)
         notificationBuilder.setAutoCancel(true)
-        notificationBuilder.setGroup(RBApplication.getInstance().packageName)
+        notificationBuilder.setGroup(RBApplication.instance.packageName)
         notificationBuilder.setOnlyAlertOnce(true)
         notificationBuilder.priority = NotificationCompat.PRIORITY_DEFAULT
 
@@ -93,7 +93,7 @@ class NotificationGenerator(private val context: Context) {
         notificationBuilder.setWhen(System.currentTimeMillis())
         notificationBuilder.setSmallIcon(R.drawable.beacon_small)
         notificationBuilder.setAutoCancel(true)
-        notificationBuilder.setGroup(RBApplication.getInstance().packageName)
+        notificationBuilder.setGroup(RBApplication.instance.packageName)
         notificationBuilder.setOnlyAlertOnce(false)
         notificationBuilder.priority = NotificationCompat.PRIORITY_DEFAULT
 

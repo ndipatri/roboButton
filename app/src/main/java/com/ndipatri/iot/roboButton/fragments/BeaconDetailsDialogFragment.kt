@@ -65,10 +65,6 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         @Synchronized get() = arguments.getString("beaconHardwareAddress")
         @Synchronized set(beaconHardwareAddress) = arguments.putString("beaconHardwareAddress", beaconHardwareAddress)
 
-    init {
-        RBApplication.getInstance().graph.inject(this)
-    }
-
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 
         val builder = AlertDialog.Builder(activity)
@@ -134,8 +130,8 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         connectGoogleClient(context)
     }
 
-    override fun onDetach() {
-        super.onDetach()
+    override fun onDestroy() {
+        super.onDestroy()
 
         realm.close()
     }

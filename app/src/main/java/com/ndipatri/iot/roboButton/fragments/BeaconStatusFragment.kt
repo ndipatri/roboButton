@@ -48,7 +48,7 @@ class BeaconStatusFragment : Fragment() {
     private var motionDisposable: Disposable? = null
 
     init {
-        RBApplication.getInstance().graph.inject(this)
+        RBApplication.instance.graph.inject(this)
     }
 
     override fun onCreateView(inflater: LayoutInflater?, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -74,6 +74,11 @@ class BeaconStatusFragment : Fragment() {
 
         nearbyBeacons.removeAllChangeListeners()
         motionDisposable?.dispose()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
         realm.close()
     }
 

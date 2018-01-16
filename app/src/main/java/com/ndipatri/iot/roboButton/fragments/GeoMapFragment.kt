@@ -30,7 +30,7 @@ import java.util.*
 class GeoMapFragment : SupportMapFragment() {
 
     init {
-        RBApplication.getInstance().graph.inject(this)
+        RBApplication.instance.graph.inject(this)
         requestMapView()
     }
 
@@ -68,9 +68,14 @@ class GeoMapFragment : SupportMapFragment() {
         super.onPause()
 
         googleApiClient?.disconnect()
-        realm?.close()
 
         currentLocationZoomHandler.removeCallbacks(zoomAndTrackCurrentLocationRunnable)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        realm.close()
     }
 
     private val zoomAndTrackCurrentLocationRunnable = Runnable {

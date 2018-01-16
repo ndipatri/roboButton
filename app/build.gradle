@@ -2,12 +2,13 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
-// In support of Dagger
+apply plugin: 'kotlin-android'
+apply plugin: 'kotlin-android-extensions'
 apply plugin: 'kotlin-kapt'
 
 apply plugin: 'realm-android'
 
-final DAGGER_VERSION = '2.7';
+final DAGGER_VERSION = '2.7'
 
 android {
 

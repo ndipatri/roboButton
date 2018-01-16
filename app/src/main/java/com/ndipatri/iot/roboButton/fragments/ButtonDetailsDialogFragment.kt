@@ -47,7 +47,7 @@ import android.app.Activity.RESULT_OK
 class ButtonDetailsDialogFragment : DialogFragment() {
 
     init {
-        RBApplication.getInstance().graph.inject(this)
+        RBApplication.instance.graph.inject(this)
     }
 
     @BindView(R.id.nameEditText)
@@ -96,7 +96,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         val buttonToUpdate = Button.getButtonById(realm, buttonId!!)
         if (null == buttonToUpdate) {
-            Toast.makeText(RBApplication.getInstance(), "Button no longer exists.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(RBApplication.instance, "Button no longer exists.", Toast.LENGTH_SHORT).show()
 
             dismiss()
 
@@ -148,7 +148,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
                         override fun onError(e: Throwable) {
                             Log.e("Exception while createOrUpdate Button.", e)
-                            Toast.makeText(RBApplication.getInstance().applicationContext, "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(RBApplication.instance.applicationContext, "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show()
                         }
                     })
                 }
@@ -163,8 +163,8 @@ class ButtonDetailsDialogFragment : DialogFragment() {
         return dialog
     }
 
-    override fun onDetach() {
-        super.onDetach()
+    override fun onDestroy() {
+        super.onDestroy()
 
         realm.close()
     }

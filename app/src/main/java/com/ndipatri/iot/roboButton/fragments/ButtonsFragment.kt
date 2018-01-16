@@ -38,7 +38,7 @@ class ButtonsFragment : Fragment() {
     }
 
     init {
-        RBApplication.getInstance().graph.inject(this)
+        RBApplication.instance.graph.inject(this)
     }
 
     override fun onCreateView(inflater: LayoutInflater?, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -59,8 +59,8 @@ class ButtonsFragment : Fragment() {
         return recyclerView
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
+    override fun onDestroy() {
+        super.onDestroy()
 
         buttonsAdapter?.stop()
 
