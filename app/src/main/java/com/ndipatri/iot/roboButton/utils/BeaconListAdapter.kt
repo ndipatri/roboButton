@@ -10,6 +10,7 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import io.realm.Realm
 import io.realm.RealmResults
+import kotlinx.android.synthetic.main.dialog_button_details.view.*
 
 class BeaconListAdapter(val context: Context): BaseAdapter() {
 

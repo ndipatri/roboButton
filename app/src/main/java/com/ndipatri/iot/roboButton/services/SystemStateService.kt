@@ -180,18 +180,16 @@ class SystemStateService : Service() {
 
     private fun registerForGeoLocationEvents(): Disposable {
         return geoFenceScanner.geoLocationEvents.subscribe(
-                { nearGeoLocatedBeacon ->
-                    if (nearGeoLocatedBeacon!!) {
+                { inRoboFence ->
+                    this.inRoboFence = inRoboFence
+                    if (inRoboFence) {
                         Log.d("We are near a geoLocated beacons.")
-
-                        inRoboFence = true
 
                         motionDetector.startMotionSensor()
                     } else {
                         Log.d("We are far from a geoLocated beacons.")
                         motionDetector.stopMotionSensor()
 
-                        inRoboFence = false
                         inMotion = false
                     }
 
@@ -217,14 +215,14 @@ class SystemStateService : Service() {
         screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF)
         screenStateFilter.addAction(Intent.ACTION_SCREEN_ON)
 
-        return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe { intent ->
+        return RxBroadcast.fromBroadcast(this, screenStateFilter).subscribe { _ ->
             Log.d("ScreenWakeBroadcast received ...")
             updateServiceState()
         }
     }
 
     private fun registerForAppWatcherChanged(): Disposable {
-        return applicationWatcher.appStateChange.subscribe { app_state -> updateServiceState() }
+        return applicationWatcher.appStateChange.subscribe { _ -> updateServiceState() }
     }
 
     private fun registerForBluetoothStateChangeBroadcast(): Disposable {
@@ -257,43 +255,27 @@ class SystemStateService : Service() {
 
         realm.close()
 
-        if (null != motionDisposable) {
-            motionDisposable!!.dispose()
-        }
-
-        if (null != screenWakeDisposable) {
-            screenWakeDisposable!!.dispose()
-        }
-
-        if (null != appWatcherDisposable) {
-            appWatcherDisposable!!.dispose()
-        }
-
-        if (null != bluetoothStateChangeDisposable) {
-            bluetoothStateChangeDisposable!!.dispose()
-        }
-
-        if (null != buttonToggleDisposable) {
-            buttonToggleDisposable!!.dispose()
-        }
-
-        if (null != geoLocationEventDisposable) {
-            geoLocationEventDisposable!!.dispose()
-        }
+        motionDisposable?.dispose()
+        screenWakeDisposable?.dispose()
+        appWatcherDisposable?.dispose()
+        bluetoothStateChangeDisposable?.dispose()
+        buttonToggleDisposable?.dispose()
+        geoLocationEventDisposable?.dispose()
 
         unregisterForNearbyButtons()
         unregisterForNearbyBeacons()
     }
 
-    protected fun configureProvidersBasedOnSystemStateChange() {
+    private fun configureProvidersBasedOnSystemStateChange() {
 
         var shouldListenForButtonEvents = false
         var shouldSearchForBeacons = false
         val isScreenOn = RBApplication.instance.isScreenOn
         val isAppForegrounded = !RBApplication.instance.isInBackground
 
-        if (bluetoothProvider!!.isBluetoothSupported && bluetoothProvider!!.isBluetoothEnabled &&
-                (isAppForegrounded || inRoboFence && (isScreenOn || inMotion))) {
+        if (bluetoothProvider.isBluetoothSupported &&
+            bluetoothProvider.isBluetoothEnabled &&
+            (isAppForegrounded || inRoboFence && (isScreenOn || inMotion))) {
 
             shouldSearchForBeacons = true
         }
@@ -323,7 +305,7 @@ class SystemStateService : Service() {
                 "', inMotion='" + inMotion + "'.")
     }
 
-    fun toggleButton(buttonId: String) {
+    private fun toggleButton(buttonId: String) {
 
         Log.d("Request to toggle button.")
 
@@ -366,9 +348,9 @@ class SystemStateService : Service() {
             var desiredState: String? = null
 
             if (RBApplication.instance.isAutoModeEnabled &&
-                    connectedButton.isAutoMode &&
-                    null != connectedButton.associatedBeacon &&
-                    connectedButton.associatedBeacon!!.isRangeStateChanged) {
+                connectedButton.isAutoMode &&
+                null != connectedButton.associatedBeacon &&
+                connectedButton.associatedBeacon!!.isRangeStateChanged) {
 
                 if (connectedButton.associatedBeacon!!.inRange) {
                     Log.d("Button is nearby... ($connectedButton).")

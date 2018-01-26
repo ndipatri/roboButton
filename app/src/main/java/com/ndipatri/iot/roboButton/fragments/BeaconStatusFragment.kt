@@ -5,10 +5,6 @@ import android.support.v4.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
-import butterknife.BindView
-import butterknife.ButterKnife
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
@@ -16,6 +12,7 @@ import com.ndipatri.iot.roboButton.utils.MotionDetector
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
+import kotlinx.android.synthetic.main.fragment_beacon_status.*
 import javax.inject.Inject
 
 class BeaconStatusFragment : Fragment() {
@@ -23,24 +20,6 @@ class BeaconStatusFragment : Fragment() {
     private var realm: Realm = Realm.getDefaultInstance()
 
     private var nearbyBeacons = EddystoneBeacon.getAllBeaconsOrderedByDistance(realm)
-
-    @BindView(R.id.descriptionTextView)
-    lateinit var descriptionTextView: TextView
-
-    @BindView(R.id.temperatureTextView)
-    lateinit var temperatureTextView: TextView
-
-    @BindView(R.id.distanceTextView)
-    lateinit var distanceTextView: TextView
-
-    @BindView(R.id.thresholdTextView)
-    lateinit var thresholdTextView: TextView
-
-    @BindView(R.id.motionTextView)
-    lateinit var motionTextView: TextView
-
-    @BindView(R.id.geoLocationIndicatorImageView)
-    lateinit var geoLocationIndicatorImageView: ImageView
 
     @Inject
     lateinit var motionDetector: MotionDetector
@@ -51,10 +30,8 @@ class BeaconStatusFragment : Fragment() {
         RBApplication.instance.graph.inject(this)
     }
 
-    override fun onCreateView(inflater: LayoutInflater?, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val rootView = inflater!!.inflate(R.layout.fragment_beacon_status, container, false)
-
-        ButterKnife.bind(this, rootView)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        val rootView = inflater.inflate(R.layout.fragment_beacon_status, container, false)
 
         motionDisposable = registerForMotionDetection()
 
@@ -83,7 +60,7 @@ class BeaconStatusFragment : Fragment() {
     }
 
     private fun registerForMotionDetection(): Disposable {
-        return motionDetector!!.inMotionEvents.subscribe(
+        return motionDetector.inMotionEvents.subscribe(
                 { inMotion ->
                     Log.d("inMotion Changed! ($inMotion)")
                     updateButtonVisualState()
@@ -135,7 +112,7 @@ class BeaconStatusFragment : Fragment() {
                 motionTextView.text = getString(R.string.still)
             }
 
-            geoLocationIndicatorImageView!!.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
+            geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
         }
     }
 

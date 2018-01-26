@@ -5,7 +5,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.widget.AdapterView
 import com.ndipatri.iot.roboButton.R
-import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment
 import com.ndipatri.iot.roboButton.utils.BeaconListAdapter
 import kotlinx.android.synthetic.main.activity_view_nearby_beacons.*
