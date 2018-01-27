@@ -1,78 +1,39 @@
 package com.ndipatri.iot.roboButton.fragments
 
+import android.app.Activity.RESULT_OK
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.ClipData
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.support.v4.app.DialogFragment
 import android.support.v4.content.FileProvider
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
-import android.widget.Switch
-import android.widget.TextView
 import android.widget.Toast
-
-import com.google.common.base.Optional
+import butterknife.ButterKnife
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
-import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import com.ndipatri.iot.roboButton.enums.ButtonMode
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-
-import java.io.File
-
-import javax.inject.Inject
-
-import butterknife.BindView
-import butterknife.ButterKnife
+import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
-
-import android.app.Activity.RESULT_OK
+import kotlinx.android.synthetic.main.dialog_button_details.*
+import javax.inject.Inject
 
 class ButtonDetailsDialogFragment : DialogFragment() {
 
     init {
         RBApplication.instance.graph.inject(this)
     }
-
-    @BindView(R.id.nameEditText)
-    lateinit var nameEditText: EditText
-
-    @BindView(R.id.momentarySwitch)
-    lateinit var momentarySwitch: Switch
-
-    @BindView(R.id.autoDisableSwitch)
-    lateinit var autoDisableSwitch: Switch
-
-    @BindView(R.id.enabledSwitch)
-    lateinit var enabledSwitch: Switch
-
-    @BindView(R.id.attachedSwitch)
-    lateinit var attachedSwitch: Switch
-
-    @BindView(R.id.captureOnImageButton)
-    lateinit var captureOnImageButton: View
-
-    @BindView(R.id.captureOffImageButton)
-    lateinit var captureOffImageButton: View
-
-    @BindView(R.id.captureDisableImageButton)
-    lateinit var captureDisableImageButton: View
 
     @Inject
     lateinit var particleCloudHelper: ParticleCloudHelper

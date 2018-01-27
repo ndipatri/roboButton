@@ -11,8 +11,9 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.*
-import butterknife.BindView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
 import butterknife.ButterKnife
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
@@ -22,7 +23,6 @@ import com.google.android.gms.location.places.Places
 import com.google.android.gms.location.places.ui.PlacePicker
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
-import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboButtonAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
@@ -30,24 +30,9 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
+import kotlinx.android.synthetic.main.dialog_beacon_details.*
 
 class BeaconDetailsDialogFragment : DialogFragment() {
-
-    @BindView(R.id.descriptionEditText)
-    lateinit var descriptionEditText: EditText
-
-    @BindView(R.id.sensitivitySeekbar)
-    lateinit var sensitivitySeekbar: SeekBar
-
-    @BindView(R.id.rangeTextView)
-    lateinit var rangeTextView: TextView
-
-    @BindView(R.id.placeTextView)
-    lateinit var placeTextView: TextView
-
-    @BindView(R.id.capturePlaceButton)
-    lateinit var capturePlaceButton: Button
-
 
     // This serves as a DTO not a DAO.. so it's detached.
     private lateinit var detachedBeacon: EddystoneBeacon

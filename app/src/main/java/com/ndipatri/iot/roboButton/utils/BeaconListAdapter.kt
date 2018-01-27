@@ -10,7 +10,6 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import io.realm.Realm
 import io.realm.RealmResults
-import kotlinx.android.synthetic.main.dialog_button_details.view.*
 
 class BeaconListAdapter(val context: Context): BaseAdapter() {
 
@@ -76,7 +75,7 @@ class BeaconListAdapter(val context: Context): BaseAdapter() {
 
     private fun createView(parent: ViewGroup?): View {
         var inflatedView = inflater.inflate(R.layout.beacon_row, null) as View
-        inflatedView!!.setTag(ViewHolder(inflatedView))
+        inflatedView.setTag(ViewHolder(inflatedView))
 
         return inflatedView
     }
