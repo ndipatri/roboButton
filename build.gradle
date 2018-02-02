@@ -28,7 +28,7 @@ allprojects {
 
 subprojects {
     buildscript {
-        ext.KOTLIN_VERSION = '1.2.10'
+        ext.KOTLIN_VERSION = '1.2.21'
         repositories {
             mavenCentral()
             mavenLocal()

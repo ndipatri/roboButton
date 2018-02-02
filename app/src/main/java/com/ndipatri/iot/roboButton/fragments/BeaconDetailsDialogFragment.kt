@@ -14,7 +14,6 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import butterknife.ButterKnife
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
 import com.google.android.gms.common.api.GoogleApiClient
@@ -30,7 +29,7 @@ import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
-import kotlinx.android.synthetic.main.dialog_beacon_details.*
+import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
 
 class BeaconDetailsDialogFragment : DialogFragment() {
 
@@ -39,9 +38,10 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
     private var realm = Realm.getDefaultInstance()
 
+    private lateinit var dialogView: View
+
     // There is an asynchronous process to retrieving this
     private var googleApiClient: GoogleApiClient? = null
-
 
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
@@ -60,9 +60,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         titleView.text = dialogTitle
         titleView.gravity = Gravity.CENTER
 
-        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_beacon_details, null)
-
-        ButterKnife.bind(this, dialogView)
+        dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_beacon_details, null)
 
         val beaconToUpdate = EddystoneBeacon.getBeaconById(Realm.getDefaultInstance(), beaconHardwareAddress)
         if (null == beaconToUpdate) {
@@ -76,13 +74,15 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         // We're now using this as a simple DTO.. not a DAO..
         detachedBeacon = realm.copyFromRealm(beaconToUpdate)
 
+        setupViews()
+
         builder.setTitle(dialogTitle)
                 //.setCustomTitle(titleView)
                 .setView(dialogView)
                 .setNeutralButton("Done") { dialog, which ->
 
-                    val updatedDescription = descriptionEditText.text.toString()
-                    val updatedDistanceThreshold = Integer.parseInt(rangeTextView.text.toString())
+                    val updatedDescription = dialogView.descriptionEditText.text.toString()
+                    val updatedDistanceThreshold = Integer.parseInt(dialogView.rangeTextView.text.toString())
 
                     if (detachedBeacon.description != updatedDescription ||
                         detachedBeacon.distanceThreshold != updatedDistanceThreshold ||
@@ -100,8 +100,6 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
         dialog.window!!.attributes.windowAnimations = R.style.slideup_dialog_animation
         dialog.setCanceledOnTouchOutside(false)
-
-        setupViews()
 
         return dialog
     }
@@ -122,35 +120,35 @@ class BeaconDetailsDialogFragment : DialogFragment() {
     }
 
     private fun setupViews() {
-        descriptionEditText.setText(detachedBeacon.description)
+        dialogView.descriptionEditText.setText(detachedBeacon.description)
 
-        rangeTextView.text = String.format("%d", detachedBeacon.distanceThreshold)
-        rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8f).toFloat()
+        dialogView.rangeTextView.text = String.format("%d", detachedBeacon.distanceThreshold)
+        dialogView.rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8f).toFloat()
 
-        sensitivitySeekbar.progress = detachedBeacon.distanceThreshold
-        sensitivitySeekbar.max = EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT // a range value between 0 and 5
-        sensitivitySeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        dialogView.sensitivitySeekbar.progress = detachedBeacon.distanceThreshold
+        dialogView.sensitivitySeekbar.max = EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT // a range value between 0 and 5
+        dialogView.sensitivitySeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
 
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                rangeTextView.text = String.format("%d", progress)
+                dialogView.rangeTextView.text = String.format("%d", progress)
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar) {
-                rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 20f).toFloat()
+                dialogView.rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 20f).toFloat()
             }
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
-                rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8f).toFloat()
+                dialogView.rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8f).toFloat()
             }
         })
 
         if (detachedBeacon.placeId.isNullOrEmpty()) {
-            placeTextView.visibility = View.GONE
+            dialogView.placeTextView.visibility = View.GONE
         } else {
             updatePlaceName(detachedBeacon.placeId!!)
         }
 
-        capturePlaceButton.setOnClickListener {
+        dialogView.capturePlaceButton.setOnClickListener {
             val builder = PlacePicker.IntentBuilder()
 
             try {
@@ -173,8 +171,8 @@ class BeaconDetailsDialogFragment : DialogFragment() {
                 updatedPlaceId = place.id
                 updatedPlaceName = place.name.toString()
 
-                placeTextView.visibility = View.VISIBLE
-                placeTextView.text = updatedPlaceName
+                dialogView.placeTextView.visibility = View.VISIBLE
+                dialogView.placeTextView.text = updatedPlaceName
             }
         }
     }
@@ -248,8 +246,8 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
                 // free up memory
 
-                placeTextView.visibility = View.VISIBLE
-                placeTextView.text = beaconPlace.name
+                dialogView.placeTextView.visibility = View.VISIBLE
+                dialogView.placeTextView.text = beaconPlace.name
 
                 updatedPlaceId = placeId
                 updatedPlaceName = beaconPlace.name.toString()

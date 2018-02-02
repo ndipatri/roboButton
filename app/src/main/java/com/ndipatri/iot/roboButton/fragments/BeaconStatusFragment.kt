@@ -33,13 +33,13 @@ class BeaconStatusFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val rootView = inflater.inflate(R.layout.fragment_beacon_status, container, false)
 
-        motionDisposable = registerForMotionDetection()
-
         return rootView
     }
 
     override fun onResume() {
         super.onResume()
+
+        motionDisposable = registerForMotionDetection()
 
         nearbyBeacons.addChangeListener { _ -> updateButtonVisualState() }
 

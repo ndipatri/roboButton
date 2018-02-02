@@ -14,7 +14,6 @@ import android.support.v4.content.FileProvider
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
-import butterknife.ButterKnife
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonMode
@@ -26,7 +25,7 @@ import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
-import kotlinx.android.synthetic.main.dialog_button_details.*
+import kotlinx.android.synthetic.main.dialog_button_details.view.*
 import javax.inject.Inject
 
 class ButtonDetailsDialogFragment : DialogFragment() {
@@ -40,8 +39,10 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
     private var realm = Realm.getDefaultInstance()
 
+    private lateinit var dialogView: View
+
     // This serves as a DTO not a DAO.. so it's detached.
-    private var detachedButton: Button? = null
+    private lateinit var detachedButton: Button
 
     private var buttonId: String?
         get() = arguments.getString("buttonId")
@@ -51,9 +52,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         val builder = AlertDialog.Builder(activity)
 
-        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
-
-        ButterKnife.bind(this, dialogView)
+        dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
 
         val buttonToUpdate = Button.getButtonById(realm, buttonId!!)
         if (null == buttonToUpdate) {
@@ -64,36 +63,38 @@ class ButtonDetailsDialogFragment : DialogFragment() {
             return builder.create()
         }
 
-        captureOnImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_ON) }
-        captureOffImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_OFF) }
-        captureDisableImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_DISABLE) }
+        dialogView.captureOnImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_ON) }
+        dialogView.captureOffImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_OFF) }
+        dialogView.captureDisableImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_DISABLE) }
 
         // We're now using this as a simple DTO.. not a DAO..
         detachedButton = realm.copyFromRealm(buttonToUpdate)
+
+        setupViews()
 
         builder.setTitle(resources.getString(R.string.configure_button))
                 .setView(dialogView)
                 .setNeutralButton("Done") { dialog, which ->
 
-                    detachedButton!!.name = nameEditText.text.toString()
+                    detachedButton.name = dialogView.nameEditText.text.toString()
 
                     // Give precedence to 'autoDisabled'.. if that's not selected, check for
                     // 'autoState'.. if that's not selected, then turn off auto mode altogether.
-                    detachedButton!!.isAutoMode = autoDisableSwitch.isChecked
-                    detachedButton!!.switchMode = if (momentarySwitch.isChecked) ButtonMode.momentary.name else ButtonMode.spst.name
-                    detachedButton!!.setEnabled(enabledSwitch.isChecked)
+                    detachedButton.isAutoMode = dialogView.autoDisableSwitch.isChecked
+                    detachedButton.switchMode = if (dialogView.momentarySwitch.isChecked) ButtonMode.momentary.name else ButtonMode.spst.name
+                    detachedButton.setEnabled(dialogView.enabledSwitch.isChecked)
 
-                    if (attachedSwitch.visibility == View.VISIBLE) {
-                        if (!attachedSwitch.isChecked) {
-                            detachedButton!!.associatedBeacon = null
+                    if (dialogView.attachedSwitch.visibility == View.VISIBLE) {
+                        if (!dialogView.attachedSwitch.isChecked) {
+                            detachedButton.associatedBeacon = null
                         } else {
                             val closestBeaconOptional = EddystoneBeacon.getClosestBeacon(realm)
                             if (closestBeaconOptional.isPresent) {
 
                                 val detachedBeacon = realm.copyFromRealm(closestBeaconOptional.get())
-                                detachedButton!!.associatedBeacon = detachedBeacon
+                                detachedButton.associatedBeacon = detachedBeacon
                             } else {
-                                detachedButton!!.associatedBeacon = null
+                                detachedButton.associatedBeacon = null
                             }
                         }
                     }
@@ -119,8 +120,6 @@ class ButtonDetailsDialogFragment : DialogFragment() {
         dialog.window!!.attributes.windowAnimations = R.style.slideup_dialog_animation
         dialog.setCanceledOnTouchOutside(false)
 
-        setupViews()
-
         return dialog
     }
 
@@ -132,25 +131,25 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
     protected fun setupViews() {
 
-        nameEditText.setText(detachedButton!!.name)
+        dialogView.nameEditText.setText(detachedButton.name)
 
-        autoDisableSwitch.isChecked = detachedButton!!.isAutoMode
-        momentarySwitch.isChecked = detachedButton!!.switchMode == ButtonMode.momentary.name
-        enabledSwitch.isChecked = detachedButton!!.isEnabled
+        dialogView.autoDisableSwitch.isChecked = detachedButton.isAutoMode
+        dialogView.momentarySwitch.isChecked = detachedButton.switchMode == ButtonMode.momentary.name
+        dialogView.enabledSwitch.isChecked = detachedButton.isEnabled
 
-        if (null == detachedButton!!.associatedBeacon) {
+        if (null == detachedButton.associatedBeacon) {
             val closestBeaconOptional = EddystoneBeacon.getClosestBeacon(realm!!)
 
             if (!closestBeaconOptional.isPresent) {
-                attachedSwitch.visibility = View.GONE
+                dialogView.attachedSwitch.visibility = View.GONE
             } else {
-                attachedSwitch.visibility = View.VISIBLE
-                attachedSwitch.isChecked = false
+                dialogView.attachedSwitch.visibility = View.VISIBLE
+                dialogView.attachedSwitch.isChecked = false
             }
         } else {
             // If the button is already attached, it doesn't matter what beacons are nearby...
-            attachedSwitch.visibility = View.VISIBLE
-            attachedSwitch.isChecked = true
+            dialogView.attachedSwitch.visibility = View.VISIBLE
+            dialogView.attachedSwitch.isChecked = true
         }
     }
 
