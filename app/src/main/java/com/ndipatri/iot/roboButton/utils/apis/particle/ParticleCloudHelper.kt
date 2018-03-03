@@ -53,8 +53,8 @@ class ParticleCloudHelper(private val context: Context) {
 
         subscriber.onComplete()
     }
-            .cache()
-            .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
+    .cache()
+    .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
 
     private val buttonsFromCloud: Observable<Button>
         get() = initParticleCloud()

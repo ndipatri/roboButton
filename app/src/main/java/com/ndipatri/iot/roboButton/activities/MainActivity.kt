@@ -148,6 +148,7 @@ class MainActivity : RoboBaseActivity() {
         Log.d((if (visible) "Showing" else "Removing") + " BeaconStatusFragment ...")
 
         val fragment = supportFragmentManager.findFragmentByTag("beaconStatusFragment")
+
         supportFragmentManager
             .beginTransaction()
             .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
