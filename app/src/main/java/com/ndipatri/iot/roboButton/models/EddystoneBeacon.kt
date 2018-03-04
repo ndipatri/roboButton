@@ -144,7 +144,7 @@ open class EddystoneBeacon() : RealmObject() {
 
                 override fun onSuccess(beaconAttachment: Array<String>) {
 
-                    val (description, distanceThreshold, placeId) = RoboButtonAttachment(beaconAttachment)
+                    val (description, distanceThreshold, placeId) = RoboBeaconAttachment(beaconAttachment)
 
                     Log.d("Information retrieved for found beacon: '$beaconAttachment'.")
 
@@ -164,7 +164,7 @@ open class EddystoneBeacon() : RealmObject() {
                 override fun onComplete() {
                     Log.d("No attachment exists for found beacon! Assuming default values.")
 
-                    val (description, distanceThreshold, placeId) = RoboButtonAttachment()
+                    val (description, distanceThreshold, placeId) = RoboBeaconAttachment()
 
                     beacon.description = description
                     beacon.distanceThreshold = distanceThreshold

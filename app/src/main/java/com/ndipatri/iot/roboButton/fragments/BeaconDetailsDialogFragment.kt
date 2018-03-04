@@ -23,7 +23,7 @@ import com.google.android.gms.location.places.ui.PlacePicker
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import com.ndipatri.iot.roboButton.models.RoboButtonAttachment
+import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.reactivex.CompletableObserver
@@ -179,7 +179,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
     private fun updateBeacon(updatedBeacon: EddystoneBeacon) {
 
-        val updatedAttachment = RoboButtonAttachment(updatedBeacon)
+        val updatedAttachment = RoboBeaconAttachment(updatedBeacon)
 
         GoogleProximity.getInstance()
                 .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment)

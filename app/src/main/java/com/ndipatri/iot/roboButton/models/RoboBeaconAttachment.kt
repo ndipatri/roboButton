@@ -1,7 +1,7 @@
 package com.ndipatri.iot.roboButton.models
 
 
-data class RoboButtonAttachment(var description: String = "a new beacon",
+data class RoboBeaconAttachment(var description: String = "a new beacon",
                                 var distanceThreshold: Int = 5,
                                 var placeId: String? = null) {
 
