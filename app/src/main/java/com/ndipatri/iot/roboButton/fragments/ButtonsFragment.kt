@@ -84,7 +84,7 @@ class ButtonsFragment : Fragment() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
 
-            val button = buttons[position]
+            val button = buttons[position]!!
 
             holder.button = button
             holder.statusImageView.setImageResource(ButtonState.valueOf(button.state).drawableResourceId)

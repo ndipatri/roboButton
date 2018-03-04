@@ -160,8 +160,8 @@ class SystemStateService : Service() {
                 Log.d("NearbyBeacons list updated...($nearbyBeacons).")
 
                 // we only care about beacons that are no longer in range or are newly in range...
-                if (changeSet.deletionRanges.isNotEmpty() || changeSet.insertionRanges.isNotEmpty()) {
-                    Log.d("Range informatino has changed.")
+                if (changeSet!!.deletionRanges!!.isNotEmpty()|| changeSet!!.insertionRanges!!.isNotEmpty()) {
+                    Log.d("Range information has changed.")
 
                     updateProximityStateOfAllAutoEnabledButtons()
                     configureProvidersBasedOnSystemStateChange()

@@ -31,7 +31,7 @@ class BeaconListAdapter(val context: Context): BaseAdapter() {
     }
 
     override fun getItem(position: Int): EddystoneBeacon {
-        return eddystoneBeaconList.get(position)
+        return eddystoneBeaconList.get(position)!!
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?) =

@@ -73,7 +73,7 @@ class BeaconStatusFragment : Fragment() {
 
         if (!nearbyBeacons.isEmpty()) {
 
-            val closestBeacon = nearbyBeacons[0]
+            val closestBeacon = nearbyBeacons.first()!!
 
             descriptionTextView.text = closestBeacon.description
             descriptionTextView.visibility = View.VISIBLE
