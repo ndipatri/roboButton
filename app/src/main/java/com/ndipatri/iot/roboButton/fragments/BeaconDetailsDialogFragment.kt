@@ -182,8 +182,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         val updatedAttachment = RoboButtonAttachment(updatedBeacon)
 
         GoogleProximity.getInstance()
-                .updateBeacon(updatedBeacon.advertiseId,
-                        updatedAttachment.attachment)
+                .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment)
                 .subscribe(object : CompletableObserver {
                     override fun onSubscribe(updateDisposable: Disposable) {}
 

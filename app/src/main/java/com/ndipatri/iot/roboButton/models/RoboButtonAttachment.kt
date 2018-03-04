@@ -1,7 +1,9 @@
 package com.ndipatri.iot.roboButton.models
 
 
-data class RoboButtonAttachment(var description: String = defaultDescription, var distanceThreshold: Int = 5, var placeId: String? = null) {
+data class RoboButtonAttachment(var description: String = "a new beacon",
+                                var distanceThreshold: Int = 5,
+                                var placeId: String? = null) {
 
     val attachment: Array<String?>
         get() = arrayOf(description, distanceThreshold.toString(), placeId)
@@ -13,12 +15,8 @@ data class RoboButtonAttachment(var description: String = defaultDescription, va
     }
 
     constructor(eddystoneBeacon: EddystoneBeacon): this() {
-        this.description = eddystoneBeacon.description ?: defaultDescription
+        eddystoneBeacon.description?.let { this.description = it }
         this.distanceThreshold = eddystoneBeacon.distanceThreshold
         this.placeId = eddystoneBeacon.placeId
-    }
-
-    companion object {
-        val defaultDescription = "a new beacon"
     }
 }
