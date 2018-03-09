@@ -325,8 +325,8 @@ class ParticleCloudHelper(private val context: Context) {
             }
         }
 
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread())
     }
 
     private fun refreshLocalCacheWithFromCloudEvent(cloudEventType: CloudEventType, particleEvent: ParticleEvent?): Completable {
