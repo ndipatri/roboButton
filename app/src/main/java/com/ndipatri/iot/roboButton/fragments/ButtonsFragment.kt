@@ -19,6 +19,8 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.services.SystemStateService
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.ProgressView
+import com.ndipatri.iot.roboButton.views.hide
+import com.ndipatri.iot.roboButton.views.show
 import io.realm.Realm
 import io.realm.RealmResults
 
@@ -91,11 +93,9 @@ class ButtonsFragment : Fragment() {
             holder.nameTextView.text = button.name
 
             if (ButtonState.valueOf(button.state).uiClickable) {
-                holder.progressView.visibility = View.INVISIBLE
-                holder.progressView.stop()
+                holder.progressView.hide().stop()
             } else {
-                holder.progressView.visibility = View.VISIBLE
-                holder.progressView.start(ButtonState.valueOf(button.state))
+                holder.progressView.show().start(ButtonState.valueOf(button.state))
             }
 
             updateButtonImage(button, holder.buttonImageView)
@@ -130,11 +130,9 @@ class ButtonsFragment : Fragment() {
                 /* Decode the JPEG file into a Bitmap */
                 val bitmap = BitmapFactory.decodeFile(buttonPhotoFile.absolutePath, bmOptions)
 
-                /* Associate the Bitmap to the ImageView */
-                buttonImageView.setImageBitmap(bitmap)
-                buttonImageView.visibility = View.VISIBLE
+                buttonImageView.show().setImageBitmap(bitmap)
             } else {
-                buttonImageView.visibility = View.INVISIBLE
+                buttonImageView.hide()
             }
         }
 

@@ -51,7 +51,7 @@ class ProgressView @JvmOverloads constructor(context: Context,
 
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
-        visibility = View.GONE
+        gone()
     }
 
     private fun setAttributes(attrs: AttributeSet?) {
@@ -66,7 +66,7 @@ class ProgressView @JvmOverloads constructor(context: Context,
 
     fun start(buttonState: ButtonState) {
 
-        visibility = View.VISIBLE
+        show()
 
         this.buttonState = buttonState
 

@@ -26,6 +26,8 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import com.ndipatri.iot.roboButton.views.gone
+import com.ndipatri.iot.roboButton.views.show
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
@@ -143,7 +145,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
         })
 
         if (detachedBeacon.placeId.isNullOrEmpty()) {
-            dialogView.placeTextView.visibility = View.GONE
+            dialogView.placeTextView.gone()
         } else {
             updatePlaceName(detachedBeacon.placeId!!)
         }
@@ -171,8 +173,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
                 updatedPlaceId = place.id
                 updatedPlaceName = place.name.toString()
 
-                dialogView.placeTextView.visibility = View.VISIBLE
-                dialogView.placeTextView.text = updatedPlaceName
+                dialogView.placeTextView.show().text = updatedPlaceName
             }
         }
     }
@@ -245,8 +246,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
                 // free up memory
 
-                dialogView.placeTextView.visibility = View.VISIBLE
-                dialogView.placeTextView.text = beaconPlace.name
+                dialogView.placeTextView.show().text = beaconPlace.name
 
                 updatedPlaceId = placeId
                 updatedPlaceName = beaconPlace.name.toString()

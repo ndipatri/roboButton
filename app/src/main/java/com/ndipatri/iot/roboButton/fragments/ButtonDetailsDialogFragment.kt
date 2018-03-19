@@ -22,6 +22,8 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
+import com.ndipatri.iot.roboButton.views.gone
+import com.ndipatri.iot.roboButton.views.show
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
@@ -141,15 +143,13 @@ class ButtonDetailsDialogFragment : DialogFragment() {
             val closestBeaconOptional = EddystoneBeacon.getClosestBeacon(realm!!)
 
             if (!closestBeaconOptional.isPresent) {
-                dialogView.attachedSwitch.visibility = View.GONE
+                dialogView.attachedSwitch.gone()
             } else {
-                dialogView.attachedSwitch.visibility = View.VISIBLE
-                dialogView.attachedSwitch.isChecked = false
+                dialogView.attachedSwitch.show().isChecked = false
             }
         } else {
             // If the button is already attached, it doesn't matter what beacons are nearby...
-            dialogView.attachedSwitch.visibility = View.VISIBLE
-            dialogView.attachedSwitch.isChecked = true
+            dialogView.attachedSwitch.show().isChecked = true
         }
     }
 

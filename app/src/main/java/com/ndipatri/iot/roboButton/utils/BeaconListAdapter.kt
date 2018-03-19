@@ -8,6 +8,8 @@ import android.widget.BaseAdapter
 import android.widget.TextView
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
+import com.ndipatri.iot.roboButton.views.gone
+import com.ndipatri.iot.roboButton.views.show
 import io.realm.Realm
 import io.realm.RealmResults
 
@@ -66,9 +68,9 @@ class BeaconListAdapter(val context: Context): BaseAdapter() {
 
         holder.infoImageView.setOnClickListener {
             if (holder.detailViewGroup.visibility == View.VISIBLE) {
-                holder.detailViewGroup.visibility = View.GONE
+                holder.detailViewGroup.gone()
             } else {
-                holder.detailViewGroup.visibility = View.VISIBLE
+                holder.detailViewGroup.show()
             }
         }
     }

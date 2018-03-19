@@ -10,6 +10,8 @@ import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.MotionDetector
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import com.ndipatri.iot.roboButton.views.hide
+import com.ndipatri.iot.roboButton.views.show
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import kotlinx.android.synthetic.main.fragment_beacon_status.*
@@ -76,40 +78,35 @@ class BeaconStatusFragment : Fragment() {
             val closestBeacon = nearbyBeacons.first()!!
 
             descriptionTextView.text = closestBeacon.description
-            descriptionTextView.visibility = View.VISIBLE
-            descriptionTextView.setOnClickListener {
+            descriptionTextView.show().setOnClickListener {
                 val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
                 dialog.show(activity.supportFragmentManager.beginTransaction(), "beacon details dialog")
             }
             descriptionTextView.alpha = 1f
 
             if (null != closestBeacon.temperatureInFahrenheit) {
-                temperatureTextView.text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
-                temperatureTextView.visibility = View.VISIBLE
+                temperatureTextView.show().text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
             } else {
-                temperatureTextView.visibility = View.INVISIBLE
+                temperatureTextView.hide()
             }
             temperatureTextView.alpha = 1f
 
             val beaconDistance = closestBeacon.currentDistance
             val beaconThreshold = closestBeacon.distanceThreshold
 
-            distanceTextView.visibility = View.VISIBLE
-            distanceTextView.text = Integer.toString(beaconDistance)
+            distanceTextView.show().text = Integer.toString(beaconDistance)
             distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold))
             distanceTextView.alpha = 1f
 
-            thresholdTextView.visibility = View.VISIBLE
-            thresholdTextView.text = "($beaconThreshold)"
+            thresholdTextView.show().text = "($beaconThreshold)"
             thresholdTextView.alpha = 1f
 
             motionTextView.alpha = 1f
 
             if (motionDetector.inMotion) {
-                motionTextView.visibility = View.INVISIBLE
+                motionTextView.hide()
             } else {
-                motionTextView.visibility = View.VISIBLE
-                motionTextView.text = getString(R.string.still)
+                motionTextView.show().text = getString(R.string.still)
             }
 
             geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
