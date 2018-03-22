@@ -10,58 +10,100 @@ fun Context.toast(message: CharSequence, duration: Int = Toast.LENGTH_SHORT) {
 }
 
 fun View.show(): View {
-    visibility = View.VISIBLE
-    return this
-}
-
-fun TextView.show(): TextView {
-    return show()
+    return _show(this)
 }
 
 fun EditText.show(): EditText {
-    return show()
+    return _show(this) as EditText
+}
+
+fun TextView.show(): TextView {
+    return _show(this) as TextView
 }
 
 fun FloatingActionButton.show(): FloatingActionButton {
-    visibility = View.VISIBLE
-    return this
-}
-
-fun Switch.show(): Switch {
-    return show()
-}
-
-fun Switch.hide(): Switch {
-    return hide()
-}
-
-fun ImageView.show(): ImageView {
-    return show()
-}
-
-fun ImageView.hide(): ImageView {
-    return hide()
+    return _show(this) as FloatingActionButton
 }
 
 fun ProgressView.show(): ProgressView {
-    return show()
+    return _show(this) as ProgressView
 }
 
-fun ProgressView.hide(): ProgressView {
-    return hide()
+fun Switch.show(): Switch {
+    return _show(this) as Switch
 }
 
-fun FloatingActionButton.hide(): FloatingActionButton {
-    visibility = View.INVISIBLE
-    return this
+fun ImageView.show(): ImageView {
+    return _show(this) as ImageView
 }
 
-fun View.gone(): View {
-    visibility = View.GONE
-    return this
+private fun _show(view: View): View {
+    view.visibility = View.VISIBLE
+    return view
 }
 
 fun View.hide(): View {
-    visibility = View.INVISIBLE
-    return this
+    return _hide(this)
+}
+
+fun EditText.hide(): EditText {
+    return _hide(this) as EditText
+}
+
+fun TextView.hide(): TextView {
+    return _hide(this) as TextView
+}
+
+fun FloatingActionButton.hide(): FloatingActionButton {
+    return _hide(this) as FloatingActionButton
+}
+
+fun ProgressView.hide(): ProgressView {
+    return _hide(this) as ProgressView
+}
+
+fun Switch.hide(): Switch {
+    return _hide(this) as Switch
+}
+
+fun ImageView.hide(): ImageView {
+    return _hide(this) as ImageView
+}
+
+private fun _hide(view: View): View {
+    view.visibility = View.INVISIBLE
+    return view
+}
+
+fun View.gone(): View {
+    return _gone(this)
+}
+
+fun EditText.gone(): EditText {
+    return _gone(this) as EditText
+}
+
+fun TextView.gone(): TextView {
+    return _gone(this) as TextView
+}
+
+fun FloatingActionButton.gone(): FloatingActionButton {
+    return _gone(this) as FloatingActionButton
+}
+
+fun ProgressView.gone(): ProgressView {
+    return _gone(this) as ProgressView
+}
+
+fun Switch.gone(): Switch {
+    return _gone(this) as Switch
+}
+
+fun ImageView.gone(): ImageView {
+    return _gone(this) as ImageView
+}
+
+private fun _gone(view: View): View {
+    view.visibility = View.GONE
+    return view
 }

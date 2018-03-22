@@ -28,7 +28,7 @@ class ButtonsFragment : Fragment() {
 
     private val realm: Realm = Realm.getDefaultInstance()
 
-    private var buttonsAdapter: ButtonsAdapter? = null
+    private lateinit var buttonsAdapter: ButtonsAdapter
 
     private var mode: MODE
         get() = MODE.valueOf(arguments.getString("mode"))
@@ -53,8 +53,8 @@ class ButtonsFragment : Fragment() {
                 else
                     Button.getAllNearbyButtons(realm)
 
-        val adapter = ButtonsAdapter(relevantButtons)
-        recyclerView.adapter = adapter
+        buttonsAdapter = ButtonsAdapter(relevantButtons)
+        recyclerView.adapter = buttonsAdapter
         recyclerView.setHasFixedSize(true)
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
@@ -64,7 +64,7 @@ class ButtonsFragment : Fragment() {
     override fun onDestroy() {
         super.onDestroy()
 
-        buttonsAdapter?.stop()
+        buttonsAdapter.stop()
 
         realm.close()
     }
@@ -72,8 +72,8 @@ class ButtonsFragment : Fragment() {
     internal inner class ButtonsAdapter(private var buttons: RealmResults<Button>) : RecyclerView.Adapter<ViewHolder>() {
 
         init {
-            buttons.addChangeListener { element ->
-                Log.d("Button list updated: " + buttons)
+            buttons.addChangeListener { _ ->
+                Log.d("Button list updated: $buttons")
                 notifyDataSetChanged()
             }
         }

@@ -221,11 +221,11 @@ open class EddystoneBeacon() : RealmObject() {
         }
 
         // It is assumed the passed Realm will be closed properly elsewhere.
-        fun getClosestBeacon(realm: Realm): Optional<EddystoneBeacon> {
-            return Optional.fromNullable(realm.where(EddystoneBeacon::class.java)
+        fun getClosestBeacon(realm: Realm): EddystoneBeacon? {
+            return realm.where(EddystoneBeacon::class.java)
                     .equalTo("inRange", true)
                     .findAllSorted("currentDistance", Sort.ASCENDING)
-                    .first(null))
+                    .first(null)
         }
 
         // It is assumed the passed Realm will be closed properly elsewhere.

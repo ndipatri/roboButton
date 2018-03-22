@@ -27,7 +27,7 @@ class MainActivity : RoboBaseActivity() {
 
     // These are live results that will dynamically change
     // based on proximity
-    private var nearbyBeacons: RealmResults<EddystoneBeacon>? = null
+    private lateinit var nearbyBeacons: RealmResults<EddystoneBeacon>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +51,8 @@ class MainActivity : RoboBaseActivity() {
             drawerLayout.closeDrawers()
             true
         }
+
+        nearbyBeacons = EddystoneBeacon.getNearbyBeacons(realm)
     }
 
     private fun setupToolbar() {
@@ -60,9 +62,7 @@ class MainActivity : RoboBaseActivity() {
     override fun successfullyFulfilledRequirements() {
         super.successfullyFulfilledRequirements()
 
-        nearbyBeacons = EddystoneBeacon.getNearbyBeacons(realm)
-
-        nearbyBeacons!!.addChangeListener { _ ->
+        nearbyBeacons.addChangeListener { _ ->
             Log.d("Nearby beacons updated ...")
 
             updateFragmentVisibility()
@@ -76,7 +76,7 @@ class MainActivity : RoboBaseActivity() {
 
         Log.d("onPause()")
 
-        nearbyBeacons?.removeAllChangeListeners()
+        nearbyBeacons.removeAllChangeListeners()
     }
 
     override fun onDestroy() {
@@ -111,21 +111,20 @@ class MainActivity : RoboBaseActivity() {
         when (currentSelectedPage) {
 
             // Nearby Buttons
-            0 ->
-                nearbyBeacons?.let {
-                    shouldShowBeaconStatusFragment(it.isNotEmpty())
-                    shouldShowGeoMapFragment(it.isEmpty())
-                }
+            0 -> {
+                showBeaconStatusFragment(nearbyBeacons.isNotEmpty())
+                showGeoMapFragment(nearbyBeacons.isEmpty())
+            }
 
             // All Buttons - no fragments are shown
             1 -> {
-                shouldShowBeaconStatusFragment(false)
-                shouldShowGeoMapFragment(false)
+                showBeaconStatusFragment(false)
+                showGeoMapFragment(false)
             }
         }
     }
 
-    private fun shouldShowGeoMapFragment(visible: Boolean) {
+    private fun showGeoMapFragment(visible: Boolean) {
         Log.d((if (visible) "Showing" else "Removing") + " GeoMapFragment ...")
 
         val fragment = supportFragmentManager.findFragmentByTag("geoMapFragment")
@@ -144,7 +143,7 @@ class MainActivity : RoboBaseActivity() {
             .commitNow()
     }
 
-    private fun shouldShowBeaconStatusFragment(visible: Boolean) {
+    private fun showBeaconStatusFragment(visible: Boolean) {
         Log.d((if (visible) "Showing" else "Removing") + " BeaconStatusFragment ...")
 
         val fragment = supportFragmentManager.findFragmentByTag("beaconStatusFragment")

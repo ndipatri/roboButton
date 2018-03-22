@@ -95,9 +95,9 @@ class BeaconDiscoveryProviderImpl(private val context: Context) : BeaconDiscover
                     detachedEddystoneBeacon.instanceHex = instanceIdHex
                 } else {
                     detachedEddystoneBeacon = EddystoneBeacon(nearbyBeacon.bluetoothAddress,
-                            namespaceIdHex,
-                            instanceIdHex,
-                            context)
+                                                              namespaceIdHex,
+                                                              instanceIdHex,
+                                                              context)
                 }
 
                 val currentDistance = nearbyBeacon.distance.toInt()

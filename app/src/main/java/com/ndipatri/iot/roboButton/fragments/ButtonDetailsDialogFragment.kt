@@ -46,7 +46,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
     // This serves as a DTO not a DAO.. so it's detached.
     private lateinit var detachedButton: Button
 
-    private var buttonId: String?
+    private var buttonId: String
         get() = arguments.getString("buttonId")
         set(buttonId) = arguments.putString("buttonId", buttonId)
 
@@ -56,7 +56,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
 
-        val buttonToUpdate = Button.getButtonById(realm, buttonId!!)
+        val buttonToUpdate = Button.getButtonById(realm, buttonId)
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.instance, "Button no longer exists.", Toast.LENGTH_SHORT).show()
 
@@ -76,7 +76,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         builder.setTitle(resources.getString(R.string.configure_button))
                 .setView(dialogView)
-                .setNeutralButton("Done") { dialog, which ->
+                .setNeutralButton("Done") { _, _ ->
 
                     detachedButton.name = dialogView.nameEditText.text.toString()
 
@@ -87,21 +87,16 @@ class ButtonDetailsDialogFragment : DialogFragment() {
                     detachedButton.setEnabled(dialogView.enabledSwitch.isChecked)
 
                     if (dialogView.attachedSwitch.visibility == View.VISIBLE) {
-                        if (!dialogView.attachedSwitch.isChecked) {
-                            detachedButton.associatedBeacon = null
-                        } else {
-                            val closestBeaconOptional = EddystoneBeacon.getClosestBeacon(realm)
-                            if (closestBeaconOptional.isPresent) {
+                        detachedButton.associatedBeacon = null
 
-                                val detachedBeacon = realm.copyFromRealm(closestBeaconOptional.get())
-                                detachedButton.associatedBeacon = detachedBeacon
-                            } else {
-                                detachedButton.associatedBeacon = null
+                        if (dialogView.attachedSwitch.isChecked) {
+                            EddystoneBeacon.getClosestBeacon(realm)?.apply {
+                                detachedButton.associatedBeacon = realm.copyFromRealm(this)
                             }
                         }
                     }
 
-                    particleCloudHelper.updateButton(detachedButton!!).subscribe(object : CompletableObserver {
+                    particleCloudHelper.updateButton(detachedButton).subscribe(object : CompletableObserver {
                         override fun onSubscribe(d: Disposable) {
 
                         }
@@ -131,7 +126,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
         realm.close()
     }
 
-    protected fun setupViews() {
+    private fun setupViews() {
 
         dialogView.nameEditText.setText(detachedButton.name)
 
@@ -140,11 +135,10 @@ class ButtonDetailsDialogFragment : DialogFragment() {
         dialogView.enabledSwitch.isChecked = detachedButton.isEnabled
 
         if (null == detachedButton.associatedBeacon) {
-            val closestBeaconOptional = EddystoneBeacon.getClosestBeacon(realm!!)
+            val closestBeacon = EddystoneBeacon.getClosestBeacon(realm!!)
 
-            if (!closestBeaconOptional.isPresent) {
-                dialogView.attachedSwitch.gone()
-            } else {
+            dialogView.attachedSwitch.gone()
+            closestBeacon?.let {
                 dialogView.attachedSwitch.show().isChecked = false
             }
         } else {
@@ -215,15 +209,14 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         private val Log = RoboLogger(ButtonDetailsDialogFragment::class.java)
 
-        fun newInstance(buttonId: String): ButtonDetailsDialogFragment {
+        fun newInstance(passedButtonId: String): ButtonDetailsDialogFragment {
 
-            val fragment = ButtonDetailsDialogFragment()
             val args = Bundle()
-            fragment.arguments = args
 
-            fragment.buttonId = buttonId
-
-            return fragment
+            return ButtonDetailsDialogFragment().apply {
+                arguments = args
+                buttonId = passedButtonId
+            }
         }
     }
 }

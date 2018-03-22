@@ -32,7 +32,6 @@ class ViewNearbyBeaconsActivity : RoboBaseActivity() {
             val dialog = BeaconDetailsDialogFragment.newInstance(beacon.hardwareAddress)
             dialog.show(supportFragmentManager, "beacon details dialog")
         }
-
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

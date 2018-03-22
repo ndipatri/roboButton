@@ -13,16 +13,16 @@ import java.util.*
 
 open class Button() : RealmObject() {
 
+    constructor (id : String, name : String) : this() {
+        this.id = id
+        this.name = name
+    }
+
     // Will be populated by Realm during default construction.
     @PrimaryKey
     lateinit var id: String
 
     var name: String? = null
-
-    constructor (id : String, name : String) : this() {
-        this.id = id
-        this.name = name
-    }
 
     var isAutoMode = false
 
@@ -106,7 +106,9 @@ open class Button() : RealmObject() {
         private val Log = RoboLogger(Button::class.java)
 
         fun getButtonById(realm: Realm, id: String): Button? {
-            return realm.where(Button::class.java).equalTo("id", id).findFirst()
+            return realm.where(Button::class.java)
+                    .equalTo("id", id)
+                    .findFirst()
         }
 
         fun getAllConnectedButtons(realm: Realm): RealmResults<Button> {
