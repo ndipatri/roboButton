@@ -23,6 +23,7 @@ import com.ndipatri.iot.roboButton.views.hide
 import com.ndipatri.iot.roboButton.views.show
 import io.realm.Realm
 import io.realm.RealmResults
+import kotlinx.android.synthetic.main.card_button.view.*
 
 class ButtonsFragment : Fragment() {
 
@@ -147,14 +148,17 @@ class ButtonsFragment : Fragment() {
         // elements could be used.
         lateinit var button: Button
 
-        val statusImageView : ImageView = itemView.findViewById(R.id.statusImageView)
-        val nameTextView : TextView = itemView.findViewById(R.id.titleTextView)
+        val statusImageView: ImageView = itemView.statusImageView
+        val nameTextView: TextView = itemView.titleTextView
+        val buttonImageView: ImageView = itemView.buttonImageView
+
+        // NJD TODO - for some reason, kotlin extensions can't dereference this one ..
+        // maybe because it's a custom view?
         val progressView : ProgressView = itemView.findViewById(R.id.progressView)
-        val buttonImageView : ImageView = itemView.findViewById(R.id.buttonImageView)
 
         init {
             statusImageView.setOnClickListener { v ->
-                if (ButtonState.valueOf(button!!.state).uiClickable) {
+                if (ButtonState.valueOf(button.state).uiClickable) {
                     Snackbar.make(v, "Toggling Button ...", Snackbar.LENGTH_LONG).show()
                     val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
