@@ -73,14 +73,14 @@ class BeaconStatusFragment : Fragment() {
 
     private fun updateButtonVisualState() {
 
-        if (!nearbyBeacons.isEmpty()) {
+        if (!nearbyBeacons.isEmpty() && isAdded) {
 
             val closestBeacon = nearbyBeacons.first()!!
 
             descriptionTextView.text = closestBeacon.description
             descriptionTextView.show().setOnClickListener {
                 val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
-                dialog.show(activity.supportFragmentManager.beginTransaction(), "beacon details dialog")
+                dialog.show(activity?.supportFragmentManager?.beginTransaction(), "beacon details dialog")
             }
             descriptionTextView.alpha = 1f
 
@@ -118,12 +118,12 @@ class BeaconStatusFragment : Fragment() {
         val ratio = beaconDistance / beaconThreshold.toFloat()
         Log.d(String.format("ration %f", ratio))
 
-        var distanceColor = activity.getColor(R.color.green)
+        var distanceColor = activity!!.getColor(R.color.green)
         if (ratio > .40) {
-            distanceColor = activity.getColor(R.color.yellow)
+            distanceColor = activity!!.getColor(R.color.yellow)
         }
         if (ratio > .65) {
-            distanceColor = activity.getColor(R.color.red)
+            distanceColor = activity!!.getColor(R.color.red)
         }
 
         return distanceColor

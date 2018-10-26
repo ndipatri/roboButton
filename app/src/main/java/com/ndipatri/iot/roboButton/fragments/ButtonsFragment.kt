@@ -32,8 +32,8 @@ class ButtonsFragment : Fragment() {
     private lateinit var buttonsAdapter: ButtonsAdapter
 
     private var mode: MODE
-        get() = MODE.valueOf(arguments.getString("mode"))
-        set(mode) = arguments.putString("mode", mode.name)
+        get() = MODE.valueOf(arguments!!.getString("mode"))
+        set(mode) = arguments!!.putString("mode", mode.name)
 
     enum class MODE {
         NEARBY,
@@ -44,7 +44,7 @@ class ButtonsFragment : Fragment() {
         RBApplication.instance.graph.inject(this)
     }
 
-    override fun onCreateView(inflater: LayoutInflater?, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 
         val recyclerView = inflater!!.inflate(R.layout.fragment_nearby_buttons, container, false) as RecyclerView
 
@@ -103,7 +103,7 @@ class ButtonsFragment : Fragment() {
         }
 
         private fun updateButtonImage(button: Button, buttonImageView: ImageView) {
-            val buttonPhotoFile = button.getPhotoFile(activity.filesDir, ButtonState.valueOf(button.state))
+            val buttonPhotoFile = button.getPhotoFile(activity!!.filesDir, ButtonState.valueOf(button.state))
 
             if (buttonPhotoFile.exists()) {
 
@@ -162,7 +162,7 @@ class ButtonsFragment : Fragment() {
                     Snackbar.make(v, "Toggling Button ...", Snackbar.LENGTH_LONG).show()
                     val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
-                    activity.sendBroadcast(toggleIntent)
+                    activity!!.sendBroadcast(toggleIntent)
                 }
             }
 

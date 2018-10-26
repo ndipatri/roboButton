@@ -46,9 +46,9 @@ class ButtonDetailsDialogFragment : DialogFragment() {
     // This serves as a DTO not a DAO.. so it's detached.
     private lateinit var detachedButton: Button
 
-    private var buttonId: String
-        get() = arguments.getString("buttonId")
-        set(buttonId) = arguments.putString("buttonId", buttonId)
+    private var buttonId: String?
+        get() = arguments!!.getString("buttonId")
+        set(buttonId) = arguments!!.putString("buttonId", buttonId)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 
@@ -56,7 +56,7 @@ class ButtonDetailsDialogFragment : DialogFragment() {
 
         dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
 
-        val buttonToUpdate = Button.getButtonById(realm, buttonId)
+        val buttonToUpdate = Button.getButtonById(realm, buttonId!!)
         if (null == buttonToUpdate) {
             Toast.makeText(RBApplication.instance, "Button no longer exists.", Toast.LENGTH_SHORT).show()
 
@@ -157,31 +157,31 @@ class ButtonDetailsDialogFragment : DialogFragment() {
                 REQUEST_IMAGE_CAPTURE_DISABLE -> requestButtonState = ButtonState.disabled
             }
 
-            val photoFile = detachedButton!!.getPhotoFile(activity.filesDir, requestButtonState)
+            val photoFile = detachedButton.getPhotoFile(activity!!.filesDir, requestButtonState)
 
             if (!photoFile.exists()) {
                 photoFile.parentFile.mkdirs()
             }
 
             val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-            val outputUri = FileProvider.getUriForFile(activity, RBApplication.AUTHORITY, photoFile)
+            val outputUri = FileProvider.getUriForFile(activity!!, RBApplication.AUTHORITY, photoFile)
 
             i.putExtra(MediaStore.EXTRA_OUTPUT, outputUri)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-                val clip = ClipData.newUri(activity.contentResolver, "A photo", outputUri)
+                val clip = ClipData.newUri(activity!!.contentResolver, "A photo", outputUri)
 
                 i.clipData = clip
                 i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             } else {
-                val resInfoList = activity.packageManager
+                val resInfoList = activity!!.packageManager
                         .queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY)
 
                 for (resolveInfo in resInfoList) {
                     val packageName = resolveInfo.activityInfo.packageName
-                    activity.grantUriPermission(packageName, outputUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    activity!!.grantUriPermission(packageName, outputUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 }
             }
 

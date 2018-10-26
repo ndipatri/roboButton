@@ -84,7 +84,7 @@ class GeoMapFragment : SupportMapFragment() {
     }
 
     private fun connectToGoogleAPIClient() : GoogleApiClient {
-        var googleApiClient = GoogleApiClient.Builder(activity)
+        var googleApiClient = GoogleApiClient.Builder(activity!!)
                 .addConnectionCallbacks(object : GoogleApiClient.ConnectionCallbacks {
                     override fun onConnected(bundle: Bundle?) {
                         LOG.d("GoogleClient connection successful.")
@@ -141,8 +141,8 @@ class GeoMapFragment : SupportMapFragment() {
                             .center(place.latLng)
                             .radius(GeoFenceScanner.GEO_FENCE_RADIUS_METERS.toDouble())
                             .strokeWidth(2f)
-                            .strokeColor(context.getColor(R.color.red))
-                            .fillColor(context.getColor(R.color.light_blue_70))
+                            .strokeColor(context!!.getColor(R.color.red))
+                            .fillColor(context!!.getColor(R.color.light_blue_70))
                             .clickable(false))
                 }
                 val bounds = boundsBuilder.build()

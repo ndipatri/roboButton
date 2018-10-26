@@ -48,9 +48,9 @@ class BeaconDetailsDialogFragment : DialogFragment() {
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
 
-    private var beaconHardwareAddress: String
-        @Synchronized get() = arguments.getString("beaconHardwareAddress")
-        @Synchronized set(beaconHardwareAddress) = arguments.putString("beaconHardwareAddress", beaconHardwareAddress)
+    private var beaconHardwareAddress: String?
+        @Synchronized get() = arguments!!.getString("beaconHardwareAddress")
+        @Synchronized set(beaconHardwareAddress) = arguments!!.putString("beaconHardwareAddress", beaconHardwareAddress)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 
@@ -64,7 +64,7 @@ class BeaconDetailsDialogFragment : DialogFragment() {
 
         dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_beacon_details, null)
 
-        val beaconToUpdate = EddystoneBeacon.getBeaconById(Realm.getDefaultInstance(), beaconHardwareAddress)
+        val beaconToUpdate = EddystoneBeacon.getBeaconById(Realm.getDefaultInstance(), beaconHardwareAddress!!)
         if (null == beaconToUpdate) {
             Toast.makeText(activity, "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show()
 
