@@ -5,6 +5,7 @@
     android:versionCode="5"
     android:versionName="1.0.0-SNAPSHOT">
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.NETWORK" />
@@ -18,6 +19,10 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="true" />
+
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
 
     <!-- for now, only for phones -->
     <compatible-screens>
@@ -74,7 +79,13 @@
         android:icon="@drawable/green_button"
         android:label="RoboButton"
         android:theme="@style/AppTheme"
-        tools:replace="android:label">
+        tools:replace="android:label"
+        tools:ignore="GoogleAppIndexingWarning">
+
+        <!--To accomodate known issue:-->
+        <!--https://developers.google.com/maps/documentation/android-sdk/config#specify_requirement_for_apache_http_legacy_library-->
+        <uses-library android:name="org.apache.http.legacy" android:required="false" />
+
         <meta-data
             android:name="com.google.android.awareness.API_KEY"
             android:value="@string/google_api_key" />

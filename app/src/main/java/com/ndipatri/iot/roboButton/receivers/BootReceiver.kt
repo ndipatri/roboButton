@@ -14,6 +14,8 @@ class BootReceiver : BroadcastReceiver() {
 
         val serviceIntent = Intent(context, SystemStateService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // In this version of Android, if your app isn't foregrounded, you must
+            // start a service this way.
             context.startForegroundService(serviceIntent)
         } else {
             // The understanding is that this service will soon promote itself to foreground

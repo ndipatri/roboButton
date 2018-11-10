@@ -65,6 +65,10 @@ class RBApplication : Application() {
             BuildConfig.FLAVOR.contains("WithSSLProxy")
         }
 
+        val isNoBluetoothFlavor: Boolean by lazy {
+            BuildConfig.FLAVOR == "stubbedBluetooth"
+        }
+
         const val AUTHORITY = BuildConfig.APPLICATION_ID + ".provider"
     }
 }

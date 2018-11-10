@@ -36,7 +36,7 @@ android {
     }
 
     compileSdkVersion rootProject.ext.get("currentCompileSdkVersion")
-    buildToolsVersion rootProject.ext.get("currentBuildToolsVersion")
+    buildToolsVersion = '28.0.3'
 
     defaultConfig {
         minSdkVersion rootProject.ext.get("currentMinSdkVersion")
@@ -189,6 +189,6 @@ dependencies {
     kapt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
     compileOnly 'javax.annotation:jsr250-api:1.0'
 
-    implementation 'com.ndipatri.iot:lib-google-proximity:1.25'
+    implementation 'com.ndipatri.iot:lib-google-proximity:1.29'
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jre7:$KOTLIN_VERSION"
 }

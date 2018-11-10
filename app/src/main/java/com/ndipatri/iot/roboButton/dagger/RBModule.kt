@@ -1,7 +1,6 @@
 package com.ndipatri.iot.roboButton.dagger
 
 import android.content.Context
-import com.ndipatri.iot.roboButton.BuildConfig
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl
@@ -22,9 +21,6 @@ import javax.inject.Singleton
 class RBModule(context: Context) {
 
     private var context: Context? = null
-
-    private val isNoBluetoothFlavor: Boolean
-        get() = BuildConfig.FLAVOR == "stubbedBluetooth"
 
     init {
         this.context = context
@@ -51,7 +47,7 @@ class RBModule(context: Context) {
     @Provides
     @Singleton
     internal fun provideBluetoothProvider(): BluetoothProvider {
-        return if (isNoBluetoothFlavor) {
+        return if (RBApplication.isNoBluetoothFlavor) {
             StubBluetoothProviderImpl()
         } else {
             BluetoothProviderImpl()
@@ -73,7 +69,7 @@ class RBModule(context: Context) {
     @Provides
     @Singleton
     internal fun provideRegionDiscoveryProvider(): BeaconDiscoveryProvider {
-        return if (isNoBluetoothFlavor) {
+        return if (RBApplication.isNoBluetoothFlavor) {
             StubBeaconDiscoveryProviderImpl(context!!)
         } else {
             BeaconDiscoveryProviderImpl(context!!)

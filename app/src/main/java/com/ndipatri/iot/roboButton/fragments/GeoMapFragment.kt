@@ -179,9 +179,10 @@ class GeoMapFragment : SupportMapFragment() {
     @SuppressLint("MissingPermission")
     protected fun zoomToAndTrackCurrentLocation() {
 
-        val lastKnownLocation = LocationServices.FusedLocationApi.getLastLocation(googleApiClient)
-        LOG.d("First using last known location: " + lastKnownLocation)
-        updateCurrentLocationOnMap(lastKnownLocation)
+        LocationServices.FusedLocationApi.getLastLocation(googleApiClient)?.apply {
+            LOG.d("First using last known location: " + this)
+            updateCurrentLocationOnMap(this)
+        }
 
         LocationServices.FusedLocationApi.requestLocationUpdates(googleApiClient, renderLocationRequest()) { location ->
             LOG.d("Building bounds for all geo-located beacons ...")

@@ -17,6 +17,7 @@ import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider
 import com.ndipatri.iot.roboButton.utils.*
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
@@ -55,12 +56,7 @@ class SystemStateService : Service() {
 
     private var realm = Realm.getDefaultInstance()
 
-    private var motionDisposable: Disposable? = null
-    private var screenWakeDisposable: Disposable? = null
-    private var appWatcherDisposable: Disposable? = null
-    private var bluetoothStateChangeDisposable: Disposable? = null
-    private var buttonToggleDisposable: Disposable? = null
-    private var geoLocationEventDisposable: Disposable? = null
+    private var compositeDispoable: CompositeDisposable = CompositeDisposable()
 
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
@@ -85,18 +81,19 @@ class SystemStateService : Service() {
         registerForNearbyBeacons()
         registerForNearbyButtons()
 
-        motionDisposable = registerForMotionDetection()
-        screenWakeDisposable = registerForScreenWakeBroadcast()
-        appWatcherDisposable = registerForAppWatcherChanged()
-        bluetoothStateChangeDisposable = registerForBluetoothStateChangeBroadcast()
-        buttonToggleDisposable = registerForButtonToggleBroadcast()
-        geoLocationEventDisposable = registerForGeoLocationEvents()
+        compositeDispoable.addAll(
+                registerForMotionDetection(),
+                registerForScreenWakeBroadcast(),
+                registerForAppWatcherChanged(),
+                registerForBluetoothStateChangeBroadcast(),
+                registerForButtonToggleBroadcast(),
+                registerForGeoLocationEvents())
 
         configureProvidersBasedOnSystemStateChange()
     }
 
     // This can be called multiple times during the lifetime of the app ...
-    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 
         Log.d("onStartCommand()")
 
@@ -110,9 +107,18 @@ class SystemStateService : Service() {
         // NJD TODO experiment to see how geoLocationHelper is staying connected or not...
         geoFenceScanner.reconnect()
 
-        var foregroundNotification: NotificationGenerator.GeneratedNotification? = null
-
         configureProvidersBasedOnSystemStateChange()
+
+        Log.d("Pending notification.  Foregrounding service.")
+
+        // This service is always foregrounded so we can always be running...
+        generateCurrentNotification().apply {
+            startForeground(notificationId, notification)
+        }
+    }
+
+    private fun generateCurrentNotification(): NotificationGenerator.GeneratedNotification {
+        var foregroundNotification: NotificationGenerator.GeneratedNotification? = null
 
         val nearbyButtons = Button.getAllNearbyButtons(realm)
         Log.d("Nearby buttons($nearbyButtons).")
@@ -142,10 +148,7 @@ class SystemStateService : Service() {
             foregroundNotification = notificationGenerator.generateScanningNotification(R.string.scanning_for_nearby_fences)
         }
 
-        Log.d("Pending notification.  Foregrounding service.")
-
-        // This service is always foregrounded so we can always be running...
-        startForeground(foregroundNotification.notificationId, foregroundNotification.notification)
+        return foregroundNotification
     }
 
     private fun registerForNearbyButtons() {
@@ -255,12 +258,7 @@ class SystemStateService : Service() {
 
         realm.close()
 
-        motionDisposable?.dispose()
-        screenWakeDisposable?.dispose()
-        appWatcherDisposable?.dispose()
-        bluetoothStateChangeDisposable?.dispose()
-        buttonToggleDisposable?.dispose()
-        geoLocationEventDisposable?.dispose()
+        compositeDispoable.dispose()
 
         unregisterForNearbyButtons()
         unregisterForNearbyBeacons()
@@ -347,8 +345,7 @@ class SystemStateService : Service() {
 
             var desiredState: String? = null
 
-            if (RBApplication.instance.isAutoModeEnabled &&
-                connectedButton.isAutoMode &&
+            if (connectedButton.isAutoMode &&
                 null != connectedButton.associatedBeacon &&
                 connectedButton.associatedBeacon!!.isRangeStateChanged) {
 

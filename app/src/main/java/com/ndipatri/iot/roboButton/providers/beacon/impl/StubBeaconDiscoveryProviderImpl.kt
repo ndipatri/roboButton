@@ -11,7 +11,7 @@ import java.util.*
 
 class StubBeaconDiscoveryProviderImpl(val context: Context) : BeaconDiscoveryProvider() {
 
-    private var timer = Timer("fakeBeaconEmitter", true)
+    private var timer :Timer? = null
 
     override var isScanning = false
         private set
@@ -20,17 +20,19 @@ class StubBeaconDiscoveryProviderImpl(val context: Context) : BeaconDiscoveryPro
         this.isScanning = true
 
         Log.d("Starting fake beacon emitter ...")
-        timer.schedule(object : TimerTask() {
-            override fun run() {
-                //emitFakeBeacon("E4:4E:8F:23:7C:C2", "000000000034", 1);
-                emitFakeBeacon("E4:4E:8F:23:7C:C3", "000000000088", 1)
-            }
-        }, 0, 10000)
+        timer = Timer("fakeBeaconEmitter", true).also {
+            it.schedule(object : TimerTask() {
+                override fun run() {
+                    //emitFakeBeacon("E4:4E:8F:23:7C:C2", "000000000034", 1);
+                    emitFakeBeacon("E4:4E:8F:23:7C:C3", "000000000088", 1)
+                }
+            }, 0, 10000)
+        }
     }
 
     override fun onStopBeaconDiscovery() {
         Log.d("Stopping fake beacon emitter ...")
-        timer.cancel()
+        timer?.cancel()
 
         this.isScanning = false
     }

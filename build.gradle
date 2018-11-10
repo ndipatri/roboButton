@@ -20,15 +20,15 @@ allprojects {
         currentGradleVersion = "4.3"
         currentBuildToolsVersion = "27.0.3"
         currentSupportLibVersion = "27.0.2"
-        currentCompileSdkVersion = 26
         currentMinSdkVersion = 26
-        currentTargetSdkVersion = 25
+        currentTargetSdkVersion = 28
+        currentCompileSdkVersion = 28
     }
 }
 
 subprojects {
     buildscript {
-        ext.KOTLIN_VERSION = '1.2.30'
+        ext.KOTLIN_VERSION = '1.2.51'
         repositories {
             mavenCentral()
             mavenLocal()
@@ -49,7 +49,7 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:3.1.3'
+            classpath 'com.android.tools.build:gradle:3.2.1'
             classpath "io.realm:realm-gradle-plugin:4.3.0"
             classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$KOTLIN_VERSION"
         }
