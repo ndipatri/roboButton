@@ -6,7 +6,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.support.v4.app.DialogFragment
+import androidx.fragment.app.DialogFragment
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -33,7 +33,7 @@ import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
 
-class BeaconDetailsDialogFragment : DialogFragment() {
+class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     // This serves as a DTO not a DAO.. so it's detached.
     private lateinit var detachedBeacon: EddystoneBeacon

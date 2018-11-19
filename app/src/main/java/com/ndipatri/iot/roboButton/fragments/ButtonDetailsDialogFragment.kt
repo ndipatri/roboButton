@@ -9,8 +9,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.support.v4.app.DialogFragment
-import android.support.v4.content.FileProvider
+import androidx.fragment.app.DialogFragment
+import androidx.core.content.FileProvider
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
@@ -30,7 +30,7 @@ import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_button_details.view.*
 import javax.inject.Inject
 
-class ButtonDetailsDialogFragment : DialogFragment() {
+class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     init {
         RBApplication.instance.graph.inject(this)

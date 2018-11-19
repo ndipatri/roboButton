@@ -3,10 +3,10 @@ package com.ndipatri.iot.roboButton.fragments
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
-import android.support.design.widget.Snackbar
-import android.support.v4.app.Fragment
-import android.support.v7.widget.LinearLayoutManager
-import android.support.v7.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,7 +25,7 @@ import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.android.synthetic.main.card_button.view.*
 
-class ButtonsFragment : Fragment() {
+class ButtonsFragment : androidx.fragment.app.Fragment() {
 
     private val realm: Realm = Realm.getDefaultInstance()
 
@@ -46,7 +46,7 @@ class ButtonsFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 
-        val recyclerView = inflater!!.inflate(R.layout.fragment_nearby_buttons, container, false) as RecyclerView
+        val recyclerView = inflater!!.inflate(R.layout.fragment_nearby_buttons, container, false) as androidx.recyclerview.widget.RecyclerView
 
         val relevantButtons =
                 if (mode == MODE.ALL)
@@ -57,7 +57,7 @@ class ButtonsFragment : Fragment() {
         buttonsAdapter = ButtonsAdapter(relevantButtons)
         recyclerView.adapter = buttonsAdapter
         recyclerView.setHasFixedSize(true)
-        recyclerView.layoutManager = LinearLayoutManager(activity)
+        recyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
 
         return recyclerView
     }
@@ -70,7 +70,7 @@ class ButtonsFragment : Fragment() {
         realm.close()
     }
 
-    internal inner class ButtonsAdapter(private var buttons: RealmResults<Button>) : RecyclerView.Adapter<ViewHolder>() {
+    internal inner class ButtonsAdapter(private var buttons: RealmResults<Button>) : androidx.recyclerview.widget.RecyclerView.Adapter<ViewHolder>() {
 
         init {
             buttons.addChangeListener { _ ->
@@ -142,7 +142,7 @@ class ButtonsFragment : Fragment() {
         }
     }
 
-    internal inner class ViewHolder(inflater: LayoutInflater, parent: ViewGroup) : RecyclerView.ViewHolder(inflater.inflate(R.layout.card_button, parent, false)) {
+    internal inner class ViewHolder(inflater: LayoutInflater, parent: ViewGroup) : androidx.recyclerview.widget.RecyclerView.ViewHolder(inflater.inflate(R.layout.card_button, parent, false)) {
 
         // we'll assume that this button is defined before any of these view
         // elements could be used.

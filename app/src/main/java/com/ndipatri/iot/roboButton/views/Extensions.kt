@@ -1,7 +1,7 @@
 package com.ndipatri.iot.roboButton.views
 
 import android.content.Context
-import android.support.design.widget.FloatingActionButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.view.View
 import android.widget.*
 

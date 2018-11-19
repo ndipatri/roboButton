@@ -6,7 +6,7 @@ package com.ndipatri.iot.roboButton.utils
 
 import android.database.Cursor
 import android.net.Uri
-import android.support.v4.content.FileProvider
+import androidx.core.content.FileProvider
 
 class LegacyCompatFileProvider : FileProvider() {
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor? {

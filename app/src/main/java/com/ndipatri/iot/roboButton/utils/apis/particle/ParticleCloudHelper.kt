@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import android.support.v4.content.LocalBroadcastManager
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.enums.ButtonState
@@ -511,7 +511,7 @@ class ParticleCloudHelper(private val context: Context) {
 
                         bgRealm.copyToRealmOrUpdate(pendingButton)
 
-                        LocalBroadcastManager.getInstance(context).sendBroadcast(Intent(USER_REQUEST_TIMEOUT))
+                        androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(context).sendBroadcast(Intent(USER_REQUEST_TIMEOUT))
                     }
                 }
             }
