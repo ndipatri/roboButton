@@ -28,6 +28,10 @@ open class RoboBaseActivity : RequirementsActivity() {
         userRequestTimeoutDisposable?.dispose()
     }
 
+    override fun shouldCheckBluetoothPermissions(): Boolean {
+        return !RBApplication.isNoBluetoothFlavor
+    }
+
     private fun registerForUserRequestTimeoutBroadcast(): Disposable {
         val filter = IntentFilter()
         filter.addAction(ParticleCloudHelper.USER_REQUEST_TIMEOUT)

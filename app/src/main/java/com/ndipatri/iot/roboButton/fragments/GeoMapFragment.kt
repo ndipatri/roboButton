@@ -57,7 +57,7 @@ class GeoMapFragment : SupportMapFragment() {
         // again now...
         googleApiClient?.let {
             if (it.isConnected) {
-                zoomToAndPopulateGeoFences()
+                zoomToAndPopulateGeoFences(it)
             }
         }
 
@@ -89,7 +89,7 @@ class GeoMapFragment : SupportMapFragment() {
                     override fun onConnected(bundle: Bundle?) {
                         LOG.d("GoogleClient connection successful.")
 
-                        zoomToAndPopulateGeoFences()
+                        zoomToAndPopulateGeoFences(googleApiClient!!)
                     }
 
                     override fun onConnectionSuspended(i: Int) {
@@ -111,7 +111,7 @@ class GeoMapFragment : SupportMapFragment() {
     }
 
     // Register for changes to what beacons have been 'geo located' with a placeId.
-    private fun zoomToAndPopulateGeoFences() {
+    private fun zoomToAndPopulateGeoFences(googleApiClient: GoogleApiClient) {
 
         LOG.d("Updating map with current geoFences ...")
 

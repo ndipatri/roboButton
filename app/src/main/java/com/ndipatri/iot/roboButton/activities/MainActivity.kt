@@ -2,12 +2,12 @@ package com.ndipatri.iot.roboButton.activities
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentStatePagerAdapter
 import androidx.viewpager.widget.ViewPager
-import android.view.Menu
-import android.view.MenuItem
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.fragments.BeaconStatusFragment
@@ -88,7 +88,7 @@ class MainActivity : RoboBaseActivity() {
     private fun renderViews() {
 
         buttonViewPager.adapter = ButtonsFragmentPagerAdapter(supportFragmentManager)
-        buttonViewPager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.OnPageChangeListener {
+        buttonViewPager.addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
 
             override fun onPageSelected(position: Int) {
@@ -137,7 +137,7 @@ class MainActivity : RoboBaseActivity() {
                         GeoMapFragment(),
                         "geoMapFragment")
                 } else {
-                    takeIf { fragment != null }?.remove(fragment)
+                    takeIf { fragment != null }?.remove(fragment!!)
                 }
             }
             .commitNow()
@@ -157,19 +157,19 @@ class MainActivity : RoboBaseActivity() {
                         BeaconStatusFragment(),
                         "beaconStatusFragment")
                 } else {
-                    takeIf { fragment != null }?.remove(fragment)
+                    takeIf { fragment != null }?.remove(fragment!!)
                 }
             }
             .commitNow()
     }
 
-    private class ButtonsFragmentPagerAdapter(manager: androidx.fragment.app.FragmentManager) : androidx.fragment.app.FragmentStatePagerAdapter(manager) {
+    private class ButtonsFragmentPagerAdapter(manager: FragmentManager) : FragmentStatePagerAdapter(manager) {
 
-        private val fragments = arrayOf<androidx.fragment.app.Fragment>(ButtonsFragment.newInstance(ButtonsFragment.MODE.NEARBY), ButtonsFragment.newInstance(ButtonsFragment.MODE.ALL))
+        private val fragments = arrayOf<Fragment>(ButtonsFragment.newInstance(ButtonsFragment.MODE.NEARBY), ButtonsFragment.newInstance(ButtonsFragment.MODE.ALL))
 
         private val titles = arrayOf("Nearby Buttons", "All Buttons")
 
-        override fun getItem(position: Int): androidx.fragment.app.Fragment {
+        override fun getItem(position: Int): Fragment {
             return fragments[position]
         }
 

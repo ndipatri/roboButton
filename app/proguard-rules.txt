@@ -82,6 +82,9 @@
 -keep class org.mockito.** { *; }
 -keepclassmembers class org.mockito.** { public *; }
 
+-keep class com.jakewharton.retrofit2** { *; }
+-keepclassmembers class com.jakewharton.** { public *; }
+
 -keep class org.hamcrest.** { *; }
 -keepclassmembers class org.hamcrest.** { public *; }
 

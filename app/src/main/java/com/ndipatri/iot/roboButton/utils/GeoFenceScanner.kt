@@ -85,7 +85,7 @@ class GeoFenceScanner(protected var context: Context) {
 
             LOG.d("Requesting proximity to PlaceIds: " + placeIds)
             Places.PlaceDetectionApi
-                    .getCurrentPlace(googleApiClient,
+                    .getCurrentPlace(googleApiClient!!,
                             PlaceFilter(false, placeIds)).setResultCallback { placeLikelihoods ->
 
                 LOG.d("Calculating likelihood of nearby beacon...(likelihoods=$placeLikelihoods).")
@@ -227,7 +227,7 @@ class GeoFenceScanner(protected var context: Context) {
             this.relevantPlaceIds = newPlaceIdSet
 
             if (!newPlaceIdSet.isEmpty()) {
-                Places.GeoDataApi.getPlaceById(googleApiClient, *newPlaceIdSet.toTypedArray()).setResultCallback { places ->
+                Places.GeoDataApi.getPlaceById(googleApiClient!!, *newPlaceIdSet.toTypedArray()).setResultCallback { places ->
 
                     // we now have meta-data associated with these places...
                     val geoFenceList = ArrayList<Geofence>()

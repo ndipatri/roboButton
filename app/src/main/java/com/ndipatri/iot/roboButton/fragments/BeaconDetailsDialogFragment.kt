@@ -147,7 +147,9 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         if (detachedBeacon.placeId.isNullOrEmpty()) {
             dialogView.placeTextView.gone()
         } else {
-            updatePlaceName(detachedBeacon.placeId!!)
+            googleApiClient?.let {
+                updatePlaceName(detachedBeacon.placeId!!, it)
+            }
         }
 
         dialogView.capturePlaceButton.setOnClickListener {
@@ -215,7 +217,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                         LOG.d("GoogleClient connection successful.")
 
                         detachedBeacon.placeId?.let {
-                            updatePlaceName(it)
+                            updatePlaceName(it, googleApiClient!!)
                         }
                     }
 
@@ -234,7 +236,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         googleApiClient!!.connect()
     }
 
-    private fun updatePlaceName(placeId: String) {
+    private fun updatePlaceName(placeId: String, googleApiClient: GoogleApiClient) {
 
         LOG.d("Retrieving Place for id '$placeId.")
 
