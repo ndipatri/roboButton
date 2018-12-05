@@ -17,7 +17,7 @@ import io.realm.Realm
 import kotlinx.android.synthetic.main.fragment_beacon_status.*
 import javax.inject.Inject
 
-class BeaconStatusFragment : androidx.fragment.app.Fragment() {
+class BeaconStatusFragment : Fragment() {
 
     private var realm: Realm = Realm.getDefaultInstance()
 

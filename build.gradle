@@ -1,5 +1,6 @@
 allprojects {
     repositories {
+        google()
         mavenCentral()
         mavenLocal()
         maven {
@@ -18,8 +19,7 @@ allprojects {
     }
     ext {
         currentGradleVersion = "4.3"
-        currentBuildToolsVersion = "27.0.3"
-        currentSupportLibVersion = "27.0.2"
+        currentBuildToolsVersion = "28.0.3"
         currentMinSdkVersion = 26
         currentTargetSdkVersion = 28
         currentCompileSdkVersion = 28
@@ -30,6 +30,7 @@ subprojects {
     buildscript {
         ext.KOTLIN_VERSION = '1.2.51'
         repositories {
+            google()
             mavenCentral()
             mavenLocal()
             maven {
@@ -45,7 +46,6 @@ subprojects {
                 dirs 'aars'
             }
             jcenter()
-            google()
         }
 
         dependencies {

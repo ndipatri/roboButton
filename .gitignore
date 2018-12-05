@@ -12,3 +12,5 @@ build/intermediates/proguard-files/proguard-android-optimize.txt-2.2.1
 build/intermediates/proguard-files/proguard-android.txt-2.2.1
 gradle.properties
 local.properties
+actions/functions/node_modules/*
+actions/node_modules
