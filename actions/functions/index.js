@@ -9,20 +9,79 @@
 
 const functions = require('firebase-functions');
 
-const { dialogflow } = require('actions-on-google');
+const {
+  dialogflow,
+  BasicCard,
+  Permission,
+  Suggestions,
+} = require('actions-on-google');
 
 const Particle = require('particle-api-js');
 const https = require('https');
 const querystring = require('querystring');
 
 const app = dialogflow({debug: true});
-
 exports.roboButton = functions.https.onRequest(app);
-app.intent('make_name', (conv, {button_name, state}) => {
-    return handleMakeNameIntent(conv, button_name, state)
+
+// The following are intents that help with basic conversational
+// issues (welcome, user persistence, no-response, etc.)
+app.intent('Default Welcome Intent', (conv) => {
+  const name = conv.user.storage.userName;
+  if (!name) {
+    // Asks the user's permission to know their name, for personalization.
+    conv.ask(new Permission({
+      context: 'Hi there, to get to know you better',
+      permissions: 'NAME',
+    }));
+  } else {
+    conv.ask(`Hi again, ${name}. What would you like to do?`);
+    conv.ask(new Suggestions('control button', 'list buttons'));
+  }
+ });
+
+// Handle the Dialogflow follow-up intents
+app.intent('Default Welcome Intent - custom', (conv, {command}) => {
+
+  // regardless, we do need the list of available buttons
+
+  if (command == 'command') {
+    conv.ask('Got command ' + command);
+  }
 });
 
-function handleMakeNameIntent(conv, button_name, state) {
+// Handle the Dialogflow intent named 'actions_intent_PERMISSION'. If user
+// agreed to PERMISSION prompt, then boolean value 'permissionGranted' is true.
+app.intent('actions_intent_PERMISSION', (conv, params, permissionGranted) => {
+  if (!permissionGranted) {
+    conv.ask(`OK, no worries. What would you like to do?`);
+    conv.ask(new Suggestions('control button', 'list button'));
+  } else {
+    conv.user.storage.userName = conv.user.name.display;
+    conv.ask(`Thanks, ${conv.user.storage.userName}. What would you like to do?`);
+    conv.ask(new Suggestions('control button', 'list button'));
+  }
+});
+
+// Handle the Dialogflow NO_INPUT intent.
+// Triggered when the user doesn't provide input to the Action
+app.intent('actions_intent_NO_INPUT', (conv) => {
+  // Use the number of reprompts to vary response
+  const repromptCount = parseInt(conv.arguments.get('REPROMPT_COUNT'));
+  if (repromptCount === 0) {
+    conv.ask('Hello? Remember? Buttons');
+  } else if (repromptCount === 1) {
+    conv.ask(`Please say what you want to do with buttons.`);
+  } else if (conv.arguments.get('IS_FINAL_REPROMPT')) {
+    conv.close(`Sorry we're having trouble. Let's ` +
+      `try this again later. Goodbye.`);
+  }
+});
+
+app.intent('control button', (conv, {button_name, state}) => {
+    return handleControlButtonIntent(conv, button_name, state)
+});
+
+function handleControlButtonIntent(conv, button_name, state) {
   
   const particle = new Particle()
 
@@ -35,7 +94,7 @@ function handleMakeNameIntent(conv, button_name, state) {
   
   if (state !== 'on' && state !== 'off') {
     return new Promise((resolve, reject) => {
-      conv.close(`I don't know how to turn the ${buttonName} ${state}`);
+      resolve(conv.close(`I don't know how to turn the ${buttonName} ${state}`));
     });
   }
   
@@ -43,7 +102,7 @@ function handleMakeNameIntent(conv, button_name, state) {
   
   return particle.login({
       username: 'ndipatri@gmail.com',
-      password: 'XXXXXXXXX'
+      password: '224AS1^C%$^B*8'
     })
     .then(authTokenData => changeButtonState(particle, authTokenData.body.access_token, state, escapedButtonName))
     .then(data => conv.close(button_name + ' has been turned ' + state))
