@@ -1,10 +1,3 @@
-// // Create and Deploy Your First Cloud Functions
-// // https://firebase.google.com/docs/functions/write-firebase-functions
-//
-// exports.helloWorld = functions.https.onRequest((request, response) => {
-//  response.send("Hello from Firebase!");
-// });
-
 'use strict';
 
 const functions = require('firebase-functions');
@@ -25,6 +18,8 @@ exports.roboButton = functions.https.onRequest(app);
 
 // The following are intents that help with basic conversational
 // issues (welcome, user persistence, no-response, etc.)
+
+// The welcome intent has a follow-up intent.. so we can present Suggestions
 app.intent('Default Welcome Intent', (conv) => {
   const name = conv.user.storage.userName;
   if (!name) {
@@ -39,14 +34,50 @@ app.intent('Default Welcome Intent', (conv) => {
   }
  });
 
-// Handle the Dialogflow follow-up intents
+// Handle the Dialogflow follow-up intent
 app.intent('Default Welcome Intent - custom', (conv, {command}) => {
 
-  // regardless, we do need the list of available buttons
+  return getListOfButtons()
+  .then(deviceData => {
+    return new Promise((resolve, reject) => {
+      console.log('Devices: ', deviceData);
 
-  if (command == 'command') {
-    conv.ask('Got command ' + command);
-  }
+      // regardless of the command, we need the list of available buttons
+      var connectedButtonsMsg = ''
+      var firstButtonExampleText = null
+      for (var index = 0; index<deviceData.body.length; index++) {
+        if (deviceData.body[index].connected) {
+          var buttonName = deviceData.body[index].name
+
+          buttonName = buttonName.replace('_', ' ');
+
+          if (!firstButtonExampleText) {
+            firstButtonExampleText = "'Turn on " + buttonName + "'";  
+          }
+
+          connectedButtonsMsg += " '" + buttonName + "' "
+        }
+      }
+      
+      if (connectedButtonsMsg) {
+        var message;
+        if (command === 'list') {
+          message = "Choose from one of these connected buttons:\n" + connectedButtonsMsg + ".\n"
+          message += "You can say things like " + firstButtonExampleText
+          resolve(conv.ask(message)); // conversation will continue
+        } else if (command === 'control') {
+          message = "To control buttons,\n"
+          message += "you can say things like " + firstButtonExampleText
+          resolve(conv.ask(message)); // conversation will continue
+        } else {
+          resolve(conv.ask("I don't understand. Pleaase try again!")); // conversation will continue
+        }
+      } else {
+        message = 'Sorry, you have no connected buttons at this time.  Goodbye!'
+        resolve(conv.close(message)); // conversation ended
+      }
+    });
+  });
 });
 
 // Handle the Dialogflow intent named 'actions_intent_PERMISSION'. If user
@@ -80,7 +111,6 @@ app.intent('actions_intent_NO_INPUT', (conv) => {
 app.intent('control button', (conv, {button_name, state}) => {
     return handleControlButtonIntent(conv, button_name, state)
 });
-
 function handleControlButtonIntent(conv, button_name, state) {
   
   const particle = new Particle()
@@ -102,16 +132,16 @@ function handleControlButtonIntent(conv, button_name, state) {
   
   return particle.login({
       username: 'ndipatri@gmail.com',
-      password: '224AS1^C%$^B*8'
+      password: 'xxxxxxxxx'
     })
     .then(authTokenData => changeButtonState(particle, authTokenData.body.access_token, state, escapedButtonName))
-    .then(data => conv.close(button_name + ' has been turned ' + state))
+    .then(data => conv.close(button_name + ' has been turned ' + state + '. Goodbye!'))
     .catch(err => conv.close('Action failed!' + err));
 }
 
 app.catch((conv, e) => {
   console.error(e);
-  conv.close("Oops. Something went wrong.");
+  conv.close("Oops. Something went wrong." + e);
 });
 
 
@@ -137,5 +167,15 @@ function changeButtonState(particle, token, state, buttonName) {
     }));
 }
 
+function getListOfButtons() {
+  
+  const particle = new Particle()
+
+  return particle.login({
+      username: 'ndipatri@gmail.com',
+      password: 'xxxxxxxxx'
+    })
+    .then(token => particle.listDevices({auth: token.body.access_token}))
+}
 
 
