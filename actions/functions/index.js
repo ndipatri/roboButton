@@ -6,7 +6,9 @@ const {
   dialogflow,
   BasicCard,
   Permission,
+  Carousel,
   Suggestions,
+  Image
 } = require('actions-on-google');
 
 const Particle = require('particle-api-js');
@@ -59,12 +61,19 @@ app.intent('Default Welcome Intent - custom', (conv, {command}) => {
         }
       }
       
+      // NJD TODO - remove
+      connectedButtonsMsg = "button1, button 2"
       if (connectedButtonsMsg) {
-        var message;
         if (command === 'list') {
-          message = "Choose from one of these connected buttons:\n" + connectedButtonsMsg + ".\n"
-          message += "You can say things like " + firstButtonExampleText
-          resolve(conv.ask(message)); // conversation will continue
+          if (!conv.screen) {
+            var message = "Choose from one of these connected buttons:\n" + connectedButtonsMsg + ".\n"
+            message += "You can say things like " + firstButtonExampleText
+            resolve(conv.ask(message)); // conversation will continue
+          } else {
+            // NDJ TODO - pass in each button including current state...
+            resolve(conv.ask(`Choose from one of these connected buttons...`, 
+                             buttonCarousel()));
+          }
         } else if (command === 'control') {
           message = "To control buttons,\n"
           message += "you can say things like " + firstButtonExampleText
@@ -99,9 +108,9 @@ app.intent('actions_intent_NO_INPUT', (conv) => {
   // Use the number of reprompts to vary response
   const repromptCount = parseInt(conv.arguments.get('REPROMPT_COUNT'));
   if (repromptCount === 0) {
-    conv.ask('Hello? Remember? Buttons');
+    conv.ask('Hellooo? Remember? Buttons');
   } else if (repromptCount === 1) {
-    conv.ask(`Please say what you want to do with buttons.`);
+    conv.ask(`Hellooo? Please say what you want to do with buttons.`);
   } else if (conv.arguments.get('IS_FINAL_REPROMPT')) {
     conv.close(`Sorry we're having trouble. Let's ` +
       `try this again later. Goodbye.`);
@@ -109,7 +118,17 @@ app.intent('actions_intent_NO_INPUT', (conv) => {
 });
 
 app.intent('control button', (conv, {button_name, state}) => {
-    return handleControlButtonIntent(conv, button_name, state)
+  var optionArg = conv.arguments.get('OPTION')
+
+  if (optionArg) {
+    // This intent was triggered with OPTION event
+    // <state> <button_name> is OPTION format
+    var options = optionArg.split(' ');
+    state = options[0]
+    button_name = options[1]
+  }
+
+  return handleControlButtonIntent(conv, button_name, state)
 });
 function handleControlButtonIntent(conv, button_name, state) {
   
@@ -132,7 +151,7 @@ function handleControlButtonIntent(conv, button_name, state) {
   
   return particle.login({
       username: 'ndipatri@gmail.com',
-      password: 'xxxxxxxxx'
+      password: '224AS1^C%$^B*8'
     })
     .then(authTokenData => changeButtonState(particle, authTokenData.body.access_token, state, escapedButtonName))
     .then(data => conv.close(button_name + ' has been turned ' + state + '. Goodbye!'))
@@ -173,9 +192,43 @@ function getListOfButtons() {
 
   return particle.login({
       username: 'ndipatri@gmail.com',
-      password: 'xxxxxxxxx'
+      password: '224AS1^C%$^B*8'
     })
     .then(token => particle.listDevices({auth: token.body.access_token}))
 }
+
+const buttonCarousel = () => {
+  const carousel = new Carousel({
+    items: {
+      'on box_button': {
+        title: 'Turn on Box Button',
+        synonyms: ['robo', 'button'],
+        image: new Image({
+          url: 'https://i.stack.imgur.com/cqNy0.jpg',
+          alt: 'Box Button',
+        }),
+      },
+      'off desk_lamp': {
+        title: 'Turn off Desk Lamp',
+        synonyms: ['desk', 'lamp'],
+        image: new Image({
+          url: 'https://i.stack.imgur.com/cqNy0.jpg',
+          alt: 'Desk Lamp',
+        }),
+      },
+      'on kitchen_light': {
+        title: 'Turn on Kitchen Overhead',
+        synonyms: ['kitchen', 'overhead'],
+        image: new Image({
+          url: 'https://i.stack.imgur.com/cqNy0.jpg',
+          alt: 'Kitchen Overhead',
+        }),
+      },      
+  }});
+  return carousel;
+};
+
+
+
 
 
