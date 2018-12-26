@@ -31,18 +31,18 @@ app.intent('Default Welcome Intent', (conv) => {
       permissions: 'NAME',
     }));
   } else {
-    conv.ask(`Hi again, ${name}. What would you like to do?`);
-    conv.ask(new Suggestions('control button', 'list buttons'));
+    return startConversation(conv, name);
   }
  });
 
 // Handle the Dialogflow follow-up intent
 app.intent('Default Welcome Intent - custom', (conv, {command}) => {
-
-  return getListOfButtons()
-  .then(deviceData => {
+  return getButtonsState(conv.user.storage.deviceData)
+  .then(buttonsState => {
     return new Promise((resolve, reject) => {
-      console.log('Devices: ', deviceData);
+      console.log('buttonsState: ', buttonsState);
+
+      var deviceData = conv.user.storage.deviceData
 
       // regardless of the command, we need the list of available buttons
       var connectedButtonsMsg = ''
@@ -130,10 +130,29 @@ app.intent('control button', (conv, {button_name, state}) => {
 
   return handleControlButtonIntent(conv, button_name, state)
 });
+
+app.catch((conv, e) => {
+  console.error(e);
+  conv.close("Oops. Something went wrong." + e);
+});
+
+function startConversation(conv, name) {
+  return getListOfButtons()
+  .then(deviceData => {
+    return new Promise((resolve, reject) => {
+      console.log('Devices: ', deviceData);
+
+      // our devices are now available throughout conversation
+      conv.user.storage.deviceData = deviceData;
+
+      conv.ask(`Hi again, ${name}. What would you like to do?`);
+      resolve(conv.ask(new Suggestions('control button', 'list buttons')));
+    })
+  })
+}
+
 function handleControlButtonIntent(conv, button_name, state) {
   
-  const particle = new Particle()
-
   if (!state) {
     // tell the user we don't know how to proceed if there's no ledState parameter
     return new Promise((resolve, reject) => {
@@ -149,6 +168,8 @@ function handleControlButtonIntent(conv, button_name, state) {
   
   const escapedButtonName = button_name.replace(' ', '_');
   
+  var particle = new Particle()
+
   return particle.login({
       username: 'ndipatri@gmail.com',
       password: '224AS1^C%$^B*8'
@@ -157,11 +178,6 @@ function handleControlButtonIntent(conv, button_name, state) {
     .then(data => conv.close(button_name + ' has been turned ' + state + '. Goodbye!'))
     .catch(err => conv.close('Action failed!' + err));
 }
-
-app.catch((conv, e) => {
-  console.error(e);
-  conv.close("Oops. Something went wrong." + e);
-});
 
 
 // NJD TODO - the 'deviceName: name' filter in listDevices doesn't seem to work
@@ -174,6 +190,7 @@ app.catch((conv, e) => {
 // NJD TODO - need to catch any errors from this promise and handle appropriate..
 // see https://www.youtube.com/watch?time_continue=92&v=7IkUgCLr5oA @ 5:51
 function changeButtonState(particle, token, state, buttonName) {
+
   return particle.listDevices({
       auth: token,
       deviceName: buttonName
@@ -186,9 +203,25 @@ function changeButtonState(particle, token, state, buttonName) {
     }));
 }
 
+function getButtonsState(connectedDevices) {
+  var stateRequests = []
+
+  for (var index = 0; index<connectedDevices.body.length; index++) {
+    stateRequests.push(
+        particle.getVaraible({
+          deviceId: connectedDevices.body[index].id,
+          name: 'state',
+          auth: token
+        })
+    );
+  }
+
+  return Promise.all(stateRequests);
+}
+
 function getListOfButtons() {
   
-  const particle = new Particle()
+  particle = new Particle()
 
   return particle.login({
       username: 'ndipatri@gmail.com',
