@@ -6,6 +6,9 @@ const {
   dialogflow,
   BasicCard,
   Permission,
+  OptionItems,
+  GoogleActionsV2OptionInfo,
+  CarouselOptionItem,
   Carousel,
   Suggestions,
   Image
@@ -42,7 +45,7 @@ function initializeConversation(conv, name) {
     // quering/controller buttons
     return sessionParticle.login({
       username: 'ndipatri@gmail.com',
-      password: 'XXXX'
+      password: ''
     })
 
     .then(particleToken => {
@@ -149,8 +152,7 @@ app.intent('Default Welcome Intent - custom', (conv, { command }) => {
           message += "You can say things like " + firstButtonExampleText
           resolve(conv.ask(message)); // conversation will continue
         } else {
-          // NDJ TODO - pass in each button including current state...
-          resolve(conv.ask(`Choose from one of these connected buttons...`, buttonCarousel()));
+          resolve(conv.ask(`Choose from the following options ...`, generateCarousel(connectedButtonData)));
         }
       } else if (command === 'control') {
         message = "To control buttons,\n"
@@ -192,27 +194,28 @@ app.intent('control button', (conv, { button_name, state }) => {
     });
   }
 
-  const selectedButtonName = button_name.replace(' ', '_');
-
   var connectedButtonData = conv.user.storage.connectedButtonData;
 
-  var selectedDeviceId;
+  const sessionParticle = new Particle()
+  var controlButtonRequest = []
   // need to find deviceId associated with selected button
   for (var index = 0; index<connectedButtonData.length; index++) {
-    if (connectedButtonData[index].name === selectedButtonName) {
-      selectedDeviceId = connectedButtonData[index].id;
+    if ((connectedButtonData[index].name === button_name) || button_name === 'all_buttons') {
+      controlButtonRequest.push(
+        sessionParticle.callFunction({
+          deviceId: connectedButtonData[index].id,
+          name: 'updateState',
+          argument: '::' + state + '::spst::',
+          auth: conv.user.storage.particleSessionToken})
+      );
     }
   }
 
-  const sessionParticle = new Particle()
-
-  return sessionParticle.callFunction({
-                          deviceId: selectedDeviceId,
-                          name: 'updateState',
-                          argument: '::' + state + '::spst::',
-                          auth: conv.user.storage.particleSessionToken})
-    .then(data => conv.close(button_name + ' has been turned ' + state + '. Goodbye!'))
-    .catch(err => conv.close('Action failed!' + err));
+  return new Promise((resolve, reject) => {
+    resolve(Promise.all(controlButtonRequest))
+  })
+  .then(data => conv.close(button_name + ' has been turned ' + state + '. Goodbye!'))
+  .catch(err => conv.close('Action failed!' + err));
 });
 
 // Handle the Dialogflow intent named 'actions_intent_PERMISSION'. If user
@@ -248,38 +251,44 @@ app.catch((conv, e) => {
   conv.close("Oops. Something went wrong." + e);
 });
 
-const buttonCarousel = () => {
-  const carousel = new Carousel({
-    items: {
-      'on box_button': {
-        title: 'Turn on Box Button',
-        synonyms: ['robo', 'button'],
-        image: new Image({
-          url: 'https://i.stack.imgur.com/cqNy0.jpg',
-          alt: 'Box Button',
-        }),
-      },
-      'off desk_lamp': {
-        title: 'Turn off Desk Lamp',
-        synonyms: ['desk', 'lamp'],
-        image: new Image({
-          url: 'https://i.stack.imgur.com/cqNy0.jpg',
-          alt: 'Desk Lamp',
-        }),
-      },
-      'on kitchen_light': {
-        title: 'Turn on Kitchen Overhead',
-        synonyms: ['kitchen', 'overhead'],
-        image: new Image({
-          url: 'https://i.stack.imgur.com/cqNy0.jpg',
-          alt: 'Kitchen Overhead',
-        }),
-      },      
-  }});
+
+const generateCarousel = (connectedButtonData) => {
+
+  // must have at least 2
+  var optionItems = []
+
+  optionItems.push({title: 'Turn off all buttons',
+                    optionInfo: {key: "off all_buttons"},
+                    image: new Image({
+                        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Redbutton.svg/2000px-Redbutton.svg.png',
+                        alt: 'Turn off all buttons',
+                        height: 200,
+                        width: 200
+                      })
+                  });
+
+  for (var index = 0; index<connectedButtonData.length; index++) {
+
+    var buttonName = connectedButtonData[index].name
+    var prettyButtonName = buttonName.replace('_', ' ');
+    var buttonState = connectedButtonData[index].state;
+    var buttonOppositeState = (buttonState === 'off') ? 'on' : 'off'
+
+    optionItems.push({title: 'Turn ' + buttonOppositeState + ' ' + prettyButtonName,
+                      optionInfo: {key: buttonOppositeState + ' ' + buttonName},
+                      image: new Image({
+                        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/' + 
+                          ((buttonState === 'off') ? 'Redbutton.svg/2000px-Redbutton.svg.png' : 'Greenbutton.svg/2000px-Greenbutton.svg.png'),
+                        alt: 'Turn ' + buttonOppositeState + ' ' + prettyButtonName,
+                        height: 200,
+                        width: 200
+                        })
+                  });      
+  }
+
+  const carousel = new Carousel({items: optionItems});
+
+  console.log('liveCarousel: ', carousel.items);
+
   return carousel;
-};
-
-
-
-
-
+}
