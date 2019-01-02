@@ -143,8 +143,6 @@ app.intent('Default Welcome Intent - custom', (conv, { command }) => {
       connectedButtonsMsg += " '" + buttonName + "' ";
     }
 
-    // NJD TODO - remove
-    connectedButtonsMsg = "button1, button 2"
     if (connectedButtonsMsg) {
       if (command === 'list') {
         if (!conv.screen) {
