@@ -19,7 +19,6 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="true" />
-
     <uses-feature
         android:name="android.hardware.bluetooth"
         android:required="false" />
@@ -79,12 +78,14 @@
         android:icon="@drawable/green_button"
         android:label="RoboButton"
         android:theme="@style/AppTheme"
-        tools:replace="android:label"
-        tools:ignore="GoogleAppIndexingWarning">
+        tools:ignore="GoogleAppIndexingWarning"
+        tools:replace="android:label">
 
-        <!--To accomodate known issue:-->
-        <!--https://developers.google.com/maps/documentation/android-sdk/config#specify_requirement_for_apache_http_legacy_library-->
-        <uses-library android:name="org.apache.http.legacy" android:required="false" />
+        <!-- To accomodate known issue: -->
+        <!-- https://developers.google.com/maps/documentation/android-sdk/config#specify_requirement_for_apache_http_legacy_library -->
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
 
         <meta-data
             android:name="com.google.android.awareness.API_KEY"
@@ -148,5 +149,21 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+        <provider
+            android:name=".slices.RoboSliceProvider"
+            android:authorities="com.ndipatri.iot.roboButton"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.app.slice.category.SLICE" />
+
+                <data
+                    android:host="com.ndipatri"
+                    android:pathPrefix="/hello"
+                    android:scheme="http" />
+            </intent-filter>
+        </provider>
     </application>
+
 </manifest>

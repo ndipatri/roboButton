@@ -49,9 +49,7 @@ class RBApplication : Application() {
         sharedPreferences = RxSharedPreferences.create(PreferenceManager.getDefaultSharedPreferences(this))
 
         Realm.init(this)
-        RealmConfiguration.Builder()
-            .deleteRealmIfMigrationNeeded()
-            .build().let {  Realm.setDefaultConfiguration(it)}
+        Realm.setDefaultConfiguration(realmConfiguration)
 
         GoogleProximity.initialize(this, isFlavorTypeWithSSLProxy)
     }
@@ -70,5 +68,12 @@ class RBApplication : Application() {
         }
 
         const val AUTHORITY = BuildConfig.APPLICATION_ID + ".provider"
+
+        val realmConfiguration by lazy {
+            RealmConfiguration.Builder()
+                .deleteRealmIfMigrationNeeded()
+                .compactOnLaunch()
+                .build()
+        }
     }
 }
