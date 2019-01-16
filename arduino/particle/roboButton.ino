@@ -4,19 +4,19 @@
 
 // If using software SPI (the default case):
 // boxButton
-//#define OLED_MOSI   D0
-//#define OLED_CLK    D1
-//#define OLED_DC     D2
-//#define OLED_CS     D3
-//#define OLED_RESET  D4
-//Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
+#define OLED_MOSI   D0
+#define OLED_CLK    D1
+#define OLED_DC     D2
+#define OLED_CS     D3
+#define OLED_RESET  D4
+Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
 
 // use hardware SPI for OLED display
 // blueButton
-#define OLED_DC     D3
-#define OLED_CS     D4
-#define OLED_RESET  D5
-Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
+//#define OLED_DC     D3
+//#define OLED_CS     D4
+//#define OLED_RESET  D5
+//Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
 
 #define NUMFLAKES 10
 #define XPOS 0
@@ -30,11 +30,12 @@ Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
 #error("Height incorrect, please fix Adafruit_SSD1306.h!");
 #endif
 
-//int BUTTON = D5;  // boxButton
-int BUTTON = D0; // blueButton
+int BUTTON = D5;  // boxButton, purpleButton
+//int BUTTON = D0; // blueButton
 
+int RELAY = D6; // purpleButton
 //int RELAY = D7; // boxButton
-int RELAY = D1; // blueButton
+//int RELAY = D1; // blueButton
 
 boolean first = true;
 
@@ -46,8 +47,9 @@ String BUTTON_STATE_DISABLED = "disabled";
 String BUTTON_MODE_MOMENTARY = "momentary";
 String BUTTON_MODE_SPST = "spst";
 
+#define PIXEL_PIN D7 // purpleButton
 //#define PIXEL_PIN D6 // boxButton
-#define PIXEL_PIN D2 // blueButton
+//#define PIXEL_PIN D2 // blueButton
 
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
@@ -88,7 +90,7 @@ void setup() {
 
     pinMode(RELAY, OUTPUT);          // sets pin as output
     //pinMode(BUTTON, INPUT_PULLUP);   // boxButton - sets pin as input
-    pinMode(BUTTON, INPUT_PULLDOWN);   // blueButton - sets pin as input
+    pinMode(BUTTON, INPUT_PULLDOWN);   // blueButton, purpleButton - sets pin as input
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -129,7 +131,7 @@ void loop() {
             return;
         } else {
             String wifiSSID = WiFi.SSID();
-            displayText("nwk:" + wifiSSID.substring(0, 20));
+            displayText("net:" + wifiSSID.substring(0, 20));
         }
     #elif PLATFORM_ID == 10 // Electron
         if (Cellular.connecting()) {
