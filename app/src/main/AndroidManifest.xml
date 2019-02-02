@@ -103,9 +103,15 @@
         <activity
             android:name=".activities.MainActivity"
             android:screenOrientation="portrait">
+
+            <!--  NJD TODO - need to test this eventually when Google deploys Slices
+            on Google Search app.. until then, it's SliceViewer as only means of looking
+            at Slices! -->
+            <meta-data
+                android:name="android.metadata.SLICE_URI"
+                android:value="content://com.ndipatri.iot.roboButton/allButtons"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
@@ -160,7 +166,7 @@
 
                 <data
                     android:host="com.ndipatri"
-                    android:pathPrefix="/hello"
+                    android:pathPrefix="/"
                     android:scheme="http" />
             </intent-filter>
         </provider>

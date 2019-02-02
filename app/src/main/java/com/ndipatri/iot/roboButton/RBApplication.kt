@@ -5,10 +5,12 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.preference.PreferenceManager
+import androidx.slice.SliceManager
 import com.f2prateek.rx.preferences2.Preference
 import com.f2prateek.rx.preferences2.RxSharedPreferences
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph
+import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.ApplicationWatcher
 import io.realm.Realm
 import io.realm.RealmConfiguration
@@ -52,6 +54,11 @@ class RBApplication : Application() {
         Realm.setDefaultConfiguration(realmConfiguration)
 
         GoogleProximity.initialize(this, isFlavorTypeWithSSLProxy)
+
+        val manager = SliceManager.getInstance(this)
+        manager.grantSlicePermission("com.google.android.googlequicksearchbox", RoboSliceProvider.ALL_BUTTONS_URI)
+        manager.grantSlicePermission("com.google.android.gms", RoboSliceProvider.ALL_BUTTONS_URI)
+
     }
 
     companion object {

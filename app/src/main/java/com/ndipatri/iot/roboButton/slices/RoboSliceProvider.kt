@@ -2,9 +2,7 @@ package com.ndipatri.iot.roboButton.slices
 
 import android.app.PendingIntent
 import android.content.ContentResolver
-import android.content.Context
 import android.content.Intent
-import android.content.pm.ProviderInfo
 import android.net.Uri
 import androidx.core.graphics.drawable.IconCompat
 import androidx.slice.Slice
@@ -15,8 +13,8 @@ import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.activities.MainActivity
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.services.SystemStateService
+import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.Realm
-import io.realm.RealmResults
 
 class RoboSliceProvider : SliceProvider() {
 
@@ -39,7 +37,7 @@ class RoboSliceProvider : SliceProvider() {
         if (intent == null) return uriBuilder.build()
         val data = intent.data
         if (data != null && data.path != null) {
-            val path = data.path.replace("/hello", "")
+            val path = data.path.replace("/", "")
             uriBuilder = uriBuilder.path(path)
         }
         val context = context
@@ -54,7 +52,7 @@ class RoboSliceProvider : SliceProvider() {
      */
     override fun onBindSlice(sliceUri: Uri): Slice? {
 
-        val context = context ?: return null
+        Log.d("onBindSlice(): with sliceURI: $sliceUri")
 
         Realm.init(context)
         Realm.setDefaultConfiguration(RBApplication.realmConfiguration)
@@ -62,11 +60,13 @@ class RoboSliceProvider : SliceProvider() {
         var realm = Realm.getDefaultInstance()
 
         var connectedButtons = realm.copyFromRealm(Button.getAllConnectedButtons(realm))
-        //var connectedButtons: List<Button>? = null
+        Log.d("onBindSlice(): connectedButtons: $connectedButtons")
+
+        realm.close()
 
         return when(sliceUri.path) {
 
-            "/hello" -> createMainActivitySlice(sliceUri, connectedButtons)
+            ALL_BUTTONS_PATH -> createMainActivitySlice(sliceUri, connectedButtons)
 
             else -> createUnknownURISlice(sliceUri)
         }
@@ -82,15 +82,9 @@ class RoboSliceProvider : SliceProvider() {
                 }
     }
 
-    private fun createMainActivitySlice(sliceUri: Uri, connectedButtons: List<Button>?): Slice? {
+    private fun createMainActivitySlice(sliceUri: Uri, connectedButtons: List<Button>): Slice? {
 
         return list(context, sliceUri, ListBuilder.INFINITY) {
-            row { title = "Hello World"
-                  primaryAction = createPrimaryAction()
-            }
-        }
-
-            /**
             if (connectedButtons.isEmpty()) {
                 header {
                     title = "No connected Buttons at this time"
@@ -98,12 +92,10 @@ class RoboSliceProvider : SliceProvider() {
             } else {
                 header {
                     title = "Choose a Button to Toggle"
+                    primaryAction = createPrimaryAction()
                 }.let {
 
                     gridRow {
-
-                        primaryAction = createPrimaryAction()
-
                         for (button in connectedButtons) {
                             val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
                             toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
@@ -112,14 +104,14 @@ class RoboSliceProvider : SliceProvider() {
 
                             cell {
                                 addTitleText(button.name!!)
+                                addImage(IconCompat.createWithResource(context, if (button.isOff) R.drawable.red_button_small else R.drawable.green_button_small), ListBuilder.SMALL_IMAGE)
                                 contentIntent = togglePendingIntent
                             }
                         }
                     }
                 }
             }
-        }
-             **/
+       }
     }
 
     private fun createPrimaryAction(): SliceAction? {
@@ -146,5 +138,12 @@ class RoboSliceProvider : SliceProvider() {
      */
     override fun onSliceUnpinned(sliceUri: Uri?) {
         // Remove any observers if necessary to avoid memory leaks.
+    }
+
+    companion object {
+        private val Log = RoboLogger(RoboSliceProvider::class.java)
+
+        val ALL_BUTTONS_PATH = "/allButtons"
+        val ALL_BUTTONS_URI = Uri.parse("content://com.ndipatri.iot.roboButton$ALL_BUTTONS_PATH")
     }
 }

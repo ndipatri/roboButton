@@ -14,6 +14,7 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider
+import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.*
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver

@@ -10,6 +10,8 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
+import com.ndipatri.iot.roboButton.services.SystemStateService
+import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 
 import org.joda.time.DateTime
@@ -361,6 +363,11 @@ class ParticleCloudHelper(private val context: Context) {
                     thisRealm.close()
 
                     subscriber.onComplete()
+
+                    // NJD TODO - not the right place for this.. just wnated to see it work.
+                    // too 'deep'... ParticleCloudHelper shouldn't have knwledge of this Slice...
+                    Log.d("Notifying SliceProvider change just in case ...")
+                    context.contentResolver.notifyChange(RoboSliceProvider.ALL_BUTTONS_URI, null)
                 }
             } else {
                 Log.d("Received createOrUpdate for unknown button.  Refreshing state of the world...")
