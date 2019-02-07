@@ -9,10 +9,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import androidx.fragment.app.DialogFragment
 import androidx.core.content.FileProvider
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.Switch
 import android.widget.Toast
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
@@ -68,6 +68,8 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         dialogView.captureOnImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_ON) }
         dialogView.captureOffImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_OFF) }
         dialogView.captureDisableImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_DISABLE) }
+        dialogView.altRelaysSwitch.setOnClickListener { _ -> handleAltRelaySwitchClick() }
+        dialogView.momentarySwitch.setOnClickListener { _ -> handleMomentarySwitchClick() }
 
         // We're now using this as a simple DTO.. not a DAO..
         detachedButton = realm.copyFromRealm(buttonToUpdate)
@@ -83,7 +85,12 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                     // Give precedence to 'autoDisabled'.. if that's not selected, check for
                     // 'autoState'.. if that's not selected, then turn off auto mode altogether.
                     detachedButton.isAutoMode = dialogView.autoDisableSwitch.isChecked
-                    detachedButton.switchMode = if (dialogView.momentarySwitch.isChecked) ButtonMode.momentary.name else ButtonMode.spst.name
+                    detachedButton.switchMode =
+                        if (dialogView.momentarySwitch.isChecked) {
+                            if (dialogView.altRelaysSwitch.isChecked) ButtonMode.momentary_alt.name else ButtonMode.momentary.name
+                        } else {
+                            ButtonMode.spst.name
+                        }
                     detachedButton.setEnabled(dialogView.enabledSwitch.isChecked)
 
                     if (dialogView.attachedSwitch.visibility == View.VISIBLE) {
@@ -120,6 +127,14 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         return dialog
     }
 
+    private fun handleAltRelaySwitchClick() {
+        dialogView.momentarySwitch.isChecked = dialogView.altRelaysSwitch.isChecked
+    }
+
+    private fun handleMomentarySwitchClick() {
+        dialogView.altRelaysSwitch.isChecked = dialogView.momentarySwitch.isChecked
+    }
+
     override fun onDestroy() {
         super.onDestroy()
 
@@ -131,7 +146,8 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         dialogView.nameEditText.setText(detachedButton.name)
 
         dialogView.autoDisableSwitch.isChecked = detachedButton.isAutoMode
-        dialogView.momentarySwitch.isChecked = detachedButton.switchMode == ButtonMode.momentary.name
+        dialogView.momentarySwitch.isChecked = listOf(ButtonMode.momentary.name, ButtonMode.momentary_alt.name).contains(detachedButton.switchMode)
+        dialogView.altRelaysSwitch.isChecked = detachedButton.switchMode == ButtonMode.momentary_alt.name
         dialogView.enabledSwitch.isChecked = detachedButton.isEnabled
 
         if (null == detachedButton.associatedBeacon) {

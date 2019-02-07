@@ -268,7 +268,7 @@ module lightCapLid() {
     }      
 }
 
-module mount() {
+module button_mount() {
     
     difference() {
         translate([-28,12,2]) {
@@ -278,12 +278,34 @@ module mount() {
     }    
 }
 
+module compressor_mount() {
+    
+    difference() {
+        translate([-28,12,2]) {
+            cube([55.5, 40, 129.5]);
+        }        
+        cylinder(h=140, r=26);
+       
+        translate([0,62,2]) {
+            scale([1.5,1.4]) {
+                cylinder(h=140, r=22);
+            }
+        } 
 
-color("Green") {
-    translate([0,0,380]) {
-        ignitionCap();
-    }
+        translate([-40,0,20]) {
+            cube([100, 100, 180]);
+        }
+
+
+    }    
 }
+
+//
+//color("Green") {
+//    translate([0,0,380]) {
+//        ignitionCap();
+//    }
+//}
 
 //
 //color("Red") {
@@ -310,10 +332,16 @@ color("Green") {
 //
 //color("Red") {
 //    translate([50,50,25]) {
-//        mount();
+//        button_mount();
 //    }    
 //}
-//
+color("Red") {
+    translate([50,50,25]) {
+        compressor_mount();
+    }    
+}
+
+
 
 
 

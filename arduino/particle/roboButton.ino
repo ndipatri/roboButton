@@ -2,21 +2,21 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
+// These represent the various hardware flavors I've built so far.
+// They're all based on same Particle Photon, but vary slightly based on
+// what's attached.
+#define BLUE_BUTTON 0
+#define BOX_BUTTON 0
+#define PURPLE_BUTTON 1
+
 // If using software SPI (the default case):
 // boxButton
-#define OLED_MOSI   D0
-#define OLED_CLK    D1
-#define OLED_DC     D2
-#define OLED_CS     D3
-#define OLED_RESET  D4
-Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
-
-// use hardware SPI for OLED display
-// blueButton
-//#define OLED_DC     D3
-//#define OLED_CS     D4
-//#define OLED_RESET  D5
-//Adafruit_SSD1306 display(OLED_DC, OLED_RESET, OLED_CS);
+#if   BOX_BUTTON
+    Adafruit_SSD1306 display(D0, D1, D2, D4, D3);
+#elif BLUE_BUTTON
+    // use hardware SPI for OLED display
+    Adafruit_SSD1306 display(D3, D5, D4);
+#endif
 
 #define NUMFLAKES 10
 #define XPOS 0
@@ -27,15 +27,36 @@ Adafruit_SSD1306 display(OLED_MOSI, OLED_CLK, OLED_DC, OLED_RESET, OLED_CS);
 #define LOGO16_GLCD_WIDTH  16
 
 #if (SSD1306_LCDHEIGHT != 64)
-#error("Height incorrect, please fix Adafruit_SSD1306.h!");
+    #error("Height incorrect, please fix Adafruit_SSD1306.h!");
 #endif
 
-int BUTTON = D5;  // boxButton, purpleButton
-//int BUTTON = D0; // blueButton
+#if   BLUE_BUTTON
+  int BUTTON = D0;
+  int RELAY = D1;
+  int PIXEL_PIN = D2;
 
-int RELAY = D6; // purpleButton
-//int RELAY = D7; // boxButton
-//int RELAY = D1; // blueButton
+  int RELAY_ALT = NULL;
+
+#elif BOX_BUTTON
+  int BUTTON = D5;
+  int RELAY = D7;
+  int PIXEL_PIN = D6;
+
+  int RELAY_ALT = NULL;
+
+#elif PURPLE_BUTTON
+  int BUTTON = D5;
+  int RELAY = D6;
+  int PIXEL_PIN = D7;
+
+  int RELAY_ALT = D0;
+
+#endif
+
+// used for momentary_alt mode
+
+// This is the PIN we will be toggling
+int RELAY_TO_TOGGLE = RELAY;
 
 boolean first = true;
 
@@ -44,12 +65,22 @@ String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
 String BUTTON_STATE_DISABLED = "disabled";
 
+// this mode allows you to momentarily actuate something
 String BUTTON_MODE_MOMENTARY = "momentary";
+
+// normal button
 String BUTTON_MODE_SPST = "spst";
 
-#define PIXEL_PIN D7 // purpleButton
-//#define PIXEL_PIN D6 // boxButton
-//#define PIXEL_PIN D2 // blueButton
+// this mode allows you to alternate between toggling two different
+// output pins (so you can have one button actuate two things alternately)
+// requires a secondary(alt) RELAY to be wired up
+String BUTTON_MODE_MOMENTARY_ALT = "momentary_alt";
+
+// If your RoboButton is attached to something dangerous, you would want
+// this flag to be true... so that if it's disabled by the cloud,
+// this button will not work until it able to read this value When
+// upon connection.
+#define DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD 1
 
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
@@ -62,9 +93,6 @@ Adafruit_NeoPixel colorRing = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TY
 // The current state of this button.
 //
 // :: <state> :: <mode> ::
-//
-// where state = {on, off}
-//       mode = {spst, momentary}
 String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
 
 // Every service loop we need to know if our
@@ -88,9 +116,21 @@ SYSTEM_MODE(SEMI_AUTOMATIC);
 void setup() {
     Serial.begin(115200);
 
-    pinMode(RELAY, OUTPUT);          // sets pin as output
-    //pinMode(BUTTON, INPUT_PULLUP);   // boxButton - sets pin as input
-    pinMode(BUTTON, INPUT_PULLDOWN);   // blueButton, purpleButton - sets pin as input
+    pinMode(RELAY, OUTPUT);
+
+    #if   BLUE_BUTTON
+        pinMode(BUTTON, INPUT_PULLDOWN);
+        display.begin(SSD1306_SWITCHCAPVCC);
+
+    #elif BOX_BUTTON
+        pinMode(BUTTON, INPUT_PULLUP);
+        display.begin(SSD1306_SWITCHCAPVCC);
+
+    #elif PURPLE_BUTTON
+        pinMode(BUTTON, INPUT_PULLDOWN);
+        pinMode(RELAY_ALT, OUTPUT);
+
+    #endif
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -107,9 +147,6 @@ void setup() {
     Particle.publish("rbSOTW", "rbSOTW", 60, PUBLIC);
 
     colorRing.begin();
-
-    // by default, we'll generate the high voltage from the 3.3v line internally! (neat!)
-    display.begin(SSD1306_SWITCHCAPVCC);
 }
 
 void loop() {
@@ -126,13 +163,20 @@ void loop() {
             return;
         }
         if (!Particle.connected()) {
+
+            // notice here we block all operation of the button
+            // until we get a connection to Particle cloud...
             connectToCloud(); // blocking call
             delay(200);
-            return;
+
+            publishParticleLog("connected to cloud");
+
+            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
         } else {
             String wifiSSID = WiFi.SSID();
             displayText("net:" + wifiSSID.substring(0, 20));
         }
+
     #elif PLATFORM_ID == 10 // Electron
         if (Cellular.connecting()) {
             displayText("Connecting ...");
@@ -140,11 +184,12 @@ void loop() {
         if (!Particle.connected()) {
               connectToCloud(); // blocking call
         }
+
     #endif
 
     // Clean up any messages only meant to be displayed briefly.
     if (displayClearTime > 0 && displayClearTime < ((int)Time.now())) {
-        display.clearDisplay();
+        clearDisplay();
         displayClearTime = -1;
 
         displayCurrentState();
@@ -155,11 +200,22 @@ void loop() {
     String currentState = getState();
     String previousState = getPreviousState();
 
-    //if (currentButtonPosition == LOW &&         // boxButton
-    //    previousButtonPosition == HIGH &&
+    // Look for state change due to local input ...
 
-    if (currentButtonPosition == HIGH &&       // blueButton
-        previousButtonPosition == LOW &&
+    #if   BOX_BUTTON
+        // FALLING EDGE DETECTION
+        int CURRENT_VALUE = LOW;
+        int PREVIOUS_VALUE = HIGH;
+
+    #elif BLUE_BUTTON || PURPLE_BUTTON
+        // RISING EDGE DETECTION
+        int CURRENT_VALUE = HIGH;
+        int PREVIOUS_VALUE = LOW;
+
+    #endif
+
+    if (currentButtonPosition == CURRENT_VALUE &&
+        previousButtonPosition == PREVIOUS_VALUE &&
 
         !currentState.equals(BUTTON_STATE_DISABLED)) {
         // local change requsted - assume it's a toggle button
@@ -172,9 +228,10 @@ void loop() {
     String currentMode = getMode();
     String previousMode = getPreviousMode();
 
+    // Now decide how to change state of button ...
     if (currentState.equals(BUTTON_STATE_DISABLED)) {
 
-        // button disabled ... ignore any any local or remote state change
+        // button disabled ... ignore any local or remote state change
         if (!previousState.equals(BUTTON_STATE_DISABLED)) {
             changeButtonState(BUTTON_STATE_DISABLED);
         }
@@ -198,7 +255,21 @@ void loop() {
             } else
             if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY)) {
                 publishParticleLog("on.. momentary");
+
+                // In this mode, we always toggle the main relay
+                RELAY_TO_TOGGLE = RELAY;
+
                 momentaryStateChange();
+            } else {
+                #if PURPLE_BUTTON
+                    if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
+                        publishParticleLog("on.. momentary_alt");
+
+                        RELAY_TO_TOGGLE = (RELAY_TO_TOGGLE == RELAY ? RELAY_ALT : RELAY);
+
+                        momentaryStateChange();
+                    }
+                #endif
             }
         }
     }
@@ -234,7 +305,6 @@ void momentaryStateChange() {
 
     delay(500);
 
-    publishParticleLog("off.. momentary");
     changeButtonState(BUTTON_STATE_OFF);
 }
 
@@ -266,9 +336,9 @@ void updateRelayState() {
     String state = getState();
 
     if (state.equals(BUTTON_STATE_ON)) {
-        digitalWrite(RELAY, HIGH);
+        digitalWrite(RELAY_TO_TOGGLE, HIGH);
     } else {
-        digitalWrite(RELAY, LOW);
+        digitalWrite(RELAY_TO_TOGGLE, LOW);
     }
 }
 
@@ -369,23 +439,30 @@ void displayText(String body) {
 }
 
 void displayText(String body, long durationSeconds) {
+    #if BLUE_BUTTON || BOX_BUTTON
+        display.clearDisplay();
+        display.setTextColor(WHITE);
+        display.setTextSize(2);
+        display.setCursor(0,16);
 
-    display.clearDisplay();
-    display.setTextColor(WHITE);
-    display.setTextSize(2);
-    display.setCursor(0,16);
+        display.print("RoboButton");
 
-    display.print("RoboButton");
+        display.setTextSize(1);
+        display.setCursor(0,8*5);
+        display.print(body);
 
-    display.setTextSize(1);
-    display.setCursor(0,8*5);
-    display.print(body);
+        display.display();
 
-    display.display();
+        if (durationSeconds > 0) {
+          displayClearTime = Time.now() + durationSeconds;
+        }
+    #endif
+}
 
-    if (durationSeconds > 0) {
-        displayClearTime = Time.now() + durationSeconds;
-    }
+void clearDisplay() {
+    #if BLUE_BUTTON || BOX_BUTTON
+        display.clearDisplay();
+    #endif
 }
 
 void displayCurrentState() {
