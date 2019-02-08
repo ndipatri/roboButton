@@ -79,7 +79,7 @@ String BUTTON_MODE_MOMENTARY_ALT = "momentary_alt";
 // this flag to be true... so that if it's disabled by the cloud,
 // this button will not work until it able to read this value When
 // upon connection.
-#define DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD 1
+#define DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD 0
 
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
@@ -163,13 +163,16 @@ void loop() {
         if (!WiFi.hasCredentials()) {
             displayText("Setup WiFi");
             delay(200);
-            return;
+
+            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
         } else
         if (WiFi.connecting()) {
             displayText("Connecting ...");
             delay(200);
-            return;
+
+            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
         }
+
         if (!Particle.connected()) {
 
             // notice here we block all operation of the button
