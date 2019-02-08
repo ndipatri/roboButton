@@ -71,9 +71,8 @@ String BUTTON_MODE_MOMENTARY = "momentary";
 // normal button
 String BUTTON_MODE_SPST = "spst";
 
-// this mode allows you to alternate between toggling two different
-// output pins (so you can have one button actuate two things alternately)
-// requires a secondary(alt) RELAY to be wired up
+// this mode triggers a secondary output pin after triggering the
+// main relay
 String BUTTON_MODE_MOMENTARY_ALT = "momentary_alt";
 
 // If your RoboButton is attached to something dangerous, you would want
@@ -93,7 +92,16 @@ Adafruit_NeoPixel colorRing = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TY
 // The current state of this button.
 //
 // :: <state> :: <mode> ::
-String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+#if   BLUE_BUTTON
+    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+
+#elif BOX_BUTTON
+    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+
+#elif PURPLE_BUTTON
+    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_MOMENTARY_ALT + "::";
+
+#endif
 
 // Every service loop we need to know if our
 // state has changed from previous service loop.
@@ -245,6 +253,14 @@ void loop() {
     if (first || !previousState.equals(currentState)) {
         first = false;
 
+        if (first && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
+            // the very first time, we want to trigger the alt relay
+            // first
+            publishParticleLog("initialize alt relay");
+
+            momentaryAltStateChange();
+        }
+
         if (currentState.equals(BUTTON_STATE_OFF)) {
             publishParticleLog("off.. spst");
             changeButtonState(currentState);
@@ -256,18 +272,17 @@ void loop() {
             if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY)) {
                 publishParticleLog("on.. momentary");
 
-                // In this mode, we always toggle the main relay
-                RELAY_TO_TOGGLE = RELAY;
-
                 momentaryStateChange();
             } else {
                 #if PURPLE_BUTTON
                     if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
                         publishParticleLog("on.. momentary_alt");
 
-                        RELAY_TO_TOGGLE = (RELAY_TO_TOGGLE == RELAY ? RELAY_ALT : RELAY);
-
                         momentaryStateChange();
+
+                        delay(1000);
+
+                        momentaryAltStateChange();
                     }
                 #endif
             }
@@ -306,6 +321,14 @@ void momentaryStateChange() {
     delay(500);
 
     changeButtonState(BUTTON_STATE_OFF);
+}
+
+void momentaryAltStateChange() {
+    RELAY_TO_TOGGLE = RELAY_ALT;
+
+    momentaryStateChange();
+
+    RELAY_TO_TOGGLE = RELAY;
 }
 
 void changeButtonState(String _state) {

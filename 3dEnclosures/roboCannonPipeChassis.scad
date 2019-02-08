@@ -287,7 +287,7 @@ module compressor_mount() {
         cylinder(h=140, r=26);
        
         translate([0,62,2]) {
-            scale([1.5,1.4]) {
+            scale([1.3,1.4]) {
                 cylinder(h=140, r=22);
             }
         } 
