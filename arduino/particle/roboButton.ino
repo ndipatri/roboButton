@@ -251,8 +251,6 @@ void loop() {
 
     // check for remote changes from a Particle Cloud client.
     if (first || !previousState.equals(currentState)) {
-        first = false;
-
         if (first && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
             // the very first time, we want to trigger the alt relay
             // first
@@ -260,6 +258,8 @@ void loop() {
 
             momentaryAltStateChange();
         }
+
+        first = false;
 
         if (currentState.equals(BUTTON_STATE_OFF)) {
             publishParticleLog("off.. spst");
