@@ -26,9 +26,6 @@ open class Button() : RealmObject() {
 
     var isAutoMode = false
 
-    // Decides how the button behaves when it is turned 'on'.
-    var switchMode = ButtonMode.spst.name
-
     var associatedBeacon: EddystoneBeacon? = null
 
     var state: String = ButtonState.offline.name
@@ -99,7 +96,7 @@ open class Button() : RealmObject() {
     }
 
     override fun toString(): String {
-        return "Button(id=$id, name='$name', isAutoMode=$isAutoMode, switchMode='$switchMode', associatedBeacon=$associatedBeacon, state='$state', lastStateChangeRequested=$lastStateChangeRequested)"
+        return "Button(id=$id, name='$name', isAutoMode=$isAutoMode, associatedBeacon=$associatedBeacon, state='$state', lastStateChangeRequested=$lastStateChangeRequested)"
     }
 
     companion object {

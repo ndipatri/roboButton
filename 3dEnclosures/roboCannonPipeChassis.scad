@@ -300,6 +300,25 @@ module compressor_mount() {
     }    
 }
 
+module body_standoff_for_holder() {
+    
+    difference() {
+        translate([-33,-5,2]) {
+            cube([65, 90, 30]);
+        }        
+        cylinder(h=140, r=26);
+       
+        translate([0, 79, 2]) {
+            cylinder(h=140, r=26);
+        } 
+
+
+
+
+    }    
+}
+
+
 //
 //color("Green") {
 //    translate([0,0,380]) {
@@ -336,9 +355,7 @@ module compressor_mount() {
 //    }    
 //}
 color("Red") {
-    translate([50,50,25]) {
-        compressor_mount();
-    }    
+    body_standoff_for_holder();
 }
 
 

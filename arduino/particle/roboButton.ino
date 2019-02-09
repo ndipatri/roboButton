@@ -58,8 +58,6 @@
 // This is the PIN we will be toggling
 int RELAY_TO_TOGGLE = RELAY;
 
-boolean first = true;
-
 // valid state values
 String BUTTON_STATE_ON = "on";
 String BUTTON_STATE_OFF = "off";
@@ -75,12 +73,6 @@ String BUTTON_MODE_SPST = "spst";
 // main relay
 String BUTTON_MODE_MOMENTARY_ALT = "momentary_alt";
 
-// If your RoboButton is attached to something dangerous, you would want
-// this flag to be true... so that if it's disabled by the cloud,
-// this button will not work until it able to read this value When
-// upon connection.
-#define DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD 0
-
 #define PIXEL_COUNT 16
 #define PIXEL_TYPE WS2812B
 
@@ -91,15 +83,17 @@ Adafruit_NeoPixel colorRing = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TY
 
 // The current state of this button.
 //
-// :: <state> :: <mode> ::
+// :: <state> ::
+String currentCompositeState = "::" + BUTTON_STATE_OFF + "::";
+
 #if   BLUE_BUTTON
-    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+    String buttonMode = BUTTON_MODE_SPST;
 
 #elif BOX_BUTTON
-    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_SPST + "::";
+    String buttonMode = BUTTON_MODE_SPST;
 
 #elif PURPLE_BUTTON
-    String currentCompositeState = "::" + BUTTON_STATE_OFF + "::" + BUTTON_MODE_MOMENTARY_ALT + "::";
+    String buttonMode = BUTTON_MODE_MOMENTARY_ALT;
 
 #endif
 
@@ -119,7 +113,10 @@ int displayClearTime = -1;
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
 // do so...
-SYSTEM_MODE(SEMI_AUTOMATIC);
+SYSTEM_MODE(MANUAL);
+
+bool first = true;
+bool shouldConnectToParticleCloud = true;
 
 void setup() {
     Serial.begin(115200);
@@ -159,54 +156,23 @@ void setup() {
 
 void loop() {
 
-    #if PLATFORM_ID == 6 // Photon
-        if (!WiFi.hasCredentials()) {
-            displayText("Setup WiFi");
-            delay(200);
+    int currentButtonPosition = digitalRead(BUTTON);
 
-            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
-        } else
-        if (WiFi.connecting()) {
-            displayText("Connecting ...");
-            delay(200);
-
-            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
+    // If the BUTTON is pressed while powering on,
+    // we will disable cloud connectivity...
+    #if   BOX_BUTTON
+        if (first && (currentButtonPosition == LOW)) {
+            shouldConnectToParticleCloud = false;
         }
-
-        if (!Particle.connected()) {
-
-            // notice here we block all operation of the button
-            // until we get a connection to Particle cloud...
-            connectToCloud(); // blocking call
-            delay(200);
-
-            publishParticleLog("connected to cloud");
-
-            if (DISABLE_BUTTON_UNTIL_CONNECTED_TO_PARTICLE_CLOUD) return;
-        } else {
-            String wifiSSID = WiFi.SSID();
-            displayText("net:" + wifiSSID.substring(0, 20));
+    #elif BLUE_BUTTON || PURPLE_BUTTON
+        if (first && (currentButtonPosition == HIGH)) {
+            shouldConnectToParticleCloud = false;
         }
-
-    #elif PLATFORM_ID == 10 // Electron
-        if (Cellular.connecting()) {
-            displayText("Connecting ...");
-        } else
-        if (!Particle.connected()) {
-              connectToCloud(); // blocking call
-        }
-
     #endif
 
-    // Clean up any messages only meant to be displayed briefly.
-    if (displayClearTime > 0 && displayClearTime < ((int)Time.now())) {
-        clearDisplay();
-        displayClearTime = -1;
-
-        displayCurrentState();
+    if (shouldConnectToParticleCloud) {
+        checkAndDisplayParticleCloudState();
     }
-
-    int currentButtonPosition = digitalRead(BUTTON);
 
     String currentState = getState();
     String previousState = getPreviousState();
@@ -222,7 +188,6 @@ void loop() {
         // RISING EDGE DETECTION
         int CURRENT_VALUE = HIGH;
         int PREVIOUS_VALUE = LOW;
-
     #endif
 
     if (currentButtonPosition == CURRENT_VALUE &&
@@ -236,9 +201,6 @@ void loop() {
         setState(currentState);
     }
 
-    String currentMode = getMode();
-    String previousMode = getPreviousMode();
-
     // Now decide how to change state of button ...
     if (currentState.equals(BUTTON_STATE_DISABLED)) {
 
@@ -248,13 +210,9 @@ void loop() {
         }
     } else
 
-    if (!currentMode.equals(previousMode)) {
-        changeButtonState(BUTTON_STATE_OFF);
-    } else
-
     // check for remote changes from a Particle Cloud client.
     if (first || !previousState.equals(currentState)) {
-        if (first && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
+        if (first && buttonMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
             // the very first time, we want to trigger the alt relay
             // first
             publishParticleLog("initialize alt relay");
@@ -268,17 +226,17 @@ void loop() {
             publishParticleLog("off.. spst");
             changeButtonState(currentState);
         } else {
-            if (currentMode.equals(BUTTON_MODE_SPST)) {
+            if (buttonMode.equals(BUTTON_MODE_SPST)) {
                 publishParticleLog("on.. spst");
                 changeButtonState(currentState);
             } else
-            if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY)) {
+            if (currentState.equals(BUTTON_STATE_ON) && buttonMode.equals(BUTTON_MODE_MOMENTARY)) {
                 publishParticleLog("on.. momentary");
 
                 momentaryStateChange();
             } else {
                 #if PURPLE_BUTTON
-                    if (currentState.equals(BUTTON_STATE_ON) && currentMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
+                    if (currentState.equals(BUTTON_STATE_ON) && buttonMode.equals(BUTTON_MODE_MOMENTARY_ALT)) {
                         publishParticleLog("on.. momentary_alt");
 
                         momentaryStateChange();
@@ -316,8 +274,6 @@ void connectToCloud() {
 
 // assumed to be either BUTTON_STATE_ON or BUTTON_STATE_OFF
 void momentaryStateChange() {
-
-    String state = getState();
 
     changeButtonState(BUTTON_STATE_ON);
 
@@ -388,6 +344,7 @@ void publishParticleLog(String log) {
     Serial.println(log);
 }
 
+// This is only called from the Particle cloud
 int updateCompositeState(String _compositeState) {
 
     // we assume during the next service loop, this
@@ -419,17 +376,6 @@ void setState(String _state) {
   return setCompositeValue(1, _state);
 }
 
-String getPreviousMode() {
-  return getCompositeValue(previousCompositeState, 2);
-}
-
-String getMode() {
-  return getCompositeValue(currentCompositeState, 2);
-}
-
-void setMode(String _mode) {
-  return setCompositeValue(2, _mode);
-}
 // 1 yields first value, etc.
 // we're parsing :: <state1> :: <state2> ::
 String getCompositeValue(String state, int valueIndex) {
@@ -493,4 +439,55 @@ void clearDisplay() {
 
 void displayCurrentState() {
     displayText(getState());
+}
+
+// @return false if program loop should exit
+void checkAndDisplayParticleCloudState() {
+  #if PLATFORM_ID == 6 // Photon
+      if (!WiFi.hasCredentials()) {
+          displayText("Setup WiFi");
+          delay(200);
+
+          return;
+      } else
+      if (WiFi.connecting()) {
+          displayText("Connecting ...");
+          delay(200);
+
+          return;
+      } else
+      if (WiFi.ready()) {
+        String wifiSSID = WiFi.SSID();
+        displayText("net:" + wifiSSID.substring(0, 20));
+      }
+
+      if (!Particle.connected()) {
+
+          // notice here we block all operation of the button
+          // until we get a connection to Particle cloud...
+          connectToCloud(); // blocking call
+          delay(200);
+
+          publishParticleLog("connected to cloud");
+      }
+
+  #elif PLATFORM_ID == 10 // Electron
+      if (Cellular.connecting()) {
+          displayText("Connecting ...");
+      } else
+      if (!Particle.connected()) {
+            connectToCloud(); // blocking call
+      }
+
+  #endif
+
+  // Clean up any messages only meant to be displayed briefly.
+  if (displayClearTime > 0 && displayClearTime < ((int)Time.now())) {
+      clearDisplay();
+      displayClearTime = -1;
+
+      displayCurrentState();
+  }
+
+  Particle.process();
 }

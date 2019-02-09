@@ -211,7 +211,7 @@ class ParticleCloudHelper(private val context: Context) {
                             if (null != oldButton) {
 
                                 try {
-                                    val stateChanged = updatedButton.state != oldButton.state || updatedButton.switchMode != oldButton.switchMode
+                                    val stateChanged = updatedButton.state != oldButton.state
 
                                     // First we createOrUpdate information locally persisted.
                                     realm.executeTransaction { realm1 ->
@@ -224,7 +224,6 @@ class ParticleCloudHelper(private val context: Context) {
                                             oldButton.associatedBeacon = null
                                         }
                                         oldButton.isAutoMode = updatedButton.isAutoMode
-                                        oldButton.switchMode = updatedButton.switchMode
                                         oldButton.state = updatedButton.state
 
                                         realm1.copyToRealmOrUpdate(oldButton)
@@ -398,7 +397,6 @@ class ParticleCloudHelper(private val context: Context) {
                         if (null != localButton) {
                             renderedButton.associatedBeacon = localButton.associatedBeacon
                             renderedButton.isAutoMode = localButton.isAutoMode
-                            renderedButton.switchMode = localButton.switchMode
                         }
 
                         realm.executeTransaction { realm1 -> realm1.copyToRealmOrUpdate(renderedButton) }
@@ -450,7 +448,7 @@ class ParticleCloudHelper(private val context: Context) {
     }
 
     // Composite state looks like:
-    // :: <state> :: <mode> ::
+    // :: <state> ::
     private fun updateButtonWithCompositeState(button: Button?, compositeState: String) {
 
         // NJD TODO - eventually we might bring other comopsite data in (e.g. state2? or
@@ -464,11 +462,8 @@ class ParticleCloudHelper(private val context: Context) {
     private fun renderPayloadFromButton(button: Button): String {
 
         val stateString = button.state
-        val modeString = button.switchMode
 
-        return "::" +
-                stateString + "::" +
-                modeString + "::"
+        return "::" + stateString + "::"
     }
 
     enum class CloudEventType {
