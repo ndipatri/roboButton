@@ -178,7 +178,7 @@ dependencies {
     compileOnly 'javax.annotation:jsr250-api:1.0'
 
     implementation 'com.ndipatri.iot:lib-google-proximity:1.32'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jre7:$KOTLIN_VERSION"
+    //implementation "org.jetbrains.kotlin:kotlin-stdlib-jre7:$KOTLIN_VERSION"
 
     implementation "androidx.slice:slice-builders-ktx:1.0.0-alpha6"
 }
