@@ -304,11 +304,11 @@ module body_standoff_for_holder() {
     
     difference() {
         translate([-33,-5,2]) {
-            cube([65, 90, 30]);
+            cube([65, 85, 30]);
         }        
         cylinder(h=140, r=26);
        
-        translate([0, 79, 2]) {
+        translate([0, 74, 2]) {
             cylinder(h=140, r=26);
         } 
 
