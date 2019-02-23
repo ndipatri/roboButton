@@ -104,24 +104,28 @@
             android:name=".activities.MainActivity"
             android:screenOrientation="portrait">
 
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
             <!--  NJD TODO - need to test this eventually when Google deploys Slices
             on Google Search app.. until then, it's SliceViewer as only means of looking
             at Slices! -->
             <meta-data
                 android:name="android.metadata.SLICE_URI"
-                android:value="content://com.ndipatri.iot.roboButton/allButtons"/>
+                android:value="content://com.ndipatri.iot.robobutton/allbuttons"/>
+
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+
                 <data android:scheme="http"
                     android:host="robobutton.iot.ndipatri.com"
-                    android:pathPrefix="/allButtons" />
+                    android:pathPrefix="/allbuttons" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+
         </activity>
         <activity
             android:name=".activities.ViewNearbyBeaconsActivity"
@@ -163,13 +167,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
         <provider
             android:name=".slices.RoboSliceProvider"
-            android:authorities="com.ndipatri.iot.roboButton"
+            android:authorities="com.ndipatri.iot.robobutton"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <action android:name="androidx.intent.SLICE_ACTION" />
 
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.app.slice.category.SLICE" />
 
                 <data

@@ -143,7 +143,7 @@ class RoboSliceProvider : SliceProvider() {
     companion object {
         private val Log = RoboLogger(RoboSliceProvider::class.java)
 
-        val ALL_BUTTONS_PATH = "/allButtons"
-        val ALL_BUTTONS_URI = Uri.parse("content://com.ndipatri.iot.roboButton$ALL_BUTTONS_PATH")
+        val ALL_BUTTONS_PATH = "/allbuttons"
+        val ALL_BUTTONS_URI = Uri.parse("content://com.ndipatri.iot.robobutton$ALL_BUTTONS_PATH")
     }
 }
