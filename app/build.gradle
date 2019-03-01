@@ -6,6 +6,7 @@ apply plugin: 'kotlin-android-extensions'
 apply plugin: 'kotlin-kapt'
 
 apply plugin: 'realm-android'
+apply plugin: 'com.google.gms.google-services'
 
 final DAGGER_VERSION = '2.12'
 
@@ -49,8 +50,8 @@ android {
         resValue("string", "particlePhotonLogin", particlePhotonLogin)
         resValue("string", "particlePhotonPassword", particlePhotonPassword)
         resValue("string", "beaconNamespaceId", beaconNamespaceId)
-        resValue("string", "googleApiKeyProd", googleApiKeyProd)
-        resValue("string", "googleApiKeyDev", googleApiKeyDev)
+        resValue("string", "apiKeyGoogleProd", apiKeyGoogleProd)
+        resValue("string", "apiKeyGoogleDev", apiKeyGoogleDev)
     }
     packagingOptions {
         exclude 'META-INF/LICENSE.txt'
@@ -94,13 +95,13 @@ android {
     }
     buildTypes {
         release {
-            resValue "string", "google_api_key", googleApiKeyProd
+            resValue "string", "api_key_google", apiKeyGoogleProd
             minifyEnabled true
             debuggable false
             signingConfig signingConfigs.release
         }
         debug {
-            resValue "string", "google_api_key", googleApiKeyDev
+            resValue "string", "api_key_google", apiKeyGoogleDev
             minifyEnabled true
             debuggable true
             signingConfig signingConfigs.dev
@@ -181,4 +182,5 @@ dependencies {
     //implementation "org.jetbrains.kotlin:kotlin-stdlib-jre7:$KOTLIN_VERSION"
 
     implementation "androidx.slice:slice-builders-ktx:1.0.0-alpha6"
+    implementation 'com.google.firebase:firebase-appindexing:17.1.0'
 }

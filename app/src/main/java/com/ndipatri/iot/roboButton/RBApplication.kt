@@ -8,6 +8,7 @@ import android.preference.PreferenceManager
 import androidx.slice.SliceManager
 import com.f2prateek.rx.preferences2.Preference
 import com.f2prateek.rx.preferences2.RxSharedPreferences
+import com.google.firebase.FirebaseApp
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph
 import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
@@ -55,10 +56,11 @@ class RBApplication : Application() {
 
         GoogleProximity.initialize(this, isFlavorTypeWithSSLProxy)
 
+        FirebaseApp.initializeApp(this);
+
         val manager = SliceManager.getInstance(this)
         manager.grantSlicePermission("com.google.android.googlequicksearchbox", RoboSliceProvider.ALL_BUTTONS_URI)
         manager.grantSlicePermission("com.google.android.gms", RoboSliceProvider.ALL_BUTTONS_URI)
-
     }
 
     companion object {

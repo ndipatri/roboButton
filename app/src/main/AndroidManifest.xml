@@ -89,13 +89,13 @@
 
         <meta-data
             android:name="com.google.android.awareness.API_KEY"
-            android:value="@string/google_api_key" />
+            android:value="@string/api_key_google" />
         <meta-data
             android:name="com.google.android.nearby.messages.API_KEY"
-            android:value="@string/google_api_key" />
+            android:value="@string/api_key_google" />
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="@string/google_api_key" />
+            android:value="@string/api_key_google" />
         <meta-data
             android:name="com.google.android.gms.version"
             android:value="@integer/google_play_services_version" />
@@ -155,9 +155,22 @@
              intent.
         -->
 
+        <service
+            android:name=".services.AppIndexingUpdateService"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver android:name=".receivers.BootReceiver">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receivers.AppIndexingUpdateReceiver"
+            android:exported="true"
+            android:permission="com.google.android.gms.permission.APPINDEXING">
+            <intent-filter>
+                <action android:name="com.google.firebase.appindexing.UPDATE_INDEX" />
             </intent-filter>
         </receiver>
 

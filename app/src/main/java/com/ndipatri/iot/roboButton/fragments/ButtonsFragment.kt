@@ -12,10 +12,12 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.appindexing.FirebaseAppIndex
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
+import com.ndipatri.iot.roboButton.services.AppIndexingUpdateService
 import com.ndipatri.iot.roboButton.services.SystemStateService
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.ProgressView
@@ -163,6 +165,11 @@ class ButtonsFragment : Fragment() {
                     val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
                     activity!!.sendBroadcast(toggleIntent)
+
+                    //val indexIntent = Intent(FirebaseAppIndex.ACTION_UPDATE_INDEX)
+                    //activity!!.sendBroadcast(indexIntent)
+
+                    AppIndexingUpdateService.enqueueWork(activity!!)
                 }
             }
 
