@@ -166,9 +166,7 @@ class ButtonsFragment : Fragment() {
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
                     activity!!.sendBroadcast(toggleIntent)
 
-                    //val indexIntent = Intent(FirebaseAppIndex.ACTION_UPDATE_INDEX)
-                    //activity!!.sendBroadcast(indexIntent)
-
+                    // NJD TODO - just a hack to allow for immediate indexing of app..
                     AppIndexingUpdateService.enqueueWork(activity!!)
                 }
             }

@@ -197,7 +197,7 @@
                 <category android:name="android.app.slice.category.SLICE" />
 
                 <data
-                    android:host="ndipatri.github.com"
+                    android:host="com.ndipatri"
                     android:pathPrefix="/"
                     android:scheme="http" />
             </intent-filter>
