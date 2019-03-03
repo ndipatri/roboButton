@@ -113,9 +113,9 @@
             <!--  NJD TODO - need to test this eventually when Google deploys Slices
             on Google Search app.. until then, it's SliceViewer as only means of looking
             at Slices! -->
-            <meta-data
-                android:name="android.metadata.SLICE_URI"
-                android:value="content://com.ndipatri.iot.robobutton/allbuttons" />
+            <!--<meta-data-->
+                <!--android:name="android.metadata.SLICE_URI"-->
+                <!--android:value="content://com.ndipatri.iot.robobutton/allbuttons" />-->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
