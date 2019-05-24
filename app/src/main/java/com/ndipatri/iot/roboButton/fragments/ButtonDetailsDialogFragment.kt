@@ -9,14 +9,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import androidx.core.content.FileProvider
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.Switch
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
-import com.ndipatri.iot.roboButton.enums.ButtonMode
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon

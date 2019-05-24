@@ -5,9 +5,9 @@
 // These represent the various hardware flavors I've built so far.
 // They're all based on same Particle Photon, but vary slightly based on
 // what's attached.
-#define BLUE_BUTTON 0
+#define BLUE_BUTTON 1
 #define BOX_BUTTON 0
-#define PURPLE_BUTTON 1
+#define PURPLE_BUTTON 0
 
 // If using software SPI (the default case):
 // boxButton

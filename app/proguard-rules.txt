@@ -147,3 +147,9 @@
 #-keepclassmembers class android.support.test.espresso.** { public *; }
 
 
+# I should get rid of this .. i think i could after I androidx-ify GoogleProximity library
+
+-dontwarn android.support.v7.**
+-keep class android.support.v7.** { *; }
+-keep interface android.support.v7.** { *; }
+
