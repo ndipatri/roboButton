@@ -153,3 +153,6 @@
 -keep class android.support.v7.** { *; }
 -keep interface android.support.v7.** { *; }
 
+# keep the class and specified members from being removed or renamed
+-keep class com.google.android.gms.auth.GoogleAuthUtil { *; }
+-keepclassmembers class com.google.android.gms.auth.GoogleAuthUtil { public *; }
