@@ -22,6 +22,8 @@ import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import javax.inject.Inject
 
 /**
@@ -55,6 +57,9 @@ class SystemStateService : Service() {
     @Inject
     lateinit var applicationWatcher: ApplicationWatcher
 
+    private val serviceJob = Job()
+    private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
+
     private var realm = Realm.getDefaultInstance()
 
     private var compositeDispoable: CompositeDisposable = CompositeDisposable()
@@ -87,8 +92,9 @@ class SystemStateService : Service() {
                 registerForScreenWakeBroadcast(),
                 registerForAppWatcherChanged(),
                 registerForBluetoothStateChangeBroadcast(),
-                registerForButtonToggleBroadcast(),
-                registerForGeoLocationEvents())
+                registerForButtonToggleBroadcast())
+
+        registerForGeoLocationEvents()
 
         configureProvidersBasedOnSystemStateChange()
     }
@@ -182,10 +188,12 @@ class SystemStateService : Service() {
         nearbyButtons.removeAllChangeListeners()
     }
 
-    private fun registerForGeoLocationEvents(): Disposable {
-        return geoFenceScanner.geoLocationEvents.subscribe(
-                { inRoboFence ->
-                    this.inRoboFence = inRoboFence
+    @UseExperimental(FlowPreview::class)
+    private fun registerForGeoLocationEvents() {
+        serviceScope.launch {
+            try {
+                geoFenceScanner.geoLocationEvents.collect {
+                    inRoboFence = it
                     if (inRoboFence) {
                         Log.d("We are near a geoLocated beacons.")
 
@@ -199,8 +207,10 @@ class SystemStateService : Service() {
 
                     updateServiceState()
                 }
-
-        ) { throwable -> Log.e("Exception on approachingGeoLocatedBeacons stream.", throwable) }
+            } catch (e: Throwable) {
+                Log.e("Exception on approachingGeoLocatedBeacons stream.", e)
+            }
+        }
     }
 
     private fun registerForMotionDetection(): Disposable {

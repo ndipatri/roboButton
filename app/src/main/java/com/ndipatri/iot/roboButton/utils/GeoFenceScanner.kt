@@ -21,11 +21,15 @@ import com.google.android.gms.location.places.Place
 import com.google.android.gms.location.places.PlaceFilter
 import com.google.android.gms.location.places.Places
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import io.reactivex.Observable
 import io.reactivex.disposables.Disposable
-import io.reactivex.subjects.PublishSubject
 import io.realm.Realm
 import io.realm.RealmResults
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.channels.BroadcastChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import java.util.*
 
 class GeoFenceScanner(protected var context: Context) {
@@ -40,7 +44,7 @@ class GeoFenceScanner(protected var context: Context) {
 
     private var locationUpdateDisposable: Disposable? = null
 
-    private val geoLocationSubject = PublishSubject.create<Boolean>()
+    private val geoLocationChannel = BroadcastChannel<Boolean>(1)
 
     private val realm: Realm = Realm.getDefaultInstance()
 
@@ -52,9 +56,8 @@ class GeoFenceScanner(protected var context: Context) {
     private var nearBeacon = false
 
     // only emit if change from previous value
-    val geoLocationEvents: Observable<Boolean>
-        get() = geoLocationSubject
-                .distinctUntilChanged()
+    val geoLocationEvents: Flow<Boolean>
+        get() = geoLocationChannel.asFlow().distinctUntilChanged()
 
     fun reconnect() {
         if (null != googleApiClient) {
@@ -110,7 +113,11 @@ class GeoFenceScanner(protected var context: Context) {
 
                 LOG.d("Beacon probably " + (if (nearBeacon) "is" else "is not") + " nearby.")
 
-                geoLocationSubject.onNext(nearBeacon)
+                // the containing class, GeoFenceScanner is alive for the entire lifetime of this
+                // Android application
+                GlobalScope.launch {
+                    geoLocationChannel.send(nearBeacon)
+                }
             }
         }
     }
