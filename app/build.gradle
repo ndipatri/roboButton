@@ -150,6 +150,10 @@ dependencies {
     // cancelled when the ViewModel is cancelled.
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.2.0-alpha01"
 
+    // fix  for strange androidx issue:
+    //https://stackoverflow.com/questions/57601897/android-studio-3-5-warning-the-rule-keep-public-class-extends-androidx-vers
+    implementation "androidx.versionedparcelable:versionedparcelable:1.1.0"
+
     implementation 'com.google.code.gson:gson:2.4'
     implementation 'com.jakewharton.rxbinding:rxbinding:1.0.0';
 
