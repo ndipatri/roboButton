@@ -16,3 +16,4 @@ actions/functions/node_modules/*
 actions/node_modules
 build
 captures
+*.hprof

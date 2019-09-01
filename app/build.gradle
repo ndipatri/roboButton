@@ -134,8 +134,8 @@ dependencies {
     }
 
     // Both are necessary to do coroutines on Android.
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.2.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.2.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.3.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.3.0'
 
     // This lets our Retrofit calls return Deferred instead of RX.  So we can treat
     // them as if they were called using async()

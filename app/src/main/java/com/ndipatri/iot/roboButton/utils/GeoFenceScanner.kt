@@ -25,10 +25,6 @@ import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.channels.BroadcastChannel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.*
 
@@ -44,7 +40,8 @@ class GeoFenceScanner(protected var context: Context) {
 
     private var locationUpdateDisposable: Disposable? = null
 
-    private val geoLocationChannel = BroadcastChannel<Boolean>(1)
+    //  NJD TODO
+    //private val geoLocationChannel = BroadcastChannel<Boolean>(1)
 
     private val realm: Realm = Realm.getDefaultInstance()
 
@@ -56,8 +53,11 @@ class GeoFenceScanner(protected var context: Context) {
     private var nearBeacon = false
 
     // only emit if change from previous value
+    /**
+     * NJD TODO
     val geoLocationEvents: Flow<Boolean>
         get() = geoLocationChannel.asFlow().distinctUntilChanged()
+    **/
 
     fun reconnect() {
         if (null != googleApiClient) {
@@ -116,7 +116,8 @@ class GeoFenceScanner(protected var context: Context) {
                 // the containing class, GeoFenceScanner is alive for the entire lifetime of this
                 // Android application
                 GlobalScope.launch {
-                    geoLocationChannel.send(nearBeacon)
+                    // NJD TODO
+                    //geoLocationChannel.send(nearBeacon)
                 }
             }
         }

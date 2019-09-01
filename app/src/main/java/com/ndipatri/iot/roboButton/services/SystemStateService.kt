@@ -14,7 +14,6 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider
-import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.*
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver
@@ -23,7 +22,6 @@ import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collect
 import javax.inject.Inject
 
 /**
@@ -192,6 +190,8 @@ class SystemStateService : Service() {
     private fun registerForGeoLocationEvents() {
         serviceScope.launch {
             try {
+                /**
+                 * NJD TODO
                 geoFenceScanner.geoLocationEvents.collect {
                     inRoboFence = it
                     if (inRoboFence) {
@@ -207,6 +207,7 @@ class SystemStateService : Service() {
 
                     updateServiceState()
                 }
+                **/
             } catch (e: Throwable) {
                 Log.e("Exception on approachingGeoLocatedBeacons stream.", e)
             }

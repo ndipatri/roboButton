@@ -422,10 +422,11 @@ class ParticleCloudHelper(private val context: Context) {
                                 subscriber.onError(e)
                             }
 
-                            subscriber.onSuccess(subscriptionId)
+                            subscriber.onSuccess(subscriptionId!!)
                         }
-                                .subscribeOn(Schedulers.io())
-                                .observeOn(AndroidSchedulers.mainThread())
+
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
                 )
     }
 
@@ -440,10 +441,10 @@ class ParticleCloudHelper(private val context: Context) {
                                 subscriber.onError(e)
                             }
 
-                            subscriber.onSuccess(device)
+                            subscriber.onSuccess(device!!)
                         })
-                                .subscribeOn(Schedulers.io())
-                                .observeOn(AndroidSchedulers.mainThread())
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
                 )
     }
 
