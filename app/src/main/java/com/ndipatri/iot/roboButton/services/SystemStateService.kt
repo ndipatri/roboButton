@@ -22,6 +22,7 @@ import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import javax.inject.Inject
 
 /**
@@ -110,7 +111,7 @@ class SystemStateService : Service() {
     private fun updateServiceState() {
 
         // NJD TODO experiment to see how geoLocationHelper is staying connected or not...
-        geoFenceScanner.reconnect()
+        //geoFenceScanner.reconnect()
 
         configureProvidersBasedOnSystemStateChange()
 
@@ -190,8 +191,6 @@ class SystemStateService : Service() {
     private fun registerForGeoLocationEvents() {
         serviceScope.launch {
             try {
-                /**
-                 * NJD TODO
                 geoFenceScanner.geoLocationEvents.collect {
                     inRoboFence = it
                     if (inRoboFence) {
@@ -207,7 +206,6 @@ class SystemStateService : Service() {
 
                     updateServiceState()
                 }
-                **/
             } catch (e: Throwable) {
                 Log.e("Exception on approachingGeoLocatedBeacons stream.", e)
             }

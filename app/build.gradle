@@ -186,7 +186,12 @@ dependencies {
     implementation 'com.google.android.gms:play-services-nearby:16.0.0'
     implementation 'com.google.android.gms:play-services-location:16.0.0'
     implementation 'com.google.android.gms:play-services-maps:16.0.0'
+
     implementation 'com.google.android.gms:play-services-places:16.0.0'
+
+    // Places should no longer come from PlayServices...
+    implementation 'com.google.android.libraries.places:places:2.0.0'
+
 
     // NJD TODO - test for bringing in GoogleProximity, should not keep
     // this here!

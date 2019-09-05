@@ -17,16 +17,23 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER
 import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.places.Place
-import com.google.android.gms.location.places.PlaceFilter
-import com.google.android.gms.location.places.Places
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.channels.BroadcastChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.*
+import com.google.android.libraries.places.api.Places.createClient
+import com.google.android.libraries.places.api.net.PlacesClient
+import android.R.attr.apiKey
+import com.google.android.libraries.places.api.Places
+import com.ndipatri.iot.roboButton.R
+
 
 class GeoFenceScanner(protected var context: Context) {
 
@@ -40,8 +47,7 @@ class GeoFenceScanner(protected var context: Context) {
 
     private var locationUpdateDisposable: Disposable? = null
 
-    //  NJD TODO
-    //private val geoLocationChannel = BroadcastChannel<Boolean>(1)
+    private val geoLocationChannel = BroadcastChannel<Boolean>(1)
 
     private val realm: Realm = Realm.getDefaultInstance()
 
@@ -52,12 +58,11 @@ class GeoFenceScanner(protected var context: Context) {
 
     private var nearBeacon = false
 
+    private var placesClient: PlacesClient ? = null
+
     // only emit if change from previous value
-    /**
-     * NJD TODO
     val geoLocationEvents: Flow<Boolean>
         get() = geoLocationChannel.asFlow().distinctUntilChanged()
-    **/
 
     fun reconnect() {
         if (null != googleApiClient) {
@@ -87,6 +92,10 @@ class GeoFenceScanner(protected var context: Context) {
             }
 
             LOG.d("Requesting proximity to PlaceIds: " + placeIds)
+
+            placesClient.
+
+
             Places.PlaceDetectionApi
                     .getCurrentPlace(googleApiClient!!,
                             PlaceFilter(false, placeIds)).setResultCallback { placeLikelihoods ->
@@ -116,8 +125,7 @@ class GeoFenceScanner(protected var context: Context) {
                 // the containing class, GeoFenceScanner is alive for the entire lifetime of this
                 // Android application
                 GlobalScope.launch {
-                    // NJD TODO
-                    //geoLocationChannel.send(nearBeacon)
+                    geoLocationChannel.send(nearBeacon)
                 }
             }
         }
@@ -209,10 +217,16 @@ class GeoFenceScanner(protected var context: Context) {
                 })
                 .addOnConnectionFailedListener { connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.errorCode) }
                 .addApi(LocationServices.API)
-                .addApi(Places.GEO_DATA_API)
-                .addApi(Places.PLACE_DETECTION_API)
+                //.addApi(Places.GEO_DATA_API)
+                //.addApi(Places.PLACE_DETECTION_API)
                 .build()
         googleApiClient!!.connect()
+
+        // Initialize Places.
+        Places.initialize(context, context.getString(R.string.api_key_google))
+
+        // Create a new Places client instance.
+        placesClient = createClient(context)
     }
 
     protected fun updateGeoFences(newPlaceIdSet: Set<String>) {
