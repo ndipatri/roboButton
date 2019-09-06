@@ -224,7 +224,8 @@ open class EddystoneBeacon() : RealmObject() {
         fun getClosestBeacon(realm: Realm): EddystoneBeacon? {
             return realm.where(EddystoneBeacon::class.java)
                     .equalTo("inRange", true)
-                    .findAllSorted("currentDistance", Sort.ASCENDING)
+                    .findAll()
+                    .sort("currentDistance", Sort.ASCENDING)
                     .first(null)
         }
 
@@ -244,7 +245,8 @@ open class EddystoneBeacon() : RealmObject() {
         fun getAllBeaconsOrderedByDistance(realm: Realm): RealmResults<EddystoneBeacon> {
             return realm.where(EddystoneBeacon::class.java)
                     .lessThan("currentDistance", EddystoneBeacon.BEACON_OUT_OF_RANGE_VALUE)
-                    .findAllSorted("currentDistance", Sort.ASCENDING)
+                    .findAll()
+                    .sort("currentDistance", Sort.ASCENDING)
         }
 
         fun declareAllLost() {

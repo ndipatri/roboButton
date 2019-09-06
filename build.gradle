@@ -28,7 +28,7 @@ allprojects {
 
 subprojects {
     buildscript {
-        ext.KOTLIN_VERSION = '1.3.21'
+        ext.KOTLIN_VERSION = '1.3.50'
         repositories {
             google()
             mavenCentral()
@@ -50,7 +50,7 @@ subprojects {
 
         dependencies {
             classpath 'com.android.tools.build:gradle:3.5.0'
-            classpath "io.realm:realm-gradle-plugin:4.3.0"
+            classpath "io.realm:realm-gradle-plugin:5.14.0"
             classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$KOTLIN_VERSION"
             classpath 'com.google.gms:google-services:4.2.0'
         }

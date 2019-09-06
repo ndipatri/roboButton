@@ -17,6 +17,11 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER
 import com.google.android.gms.location.LocationServices
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.Places.createClient
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.net.*
+import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
@@ -28,11 +33,6 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.*
-import com.google.android.libraries.places.api.Places.createClient
-import com.google.android.libraries.places.api.net.PlacesClient
-import android.R.attr.apiKey
-import com.google.android.libraries.places.api.Places
-import com.ndipatri.iot.roboButton.R
 
 
 class GeoFenceScanner(protected var context: Context) {
@@ -93,39 +93,43 @@ class GeoFenceScanner(protected var context: Context) {
 
             LOG.d("Requesting proximity to PlaceIds: " + placeIds)
 
-            placesClient.
+            FindCurrentPlaceRequest.newInstance(
+                listOf(com.google.android.libraries.places.api.model.Place.Field.ID)
+            )
+            .apply {
+                placesClient!!.findCurrentPlace(this).addOnCompleteListener {
+                    if (it.isSuccessful) {
 
+                        var result = it.result as FindCurrentPlaceResponse
+                        LOG.d("Calculating likelihood of nearby beacon...(likelihoods=${result.placeLikelihoods}).")
 
-            Places.PlaceDetectionApi
-                    .getCurrentPlace(googleApiClient!!,
-                            PlaceFilter(false, placeIds)).setResultCallback { placeLikelihoods ->
+                        // if only one returned likelihood, we can assume it's nearby
+                        var currentNearBeacon = result.placeLikelihoods.size == 1
 
-                LOG.d("Calculating likelihood of nearby beacon...(likelihoods=$placeLikelihoods).")
+                        if (!currentNearBeacon) {
+                            // instead we need to compare the values...
 
-                // if only one returned likelihood, we can assume it's nearby
-                var currentNearBeacon = placeLikelihoods.count == 1
+                            for (likelihood in result.placeLikelihoods) {
+                                // if it's remotely close, we'll take it.
+                                LOG.d("Current Likelihood PlaceId: '" + likelihood.place.id + "' (" + likelihood.likelihood + ").")
 
-                if (!currentNearBeacon) {
-                    // instead we need to compare the values...
+                                if (likelihood.likelihood > 0.0f) {
+                                    currentNearBeacon = true
+                                    break
+                                }
+                            }
+                        }
 
-                    for (likelihood in placeLikelihoods) {
-                        // if it's remotely close, we'll take it.
-                        LOG.d("Current Likelihood PlaceId: '" + likelihood.place.id + "' (" + likelihood.likelihood + ").")
+                        nearBeacon = currentNearBeacon
 
-                        if (likelihood.likelihood > 0.0f) {
-                            currentNearBeacon = true
-                            break
+                        LOG.d("Beacon probably " + (if (nearBeacon) "is" else "is not") + " nearby.")
+
+                        // the containing class, GeoFenceScanner is alive for the entire lifetime of this
+                        // Android application
+                        GlobalScope.launch {
+                            geoLocationChannel.send(nearBeacon)
                         }
                     }
-                }
-                this.nearBeacon = currentNearBeacon
-
-                LOG.d("Beacon probably " + (if (nearBeacon) "is" else "is not") + " nearby.")
-
-                // the containing class, GeoFenceScanner is alive for the entire lifetime of this
-                // Android application
-                GlobalScope.launch {
-                    geoLocationChannel.send(nearBeacon)
                 }
             }
         }
@@ -217,8 +221,6 @@ class GeoFenceScanner(protected var context: Context) {
                 })
                 .addOnConnectionFailedListener { connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.errorCode) }
                 .addApi(LocationServices.API)
-                //.addApi(Places.GEO_DATA_API)
-                //.addApi(Places.PLACE_DETECTION_API)
                 .build()
         googleApiClient!!.connect()
 
@@ -249,17 +251,26 @@ class GeoFenceScanner(protected var context: Context) {
             this.relevantPlaceIds = newPlaceIdSet
 
             if (!newPlaceIdSet.isEmpty()) {
-                Places.GeoDataApi.getPlaceById(googleApiClient!!, *newPlaceIdSet.toTypedArray()).setResultCallback { places ->
 
-                    // we now have meta-data associated with these places...
-                    val geoFenceList = ArrayList<Geofence>()
-                    for (place in places) {
-                        LOG.d("GeoFence: " + place.name + ".")
-                        geoFenceList.add(renderGeoFence(place))
+                val geoFenceList = ArrayList<Geofence>()
+
+                for (placeId in newPlaceIdSet) {
+
+                    FetchPlaceRequest.newInstance(placeId,
+                            listOf(com.google.android.libraries.places.api.model.Place.Field.LAT_LNG,
+                                    com.google.android.libraries.places.api.model.Place.Field.NAME)
+                    )
+                    .apply {
+                        placesClient!!.fetchPlace(this).addOnCompleteListener {
+                            if (it.isSuccessful) {
+                                var place = (it.result as FetchPlaceResponse).place
+
+                                // we now have meta-data associated with this place ...
+                                LOG.d("GeoFence: " + place.name + ".")
+                                geoFenceList.add(renderGeoFence(place))
+                            }
+                        }
                     }
-
-                    // free up memory
-                    places.release()
 
                     val geoFencingRequest = generateGeoFencingRequest(geoFenceList)
 
@@ -293,12 +304,12 @@ class GeoFenceScanner(protected var context: Context) {
 
     private fun renderGeoFence(place: Place): Geofence {
 
-        return Geofence.Builder()
+        return Builder()
                 .setRequestId(place.id)
 
                 .setCircularRegion(
-                        place.latLng.latitude,
-                        place.latLng.longitude,
+                        place.latLng!!.latitude,
+                        place.latLng!!.longitude,
                         GEO_FENCE_RADIUS_METERS.toFloat()
                 )
                 .setExpirationDuration(NEVER_EXPIRE)
