@@ -111,7 +111,7 @@ class SystemStateService : Service() {
     private fun updateServiceState() {
 
         // NJD TODO experiment to see how geoLocationHelper is staying connected or not...
-        //geoFenceScanner.reconnect()
+        geoFenceScanner.reconnect()
 
         configureProvidersBasedOnSystemStateChange()
 

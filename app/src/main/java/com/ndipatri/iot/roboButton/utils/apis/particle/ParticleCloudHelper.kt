@@ -309,6 +309,7 @@ class ParticleCloudHelper(private val context: Context) {
                 val renderedButton = Button(id, deviceName)
 
                 if (isConnected) {
+                    Log.d("Available variables for $name is '$variables'.")
                     if (variables.keys.contains("state")) {
                         val compositeState = getStringVariable("state")
                         Log.d("Composite state for '$deviceName'is '$compositeState'. ")
@@ -455,6 +456,9 @@ class ParticleCloudHelper(private val context: Context) {
         // NJD TODO - eventually we might bring other comopsite data in (e.g. state2? or
         // analog range values for servos
         val payloadArray = compositeState.split("::".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+
+        Log.d("Updating Button with Payload: $compositeState.")
+
         button!!.state = payloadArray[1]
     }
 
