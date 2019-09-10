@@ -117,9 +117,9 @@ SYSTEM_MODE(MANUAL);
 bool first = true;
 bool shouldConnectToParticleCloud = true;
 
-void setup() {
-    Serial.begin(115200);
+SerialDebugOutput debugOutput(57600);
 
+void setup() {
     pinMode(RELAY, OUTPUT);
 
     #if   BLUE_BUTTON
@@ -140,9 +140,14 @@ void setup() {
     // while this device is connected.
     Particle.variable("state", currentCompositeState);
 
-    // Remote Particle Cloue clients can make functions calls against this device
+    // Remote Particle Cloud clients can make functions calls against this device
     // while it is connected.
-    Particle.function("updateState", updateCompositeState);
+
+    //  NJD TODO - hack..  undo this when Particle CloudSDK is fixed
+    //  and I can once again send arguments in function calls.
+    //Particle.function("updateState", updateCompositeState);
+    Particle.function("updateStateToOn", updateCompositeStateToOn);
+    Particle.function("updateStateToOff", updateCompositeStateToOff);
 
     // A new device is coming online, time for clients to
     // re-up!  This presumably will prompt any listening
@@ -340,7 +345,17 @@ void publishParticleLog(String log) {
                        PUBLIC);
     #endif
 
-    Serial.println(log);
+    INFO(log);
+}
+
+// NDJ TODO -remove
+int updateCompositeStateToOff(String toIgnore) {
+    return updateCompositeState("::off::");
+}
+
+// NDJ TODO -remove
+int updateCompositeStateToOn(String toIgnore) {
+    return updateCompositeState("::on::");
 }
 
 // This is only called from the Particle cloud
@@ -348,6 +363,8 @@ int updateCompositeState(String _compositeState) {
 
     // we assume during the next service loop, this
     // change will be used.
+    publishParticleLog("Incoming cloud call to update state to '" + _compositeState + "'.");
+
     currentCompositeState = _compositeState;
 
     return 1;

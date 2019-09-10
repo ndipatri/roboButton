@@ -79,7 +79,8 @@
         android:label="RoboButton"
         android:theme="@style/AppTheme"
         tools:ignore="GoogleAppIndexingWarning"
-        tools:replace="android:label">
+        tools:replace="android:label"
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <!-- To accomodate known issue: -->
         <!-- https://developers.google.com/maps/documentation/android-sdk/config#specify_requirement_for_apache_http_legacy_library -->

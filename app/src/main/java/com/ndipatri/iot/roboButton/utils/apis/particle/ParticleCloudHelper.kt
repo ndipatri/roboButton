@@ -1,38 +1,27 @@
 package com.ndipatri.iot.roboButton.utils.apis.particle
 
+//import io.particle.android.sdk.cloud.exceptions.ParticleCloudException
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
-
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import com.ndipatri.iot.roboButton.services.SystemStateService
 import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-
-import org.joda.time.DateTime
-
-import java.io.IOException
-import java.util.Arrays
-
-import io.particle.android.sdk.cloud.ParticleCloudException
 import io.particle.android.sdk.cloud.ParticleCloudSDK
 import io.particle.android.sdk.cloud.ParticleDevice
 import io.particle.android.sdk.cloud.ParticleEvent
 import io.particle.android.sdk.cloud.ParticleEventHandler
-import io.reactivex.Completable
-import io.reactivex.Observable
-import io.reactivex.ObservableEmitter
-import io.reactivex.Single
-import io.reactivex.SingleEmitter
-import io.reactivex.SingleOnSubscribe
+import io.particle.android.sdk.cloud.exceptions.ParticleCloudException
+import io.reactivex.*
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import io.realm.Realm
+import org.joda.time.DateTime
+import java.io.IOException
 
 class ParticleCloudHelper(private val context: Context) {
 
@@ -202,6 +191,8 @@ class ParticleCloudHelper(private val context: Context) {
         return getDevice(updatedButton.id)
                 .flatMapCompletable { particleDevice ->
 
+                    Log.d("Updating particle device: '$particleDevice'...")
+
                     Completable.create { subscriber ->
 
                         val realm = Realm.getDefaultInstance()
@@ -246,11 +237,27 @@ class ParticleCloudHelper(private val context: Context) {
                                         }
                                         val updatedButtonStateString = renderPayloadFromButton(updatedButton)
 
-                                        Log.d("Setting state: '$updatedButtonStateString'...")
                                         if (pendingState) {
                                             scheduleButtonTimeoutAudit()
                                         }
-                                        val success = particleDevice.callFunction("updateState", Arrays.asList(updatedButtonStateString))
+
+                                        Log.d("Executing remote Particle updateState function with: '$updatedButtonStateString'...")
+
+                                        // NJD TODO - hack alert - this is because i'm currently unable to send arguments
+                                        // in my function calls using ParticleDevice.callFunction().. So I temporarily
+                                        // created two functions in the Particle firmware...
+
+                                        // Uncomment when bug is figured out with  Particle CloudSDK
+                                        //var commandArgs = listOf(updatedButtonStateString)
+                                        //val success = particleDevice.callFunction("updateState", commandArgs)
+
+                                        var success = 0
+                                        if (updatedButtonStateString.contains("on")) {
+                                            success = particleDevice.callFunction("updateStateToOn")
+                                        } else {
+                                            success = particleDevice.callFunction("updateStateToOff")
+                                        }
+
                                         if (success != 1) {
                                             subscriber.onError(Exception("Function 'updateState' was unsuccessful."))
                                         }
