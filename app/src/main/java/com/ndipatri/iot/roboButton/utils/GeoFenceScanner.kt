@@ -10,13 +10,10 @@ import android.os.Bundle
 import androidx.core.app.ActivityCompat
 import com.cantrowitz.rxbroadcast.RxBroadcast
 import com.google.android.gms.common.api.GoogleApiClient
-import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.*
 import com.google.android.gms.location.Geofence.*
-import com.google.android.gms.location.GeofencingEvent
-import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_ENTER
-import com.google.android.gms.location.LocationServices
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.Places.createClient
 import com.google.android.libraries.places.api.model.Place
@@ -59,6 +56,8 @@ class GeoFenceScanner(protected var context: Context) {
     private var nearBeacon = false
 
     private var placesClient: PlacesClient ? = null
+
+    private var geoFencingClient: GeofencingClient? = null
 
     // only emit if change from previous value
     val geoLocationEvents: Flow<Boolean>
@@ -172,7 +171,8 @@ class GeoFenceScanner(protected var context: Context) {
                 }
             }
 
-            updateGeoFences(placeIds)
+            // NJD TODO
+            //updateGeoFences(placeIds)
         }
     }
 
@@ -208,7 +208,9 @@ class GeoFenceScanner(protected var context: Context) {
                         LOG.d("GoogleClient connection successful.")
 
                         geoLocatedBeacons = registerForGeoLocatedBeacons()
-                        locationUpdateDisposable = registerForLocationUpdateBroadcast()
+
+                        // NJD TODO
+                        //locationUpdateDisposable = registerForLocationUpdateBroadcast()
                         checkForProximityToFence()
                     }
 
@@ -229,6 +231,8 @@ class GeoFenceScanner(protected var context: Context) {
 
         // Create a new Places client instance.
         placesClient = createClient(context)
+
+        geoFencingClient = LocationServices.getGeofencingClient(context)
     }
 
     protected fun updateGeoFences(newPlaceIdSet: Set<String>) {
@@ -257,8 +261,8 @@ class GeoFenceScanner(protected var context: Context) {
                 for (placeId in newPlaceIdSet) {
 
                     FetchPlaceRequest.newInstance(placeId,
-                            listOf(com.google.android.libraries.places.api.model.Place.Field.LAT_LNG,
-                                    com.google.android.libraries.places.api.model.Place.Field.NAME)
+                            listOf(Place.Field.LAT_LNG,
+                                   Place.Field.NAME)
                     )
                     .apply {
                         placesClient!!.fetchPlace(this).addOnCompleteListener {
@@ -274,20 +278,15 @@ class GeoFenceScanner(protected var context: Context) {
 
                     val geoFencingRequest = generateGeoFencingRequest(geoFenceList)
 
-                    LocationServices.GeofencingApi
-                            .removeGeofences(googleApiClient,
-                                    geofencePendingIntent)
-
-                    LocationServices.GeofencingApi
-                            .addGeofences(googleApiClient,
-                                    geoFencingRequest,
-                                    geofencePendingIntent
-                            ).setResultCallback { status -> LOG.d("Geofence registration result: " + status) }
+                    geoFencingClient?.apply {
+                        removeGeofences(geofencePendingIntent)
+                        addGeofences(geoFencingRequest, geofencePendingIntent).run {
+                            LOG.d("Geofence registration result: " + result)
+                        }
+                    }
                 }
             } else {
-                LocationServices.GeofencingApi
-                        .removeGeofences(googleApiClient,
-                                geofencePendingIntent)
+                geoFencingClient?.removeGeofences(geofencePendingIntent)
             }
         } else {
             LOG.d("Fence source data has not changed.  Ignoring.")
@@ -295,11 +294,10 @@ class GeoFenceScanner(protected var context: Context) {
     }
 
     private fun generateGeoFencingRequest(geoFenceList: List<Geofence>): GeofencingRequest {
-        val builder = GeofencingRequest.Builder()
-        builder.setInitialTrigger(INITIAL_TRIGGER_DWELL or INITIAL_TRIGGER_ENTER)
-        builder.addGeofences(geoFenceList)
-
-        return builder.build()
+        return GeofencingRequest.Builder().apply {
+            setInitialTrigger(INITIAL_TRIGGER_DWELL or INITIAL_TRIGGER_ENTER)
+            addGeofences(geoFenceList)
+        }.build()
     }
 
     private fun renderGeoFence(place: Place): Geofence {
