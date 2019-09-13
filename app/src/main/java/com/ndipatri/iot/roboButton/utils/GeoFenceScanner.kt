@@ -34,11 +34,11 @@ import java.util.*
 
 class GeoFenceScanner(protected var context: Context) {
 
+    private val realm: Realm = Realm.getDefaultInstance()
+
     init {
         createLocationServicesAPIConnection()
     }
-
-    private var googleApiClient: GoogleApiClient? = null
 
     private var geoFencePendingIntent: PendingIntent? = null
 
@@ -46,7 +46,6 @@ class GeoFenceScanner(protected var context: Context) {
 
     private val geoLocationChannel = BroadcastChannel<Boolean>(1)
 
-    private val realm: Realm = Realm.getDefaultInstance()
 
     private var geoLocatedBeacons: RealmResults<EddystoneBeacon>? = null
 
@@ -62,14 +61,6 @@ class GeoFenceScanner(protected var context: Context) {
     // only emit if change from previous value
     val geoLocationEvents: Flow<Boolean>
         get() = geoLocationChannel.asFlow().distinctUntilChanged()
-
-    fun reconnect() {
-        if (null != googleApiClient) {
-            LOG.d("Reconnecting to GoogleAPI client...")
-            googleApiClient!!.disconnect()
-            googleApiClient!!.connect()
-        }
-    }
 
     fun checkForProximityToFence() {
 
@@ -171,8 +162,7 @@ class GeoFenceScanner(protected var context: Context) {
                 }
             }
 
-            // NJD TODO
-            //updateGeoFences(placeIds)
+            updateGeoFences(placeIds)
         }
     }
 
@@ -199,32 +189,7 @@ class GeoFenceScanner(protected var context: Context) {
         }
     }
 
-    protected fun createLocationServicesAPIConnection() {
-
-        LOG.d("Starting Google API client...")
-        googleApiClient = GoogleApiClient.Builder(context)
-                .addConnectionCallbacks(object : GoogleApiClient.ConnectionCallbacks {
-                    override fun onConnected(bundle: Bundle?) {
-                        LOG.d("GoogleClient connection successful.")
-
-                        geoLocatedBeacons = registerForGeoLocatedBeacons()
-
-                        // NJD TODO
-                        //locationUpdateDisposable = registerForLocationUpdateBroadcast()
-                        checkForProximityToFence()
-                    }
-
-                    override fun onConnectionSuspended(i: Int) {
-                        // The connection to Google Play services was lost for some reason. We call connect() to
-                        // attempt to re-establish the connection.
-                        LOG.d("GoogleClient connection suspended")
-                        googleApiClient!!.connect()
-                    }
-                })
-                .addOnConnectionFailedListener { connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.errorCode) }
-                .addApi(LocationServices.API)
-                .build()
-        googleApiClient!!.connect()
+    fun createLocationServicesAPIConnection() {
 
         // Initialize Places.
         Places.initialize(context, context.getString(R.string.api_key_google))
@@ -233,16 +198,16 @@ class GeoFenceScanner(protected var context: Context) {
         placesClient = createClient(context)
 
         geoFencingClient = LocationServices.getGeofencingClient(context)
+
+        geoLocatedBeacons = registerForGeoLocatedBeacons()
+        locationUpdateDisposable = registerForLocationUpdateBroadcast()
+
+        checkForProximityToFence()
     }
 
     protected fun updateGeoFences(newPlaceIdSet: Set<String>) {
 
         LOG.d("Current fence status: '$nearBeacon'.")
-
-        if (googleApiClient != null && googleApiClient?.isConnected == true) {
-            LOG.d("Ignoring fence update as we're not yet connection to GoogleClient.")
-            return
-        }
 
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             LOG.d("Ignoring fence update as we've not yet received user permissions.")
@@ -260,9 +225,12 @@ class GeoFenceScanner(protected var context: Context) {
 
                 for (placeId in newPlaceIdSet) {
 
+                    LOG.d("Getting info for PlaceId: '$placeId'.")
+
                     FetchPlaceRequest.newInstance(placeId,
                             listOf(Place.Field.LAT_LNG,
-                                   Place.Field.NAME)
+                                    Place.Field.ID,
+                                    Place.Field.NAME)
                     )
                     .apply {
                         placesClient!!.fetchPlace(this).addOnCompleteListener {
@@ -270,18 +238,22 @@ class GeoFenceScanner(protected var context: Context) {
                                 var place = (it.result as FetchPlaceResponse).place
 
                                 // we now have meta-data associated with this place ...
-                                LOG.d("GeoFence: " + place.name + ".")
+                                LOG.d("GeoFence: " + place.name + "  with id '$place.id'.")
                                 geoFenceList.add(renderGeoFence(place))
+                            } else  {
+                                LOG.d("Failed to retrieve place ${it.result.toString()} ")
                             }
                         }
                     }
 
-                    val geoFencingRequest = generateGeoFencingRequest(geoFenceList)
+                    if (!geoFenceList.isEmpty()) {
+                        val geoFencingRequest = generateGeoFencingRequest(geoFenceList)
 
-                    geoFencingClient?.apply {
-                        removeGeofences(geofencePendingIntent)
-                        addGeofences(geoFencingRequest, geofencePendingIntent).run {
-                            LOG.d("Geofence registration result: " + result)
+                        geoFencingClient?.apply {
+                            removeGeofences(geofencePendingIntent)
+                            addGeofences(geoFencingRequest, geofencePendingIntent).run {
+                                LOG.d("Geofence registration result: " + result)
+                            }
                         }
                     }
                 }
@@ -303,8 +275,6 @@ class GeoFenceScanner(protected var context: Context) {
     private fun renderGeoFence(place: Place): Geofence {
 
         return Builder()
-                .setRequestId(place.id)
-
                 .setCircularRegion(
                         place.latLng!!.latitude,
                         place.latLng!!.longitude,
@@ -315,6 +285,7 @@ class GeoFenceScanner(protected var context: Context) {
 
                 .setTransitionTypes(GEOFENCE_TRANSITION_ENTER or GEOFENCE_TRANSITION_EXIT or GEOFENCE_TRANSITION_DWELL)
                 .setLoiteringDelay(GEO_FENCE_LOITERING_DELAY_MILLIS)
+                .setRequestId(place.id)
                 .build()
     }
 
