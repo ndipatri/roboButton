@@ -9,6 +9,7 @@ apply plugin: 'realm-android'
 apply plugin: 'com.google.gms.google-services'
 
 final DAGGER_VERSION = '2.16'
+final ANDROID_LIFECYCLE = '2.1.0'
 
 android {
 
@@ -149,6 +150,10 @@ dependencies {
     // which uses default MAIN dispatcher and unified Job scope that is automatically
     // cancelled when the ViewModel is cancelled.
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.2.0-alpha01"
+
+    implementation "androidx.lifecycle:lifecycle-runtime:${ANDROID_LIFECYCLE}"
+    implementation "androidx.lifecycle:lifecycle-extensions:${ANDROID_LIFECYCLE}"
+    implementation "androidx.lifecycle:lifecycle-common-java8:${ANDROID_LIFECYCLE}"
 
     // fix  for strange androidx issue:
     //https://stackoverflow.com/questions/57601897/android-studio-3-5-warning-the-rule-keep-public-class-extends-androidx-vers
