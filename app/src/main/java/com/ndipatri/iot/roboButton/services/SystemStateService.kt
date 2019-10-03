@@ -89,11 +89,11 @@ class SystemStateService : Service() {
         compositeDispoable.addAll(
                 registerForMotionDetection(),
                 registerForScreenWakeBroadcast(),
-                registerForAppWatcherChanged(),
                 registerForBluetoothStateChangeBroadcast(),
                 registerForButtonToggleBroadcast())
 
         registerForGeoLocationEvents()
+        registerForAppWatcherChanged()
 
         configureProvidersBasedOnSystemStateChange()
     }
@@ -112,7 +112,7 @@ class SystemStateService : Service() {
 
         configureProvidersBasedOnSystemStateChange()
 
-        Log.d("Pending notification.  Foregrounding service.")
+        Log.d("Foregrounding service...")
 
         // This service is always foregrounded so we can always be running...
         generateCurrentNotification().apply {
@@ -231,8 +231,10 @@ class SystemStateService : Service() {
         }
     }
 
-    private fun registerForAppWatcherChanged(): Disposable {
-        return applicationWatcher.appStateChange.subscribe { _ -> updateServiceState() }
+    private fun registerForAppWatcherChanged() {
+        serviceScope.launch {
+            applicationWatcher.appStateChange.collect { updateServiceState() }
+        }
     }
 
     private fun registerForBluetoothStateChangeBroadcast(): Disposable {

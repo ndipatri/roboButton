@@ -26,10 +26,8 @@ class RBApplication : Application() {
 
     private lateinit var sharedPreferences: RxSharedPreferences
 
-    private val applicationWatcher = ApplicationWatcher()
-
     val isInBackground: Boolean
-        get() = applicationWatcher.isBackgrounded
+        get() = graph.getApplicationWatcher().isBackgrounded
 
     var isAutoModeEnabled: Boolean
         get() = autoModeEnabled.get()!!

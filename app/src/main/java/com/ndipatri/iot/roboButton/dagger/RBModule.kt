@@ -28,7 +28,7 @@ class RBModule(context: Context) {
 
     @Provides
     @Singleton
-    internal fun provideActivityWatcher(): ApplicationWatcher {
+    fun provideActivityWatcher(): ApplicationWatcher {
         return ApplicationWatcher()
     }
 

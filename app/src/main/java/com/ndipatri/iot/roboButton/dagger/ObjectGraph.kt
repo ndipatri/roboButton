@@ -10,6 +10,7 @@ import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProvider
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider
 import com.ndipatri.iot.roboButton.services.SystemStateService
+import com.ndipatri.iot.roboButton.utils.ApplicationWatcher
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator
 import dagger.Component
 import javax.inject.Singleton
@@ -40,6 +41,8 @@ interface ObjectGraph {
     fun inject(thingy: BeaconDiscoveryProvider)
 
     fun inject(thingy: NotificationGenerator)
+
+    fun getApplicationWatcher(): ApplicationWatcher
 
     object Initializer {
         fun init(context: Context): ObjectGraph {
