@@ -7,7 +7,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 
 import io.reactivex.Observable
-import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.channels.BroadcastChannel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.rx2.asFlowable
 
 class MotionDetector(protected val context: Context) {
 
@@ -15,7 +17,7 @@ class MotionDetector(protected val context: Context) {
 
     private var motionSensor: Sensor? = null
 
-    private val motionSubject = PublishSubject.create<Acceleration>()
+    private val motionChannel = BroadcastChannel<Acceleration>(1)
 
     // Last emitted value.
     var inMotion: Boolean = false
@@ -55,27 +57,38 @@ class MotionDetector(protected val context: Context) {
     // every two acceleration values
     // we transform these into a boolean samples.. 'true' if the two acceleration
     // values differ enough to be considered velocity...
-    // every POPULATION_SIZE*.80, collection POPULATION_SIZE samples
+    // every POPULATION_SIZE*.80, collect POPULATION_SIZE samples
     // now process this population
     // average
     // only emit if change from previous value
-    val inMotionEvents: Observable<Boolean>
-        get() = motionSubject
-                .buffer(2)
-                .flatMap { accelerationPair -> Observable.just(accelerationPair[0].inMotion(accelerationPair[1])) }
-                .buffer(POPULATION_SIZE, (POPULATION_SIZE * .80).toInt())
-                .flatMap { inMotionList ->
-                    var sum = 0
-                    for (inMotion in inMotionList) {
-                        sum += if (inMotion) +1 else -1
-                    }
-
-                    inMotion = sum >= 0
-                    LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size + "' samples.")
-
-                    Observable.just(inMotion)
+    // only emit if change from previous value
+    val inMotionEvents: Flow<Boolean>
+        get() = motionChannel.asFlow()
+                .segment(2)
+                .map {
+                   it[0].inMotion(it[1])
                 }
-                .distinctUntilChanged()
+
+
+
+
+//    val inMotionEvents: Observable<Boolean>
+//        get() = motionSubject
+//                .buffer(2)
+//                .flatMap { accelerationPair -> Observable.just(accelerationPair[0].inMotion(accelerationPair[1])) }
+//                .buffer(POPULATION_SIZE, (POPULATION_SIZE * .80).toInt())
+//                .flatMap { inMotionList ->
+//                    var sum = 0
+//                    for (inMotion in inMotionList) {
+//                        sum += if (inMotion) +1 else -1
+//                    }
+//
+//                    inMotion = sum >= 0
+//                    LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size + "' samples.")
+//
+//                    Observable.just(inMotion)
+//                }
+//                .distinctUntilChanged()
 
     private inner class Acceleration(internal var x: Float, internal var y: Float, internal var z: Float) {
 
