@@ -5,11 +5,11 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-
-import io.reactivex.Observable
 import kotlinx.coroutines.channels.BroadcastChannel
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.rx2.asFlowable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class MotionDetector(protected val context: Context) {
 
@@ -46,9 +46,10 @@ class MotionDetector(protected val context: Context) {
 
     private val motionSensorListener: SensorEventListener = object : SensorEventListener {
         override fun onSensorChanged(sensorEvent: SensorEvent) {
-            motionSubject.onNext(Acceleration(sensorEvent.values[0],
-                    sensorEvent.values[1],
-                    sensorEvent.values[2]))
+            motionChannel.offer(
+                    Acceleration(sensorEvent.values[0],
+                                 sensorEvent.values[1],
+                                 sensorEvent.values[2]))
         }
 
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
@@ -58,37 +59,32 @@ class MotionDetector(protected val context: Context) {
     // we transform these into a boolean samples.. 'true' if the two acceleration
     // values differ enough to be considered velocity...
     // every POPULATION_SIZE*.80, collect POPULATION_SIZE samples
+    // (basically, how much we 'slide' in-between processing a sliding window)
+    // (so in this case, each emission will contain 20% from last emission)
     // now process this population
     // average
     // only emit if change from previous value
-    // only emit if change from previous value
     val inMotionEvents: Flow<Boolean>
         get() = motionChannel.asFlow()
-                .segment(2)
+                .slidingWindowWithNoMemory(2)
                 .map {
-                   it[0].inMotion(it[1])
+                    it[0].inMotion(it[1])
                 }
+                .slidingWindowWithMemory(POPULATION_SIZE, (POPULATION_SIZE * .80).toInt())
+                .map { inMotionList ->
+                    var sum = 0
+                    for (inMotion in inMotionList) {
+                        sum += if (inMotion) +1 else -1
+                    }
 
+                    LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size + "' samples.")
 
+                    inMotion = sum >= 0
 
+                    inMotion
+                }
+                .distinctUntilChanged()
 
-//    val inMotionEvents: Observable<Boolean>
-//        get() = motionSubject
-//                .buffer(2)
-//                .flatMap { accelerationPair -> Observable.just(accelerationPair[0].inMotion(accelerationPair[1])) }
-//                .buffer(POPULATION_SIZE, (POPULATION_SIZE * .80).toInt())
-//                .flatMap { inMotionList ->
-//                    var sum = 0
-//                    for (inMotion in inMotionList) {
-//                        sum += if (inMotion) +1 else -1
-//                    }
-//
-//                    inMotion = sum >= 0
-//                    LOG.d("inMotion (" + inMotion + ") after '" + inMotionList.size + "' samples.")
-//
-//                    Observable.just(inMotion)
-//                }
-//                .distinctUntilChanged()
 
     private inner class Acceleration(internal var x: Float, internal var y: Float, internal var z: Float) {
 

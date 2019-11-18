@@ -41,7 +41,7 @@ class BeaconStatusFragment : Fragment() {
     override fun onResume() {
         super.onResume()
 
-        motionDisposable = registerForMotionDetection()
+        //motionDisposable = registerForMotionDetection()
 
         nearbyBeacons.addChangeListener { _ -> updateButtonVisualState() }
 
@@ -61,15 +61,16 @@ class BeaconStatusFragment : Fragment() {
         realm.close()
     }
 
-    private fun registerForMotionDetection(): Disposable {
-        return motionDetector.inMotionEvents.subscribe(
-                { inMotion ->
-                    Log.d("inMotion Changed! ($inMotion)")
-                    updateButtonVisualState()
-                }
-
-        ) { throwable -> Log.e("Exception while observing motion detection.", throwable) }
-    }
+// NJD TODO
+//    private fun registerForMotionDetection(): Disposable {
+//        return motionDetector.inMotionEvents.subscribe(
+//                { inMotion ->
+//                    Log.d("inMotion Changed! ($inMotion)")
+//                    updateButtonVisualState()
+//                }
+//
+//        ) { throwable -> Log.e("Exception while observing motion detection.", throwable) }
+//    }
 
     private fun updateButtonVisualState() {
 

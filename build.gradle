@@ -19,7 +19,6 @@ allprojects {
     }
     ext {
         currentGradleVersion = "4.3"
-        currentBuildToolsVersion = "28.0.3"
         currentMinSdkVersion = 26
         currentTargetSdkVersion = 28
         currentCompileSdkVersion = 28
@@ -49,7 +48,7 @@ subprojects {
         }
 
         dependencies {
-            classpath 'com.android.tools.build:gradle:3.5.0'
+            classpath 'com.android.tools.build:gradle:3.5.1'
             classpath "io.realm:realm-gradle-plugin:5.14.0"
             classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$KOTLIN_VERSION"
             classpath 'com.google.gms:google-services:4.2.0'

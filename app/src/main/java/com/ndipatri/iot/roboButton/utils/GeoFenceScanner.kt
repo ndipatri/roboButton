@@ -6,10 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.os.Bundle
 import androidx.core.app.ActivityCompat
 import com.cantrowitz.rxbroadcast.RxBroadcast
-import com.google.android.gms.common.api.GoogleApiClient
 import com.google.android.gms.location.*
 import com.google.android.gms.location.Geofence.*
 import com.google.android.gms.location.GeofencingRequest.INITIAL_TRIGGER_DWELL
@@ -37,7 +35,7 @@ class GeoFenceScanner(protected var context: Context) {
     private val realm: Realm = Realm.getDefaultInstance()
 
     init {
-        createLocationServicesAPIConnection()
+        initGeo()
     }
 
     private var geoFencePendingIntent: PendingIntent? = null
@@ -45,7 +43,6 @@ class GeoFenceScanner(protected var context: Context) {
     private var locationUpdateDisposable: Disposable? = null
 
     private val geoLocationChannel = BroadcastChannel<Boolean>(1)
-
 
     private var geoLocatedBeacons: RealmResults<EddystoneBeacon>? = null
 
@@ -62,7 +59,7 @@ class GeoFenceScanner(protected var context: Context) {
     val geoLocationEvents: Flow<Boolean>
         get() = geoLocationChannel.asFlow().distinctUntilChanged()
 
-    fun checkForProximityToFence() {
+    private fun checkForProximityToFence() {
 
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             LOG.d("The GeoLocation feature will not work as we've not received proper user permission.")
@@ -189,7 +186,7 @@ class GeoFenceScanner(protected var context: Context) {
         }
     }
 
-    fun createLocationServicesAPIConnection() {
+    fun initGeo() {
 
         // Initialize Places.
         Places.initialize(context, context.getString(R.string.api_key_google))
@@ -205,7 +202,7 @@ class GeoFenceScanner(protected var context: Context) {
         checkForProximityToFence()
     }
 
-    protected fun updateGeoFences(newPlaceIdSet: Set<String>) {
+    private fun updateGeoFences(newPlaceIdSet: Set<String>) {
 
         LOG.d("Current fence status: '$nearBeacon'.")
 

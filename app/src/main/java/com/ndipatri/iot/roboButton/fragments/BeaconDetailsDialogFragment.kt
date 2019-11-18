@@ -17,8 +17,11 @@ import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
 import com.google.android.gms.common.api.GoogleApiClient
 import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.places.Places
 import com.google.android.gms.location.places.ui.PlacePicker
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.net.FetchPlaceRequest
+import com.google.android.libraries.places.api.net.PlacesClient
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
@@ -31,18 +34,18 @@ import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
+import java.util.*
 
 class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     // This serves as a DTO not a DAO.. so it's detached.
     private lateinit var detachedBeacon: EddystoneBeacon
 
+    private var placesClient: PlacesClient? = null
+
     private var realm = Realm.getDefaultInstance()
 
     private lateinit var dialogView: View
-
-    // There is an asynchronous process to retrieving this
-    private var googleApiClient: GoogleApiClient? = null
 
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
@@ -105,13 +108,13 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         return dialog
     }
 
-    override fun onAttach(context: Context?) {
+    override fun onAttach(context: Context) {
         super.onAttach(context)
 
         GoogleProximity.getInstance().redirectToAuthenticationActivityIfNecessary(activity)
 
         // for Place lookup
-        connectGoogleClient(context)
+        initGeoAPIs(context)
     }
 
     override fun onDestroy() {
@@ -146,9 +149,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         if (detachedBeacon.placeId.isNullOrEmpty()) {
             dialogView.placeTextView.gone()
         } else {
-            googleApiClient?.let {
-                updatePlaceName(detachedBeacon.placeId!!, it)
-            }
+            updatePlaceName(detachedBeacon.placeId!!)
         }
 
         dialogView.capturePlaceButton.setOnClickListener {
@@ -207,54 +208,43 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                 })
     }
 
-    private fun connectGoogleClient(context: Context?) {
+    private fun initGeoAPIs(context: Context) {
 
-        LOG.d("Starting Google API client...")
-        googleApiClient = GoogleApiClient.Builder(context!!)
-                .addConnectionCallbacks(object : GoogleApiClient.ConnectionCallbacks {
-                    override fun onConnected(bundle: Bundle?) {
-                        LOG.d("GoogleClient connection successful.")
+        // Initialize Places.
+        Places.initialize(context, context.getString(R.string.api_key_google))
 
-                        detachedBeacon.placeId?.let {
-                            updatePlaceName(it, googleApiClient!!)
-                        }
-                    }
-
-                    override fun onConnectionSuspended(i: Int) {
-                        // The connection to Google Play services was lost for some reason. We call connect() to
-                        // attempt to re-establish the connection.
-                        LOG.d("GoogleClient connection suspended")
-                        googleApiClient!!.connect()
-                    }
-                })
-                .addOnConnectionFailedListener { connectionResult -> LOG.d("GoogleClient connection failed: ConnectionResult.getErrorCode() = " + connectionResult.errorCode) }
-                .addApi(LocationServices.API)
-                .addApi(Places.GEO_DATA_API)
-                .addApi(Places.PLACE_DETECTION_API)
-                .build()
-        googleApiClient!!.connect()
+        // Create a new Places client instance.
+        placesClient = Places.createClient(context)
     }
 
-    private fun updatePlaceName(placeId: String, googleApiClient: GoogleApiClient) {
+    private fun updatePlaceName(placeId: String) {
 
         LOG.d("Retrieving Place for id '$placeId.")
 
-        if (isAdded) {
+        placesClient?.apply {
 
-            Places.GeoDataApi.getPlaceById(googleApiClient, placeId).setResultCallback { places ->
+            if (isAdded) {
 
-                val beaconPlace = places.get(0)
+                var placeFields = listOf(Place.Field.ID, Place.Field.NAME)
+                var request = FetchPlaceRequest.builder(placeId, placeFields).build()
 
-                // free up memory
+                fetchPlace(request)
+                        .addOnSuccessListener { result ->
+                            val beaconPlace = result.place
 
-                dialogView.placeTextView.show().text = beaconPlace.name
+                            // free up memory
 
-                updatedPlaceId = placeId
-                updatedPlaceName = beaconPlace.name.toString()
+                            dialogView.placeTextView.show().text = beaconPlace.name
 
-                places.release()
+                            updatedPlaceId = placeId
+                            updatedPlaceName = beaconPlace.name.toString()
+                        }
+
+                        .addOnFailureListener { exception ->
+                            LOG.e("Exception Retrieving Place for id '$placeId.", exception)
+                        }
             }
-        }
+         }
     }
 
     companion object {

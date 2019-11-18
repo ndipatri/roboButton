@@ -87,11 +87,11 @@ class SystemStateService : Service() {
         registerForNearbyButtons()
 
         compositeDispoable.addAll(
-                registerForMotionDetection(),
                 registerForScreenWakeBroadcast(),
                 registerForBluetoothStateChangeBroadcast(),
                 registerForButtonToggleBroadcast())
 
+        registerForMotionDetection()
         registerForGeoLocationEvents()
         registerForAppWatcherChanged()
 
@@ -209,15 +209,19 @@ class SystemStateService : Service() {
         }
     }
 
-    private fun registerForMotionDetection(): Disposable {
-        return motionDetector.inMotionEvents.subscribe(
-                { inMotion ->
+    private fun registerForMotionDetection() {
+        serviceScope.launch {
+
+            try {
+                motionDetector.inMotionEvents.collect { inMotion ->
                     Log.d("New Motion Sample (inMotionNearGeoBeacons='$inMotion')")
-                    this@SystemStateService.inMotion = inMotion!!
+                    this@SystemStateService.inMotion = inMotion
                     updateServiceState()
                 }
-
-        ) { throwable -> Log.e("Exception on inMotionNearGeoBeacons stream.", throwable) }
+            } catch (th: Throwable) {
+                Log.e("Exception on inMotionNearGeoBeacons stream.", th)
+            }
+        }
     }
 
     private fun registerForScreenWakeBroadcast(): Disposable {
