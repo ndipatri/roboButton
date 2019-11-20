@@ -8,8 +8,12 @@ apply plugin: 'kotlin-kapt'
 apply plugin: 'realm-android'
 apply plugin: 'com.google.gms.google-services'
 
+apply plugin: 'androidx.navigation.safeargs.kotlin'
+
+
 final DAGGER_VERSION = '2.16'
 final ANDROID_LIFECYCLE = '2.1.0'
+final NAVIGATION = '2.1.0'
 
 android {
 
@@ -200,6 +204,10 @@ dependencies {
         exclude group: 'com.google.guava'
         exclude group: 'org.apache.httpcomponents'
     }
+
+    //Navigation
+    implementation "androidx.navigation:navigation-fragment-ktx:${NAVIGATION}"
+    implementation "androidx.navigation:navigation-ui-ktx:${NAVIGATION}"
 
     // Dagger dependencies
     implementation "com.google.dagger:dagger:${DAGGER_VERSION}"

@@ -102,7 +102,7 @@
             android:value="@integer/google_play_services_version" />
 
         <activity
-            android:name=".activities.MainActivity"
+            android:name=".activities.MainActivity2"
             android:screenOrientation="portrait">
 
             <tools:validation testUrl="http://ndipatri.github.io/allbuttons" />
