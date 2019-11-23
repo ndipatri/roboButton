@@ -81,7 +81,7 @@ class BeaconStatusFragment : Fragment() {
             descriptionTextView.text = closestBeacon.description
             descriptionTextView.show().setOnClickListener {
                 val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
-                dialog.show(activity?.supportFragmentManager?.beginTransaction(), "beacon details dialog")
+                dialog.show(activity?.supportFragmentManager!!.beginTransaction(), "beacon details dialog")
             }
             descriptionTextView.alpha = 1f
 

@@ -9,13 +9,14 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.appindexing.FirebaseAppIndex
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
+import com.ndipatri.iot.roboButton.enums.MODE
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.services.AppIndexingUpdateService
 import com.ndipatri.iot.roboButton.services.SystemStateService
@@ -33,22 +34,18 @@ class ButtonsFragment : Fragment() {
 
     private lateinit var buttonsAdapter: ButtonsAdapter
 
-    private var mode: MODE
-        get() = MODE.valueOf(arguments!!.getString("mode"))
-        set(mode) = arguments!!.putString("mode", mode.name)
-
-    enum class MODE {
-        NEARBY,
-        ALL
-    }
-
     init {
         RBApplication.instance.graph.inject(this)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 
-        val recyclerView = inflater!!.inflate(R.layout.fragment_nearby_buttons, container, false) as RecyclerView
+        Log.d("onCreateView()")
+
+        val recyclerView = inflater!!.inflate(R.layout.fragment_buttons, container, false) as RecyclerView
+
+        val safeArgs: ButtonsFragmentArgs by navArgs()
+        val mode = safeArgs.mode
 
         val relevantButtons =
                 if (mode == MODE.ALL)
@@ -174,24 +171,12 @@ class ButtonsFragment : Fragment() {
             val editImageButton = itemView.findViewById<View>(R.id.editImageButton)
             editImageButton.setOnClickListener { v ->
                 val dialog = ButtonDetailsDialogFragment.newInstance(button.id)
-                dialog.show(fragmentManager, "button details dialog")
+                dialog.show(fragmentManager!!, "button details dialog")
             }
         }
     }
 
     companion object {
-
         private val Log = RoboLogger(ButtonsFragment::class.java)
-
-        fun newInstance(mode: MODE): ButtonsFragment {
-
-            val buttonsFragment = ButtonsFragment()
-            val args = Bundle()
-            buttonsFragment.arguments = args
-
-            buttonsFragment.mode = mode
-
-            return buttonsFragment
-        }
     }
 }

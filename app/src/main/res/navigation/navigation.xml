@@ -1,28 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Copyright (C) 2018 The Android Open Source Project
-  ~ Licensed under the Apache License, Version 2.0 (the "License");
-  ~ you may not use this file except in compliance with the License.
-  ~ You may obtain a copy of the License at
-  ~      http://www.apache.org/licenses/LICENSE-2.0
-  ~ Unless required by applicable law or agreed to in writing, software
-  ~ distributed under the License is distributed on an "AS IS" BASIS,
-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  ~ See the License for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
             xmlns:app="http://schemas.android.com/apk/res-auto"
             xmlns:tools="http://schemas.android.com/tools"
     app:startDestination="@+id/geoMapDestination">
+
     <fragment
         android:id="@+id/geoMapDestination"
         android:name="com.ndipatri.iot.roboButton.fragments.GeoMapFragment"
         android:label="GeoMap">
 
         <action
-            android:id="@+id/buttonsAction"
-            app:destination="@id/buttonsDestination"
+            android:id="@+id/nearbyButtonsAction"
+            app:destination="@id/nearbyButtonsDestination"
+
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+
+        <action
+            android:id="@+id/allButtonsAction"
+            app:destination="@id/allButtonsDestination"
+
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
@@ -30,55 +29,40 @@
     </fragment>
 
     <fragment
-        android:id="@+id/buttonsDestination"
+        android:id="@+id/nearbyButtonsDestination"
         android:name="com.ndipatri.iot.roboButton.fragments.ButtonsFragment"
-        tools:layout="@layout/fragment_nearby_buttons">
+        tools:layout="@layout/fragment_buttons">
+
         <argument
-            android:name="flowStepNumber"
-            app:argType="integer"
-            android:defaultValue="1"/>
+            android:name="mode"
+            app:argType="com.ndipatri.iot.roboButton.enums.MODE"
+            android:defaultValue="NEARBY"/>
 
         <action
-            android:id="@+id/next_action"
-            app:destination="@+id/flow_step_two_dest">
-        </action>
+            android:id="@+id/buttonsAction"
+            app:popUpTo="@id/geoMapDestination"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
 
     <fragment
-        android:id="@+id/flow_step_two_dest"
-        android:name="com.example.android.codelabs.navigation.FlowStepFragment"
-        tools:layout="@layout/flow_step_two_fragment">
+        android:id="@+id/allButtonsDestination"
+        android:name="com.ndipatri.iot.roboButton.fragments.ButtonsFragment"
+        tools:layout="@layout/fragment_buttons">
 
         <argument
-            android:name="flowStepNumber"
-            app:argType="integer"
-            android:defaultValue="2"/>
+            android:name="mode"
+            app:argType="com.ndipatri.iot.roboButton.enums.MODE"
+            android:defaultValue="ALL"/>
 
         <action
-            android:id="@+id/next_action"
-            app:popUpTo="@id/home_dest">
-        </action>
-    </fragment>
-
-    <fragment
-        android:id="@+id/settings_dest"
-        android:name="com.example.android.codelabs.navigation.SettingsFragment"
-        android:label="@string/settings"
-        tools:layout="@layout/settings_fragment" />
-
-    <fragment
-        android:id="@+id/deeplink_dest"
-        android:name="com.example.android.codelabs.navigation.DeepLinkFragment"
-        android:label="@string/deeplink"
-        tools:layout="@layout/deeplink_fragment">
-
-        <argument
-            android:name="myarg"
-            android:defaultValue="Android!"/>
-        <!-- TODO STEP 11.1 - Add a deep link to www.example.com/{myarg}/ -->
-
-        <!--<deepLink app:uri="www.example.com/{myarg}" />-->
-
-        <!-- TODO END STEP 11.1 -->
+            android:id="@+id/buttonsAction"
+            app:popUpTo="@id/geoMapDestination"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
 </navigation>
