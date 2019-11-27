@@ -139,10 +139,10 @@ open class EddystoneBeacon() : RealmObject() {
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
 
-            GoogleProximity.getInstance().retrieveAttachment(beacon.advertiseId).subscribe(object : MaybeObserver<Array<String>> {
+            GoogleProximity.instance!!.retrieveAttachment(beacon.advertiseId).subscribe(object : MaybeObserver<Array<String?>> {
                 override fun onSubscribe(d: Disposable) {}
 
-                override fun onSuccess(beaconAttachment: Array<String>) {
+                override fun onSuccess(beaconAttachment: Array<String?>) {
 
                     val (description, distanceThreshold, placeId) = RoboBeaconAttachment(beaconAttachment)
 

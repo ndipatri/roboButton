@@ -1,12 +1,17 @@
 package com.ndipatri.iot.roboButton.activities
 
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Toast
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
+import androidx.navigation.ui.onNavDestinationSelected
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
+import com.google.android.material.navigation.NavigationView
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
@@ -15,8 +20,6 @@ import io.realm.RealmResults
 import kotlinx.android.synthetic.main.activity_main.*
 
 class MainActivity : RoboBaseActivity() {
-
-    internal var currentSelectedPage = 0
 
     private var realm = Realm.getDefaultInstance()
 
@@ -29,43 +32,10 @@ class MainActivity : RoboBaseActivity() {
 
         Log.d("onCreate()")
 
-        setContentView(R.layout.activity_main)
-
-        // The toolbar is placed at the top of the layout
-        // and contains AppBar functionality and Settings
-        // menu.
-        setSupportActionBar(toolbar)
-
-        var navController = (navHostFragment as NavHostFragment).navController
-
-        // We provide the list of 'root' destinations so
-        // the AppBar can show either the 'up' arrow or
-        // the hamburger menu which slides out the drawNavView
-        setupActionBarWithNavController(
-            navController,
-            AppBarConfiguration(setOf(R.id.geoMapDestination),
-                                drawerLayout)
-        )
-
-        // This wires up the drawNavView to overall Navigation
-        drawerNavView.setupWithNavController(navController)
-
         nearbyBeacons = EddystoneBeacon.getNearbyBeacons(realm)
     }
 
-    override fun successfullyFulfilledRequirements() {
-        super.successfullyFulfilledRequirements()
-
-        nearbyBeacons.addChangeListener { _ ->
-            Log.d("Nearby beacons updated ...")
-
-            //updateFragmentVisibility()
-        }
-
-        //renderViews()
-    }
-
-    public override fun onPause() {
+    override fun onPause() {
         super.onPause()
 
         Log.d("onPause()")
@@ -79,9 +49,63 @@ class MainActivity : RoboBaseActivity() {
         realm.close()
     }
 
+    override fun successfullyFulfilledRequirements() {
+        super.successfullyFulfilledRequirements()
+
+        nearbyBeacons.addChangeListener { _ ->
+            Log.d("Nearby beacons updated ...")
+
+            //updateFragmentVisibility()
+        }
+
+        // The NavFragment that is instantiated within the layout will try
+        // to instantiate all fragments, one of which (GeoFragment) requires
+        // certain runtime permissions.. so we can't inflate until we
+        // acquire those premissions...
+        setContentView(R.layout.activity_main)
+        setupNavigation()
+    }
+
+    private fun setupNavigation() {
+        // The toolbar is placed at the top of the layout
+        // and contains AppBar functionality and Settings
+        // menu.
+        setSupportActionBar(toolbar)
+
+        var navController = (navHostFragment as NavHostFragment).navController
+
+        // We provide the list of 'root' destinations so
+        // the AppBar can show either the 'up' arrow or
+        // the hamburger menu which slides out the drawNavView
+        setupActionBarWithNavController(
+                navController,
+                AppBarConfiguration(setOf(R.id.geoMapDestination), drawerLayout))
+
+        // This wires up the drawNavView to overall Navigation
+        drawerNavView.setupWithNavController(navController)
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            val dest: String = try {
+                resources.getResourceName(destination.id)
+            } catch (e: Resources.NotFoundException) {
+                Integer.toString(destination.id)
+            }
+
+            Toast.makeText(this@MainActivity, "Navigated to $dest",
+                    Toast.LENGTH_SHORT).show()
+            android.util.Log.d("NavigationActivity", "Navigated to $dest")
+        }
+    }
+
+    // Handle when the 'up' button is pressed.
+    override fun onSupportNavigateUp(): Boolean {
+        return findNavController(R.id.navHostFragment).navigateUp()
+    }
 
 
-
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return item.onNavDestinationSelected((navHostFragment as NavHostFragment).navController)
+    }
 
 
 

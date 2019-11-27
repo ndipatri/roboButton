@@ -218,7 +218,7 @@ dependencies {
     kapt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
     compileOnly 'javax.annotation:jsr250-api:1.0'
 
-    implementation 'com.ndipatri.iot:lib-google-proximity:1.34'
+    implementation 'com.ndipatri.iot:lib-google-proximity:1.38'
 
     implementation "androidx.slice:slice-builders-ktx:1.0.0-alpha6"
     implementation 'com.google.firebase:firebase-appindexing:17.1.0'

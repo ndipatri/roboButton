@@ -30,7 +30,7 @@ class BeaconDiscoveryProviderImpl(private val context: Context) : BeaconDiscover
         // A beacon with this namespace is, by definition, a roboButton beacon
         val beaconNamespaceId = context.resources.getString(R.string.beaconNamespaceId)
 
-        GoogleProximity.getInstance().scanForNearbyBeacon(beaconNamespaceId).subscribe(object : Observer<BeaconScanHelper.BeaconUpdate> {
+        GoogleProximity.instance!!.scanForNearbyBeacon(beaconNamespaceId).subscribe(object : Observer<BeaconScanHelper.BeaconUpdate> {
             override fun onSubscribe(nearbyBeaconDisposable: Disposable) {
                 Log.d("subscribed.")
                 this@BeaconDiscoveryProviderImpl.nearbyBeaconDisposable = nearbyBeaconDisposable
@@ -39,7 +39,7 @@ class BeaconDiscoveryProviderImpl(private val context: Context) : BeaconDiscover
             override fun onNext(nearbyBeaconUpdate: BeaconScanHelper.BeaconUpdate) {
                 val nearbyBeaconOptional = nearbyBeaconUpdate.beacon
 
-                if (nearbyBeaconOptional.isPresent) {
+                if (nearbyBeaconOptional!!.isPresent) {
                     Log.d("Nearby beacon found!")
                     processNearbyBeacon(nearbyBeaconOptional.get())
                 } else {
@@ -66,7 +66,7 @@ class BeaconDiscoveryProviderImpl(private val context: Context) : BeaconDiscover
         Log.d("Stopping AltBeacon discovery...")
 
         nearbyBeaconDisposable?.dispose()
-        GoogleProximity.getInstance().stopBeaconScanning()
+        GoogleProximity.instance!!.stopBeaconScanning()
 
         isScanning = false
     }

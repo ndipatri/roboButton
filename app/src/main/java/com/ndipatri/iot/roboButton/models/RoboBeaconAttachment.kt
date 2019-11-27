@@ -8,8 +8,8 @@ data class RoboBeaconAttachment(var description: String = "a new beacon",
     val attachment: Array<String?>
         get() = arrayOf(description, distanceThreshold.toString(), placeId)
 
-    constructor(attachmentContents: Array<String>): this() {
-        this.description = attachmentContents[0]
+    constructor(attachmentContents: Array<String?>): this() {
+        this.description = attachmentContents[0] ?: ""
         this.distanceThreshold = Integer.parseInt(attachmentContents[1])
         this.placeId = attachmentContents[2]
     }

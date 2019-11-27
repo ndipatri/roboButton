@@ -111,7 +111,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
     override fun onAttach(context: Context) {
         super.onAttach(context)
 
-        GoogleProximity.getInstance().redirectToAuthenticationActivityIfNecessary(activity)
+        GoogleProximity.instance?.redirectToAuthenticationActivityIfNecessary(activity as Context)
 
         // for Place lookup
         initGeoAPIs(context)
@@ -184,7 +184,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
         val updatedAttachment = RoboBeaconAttachment(updatedBeacon)
 
-        GoogleProximity.getInstance()
+        GoogleProximity.instance!!
                 .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment)
                 .subscribe(object : CompletableObserver {
                     override fun onSubscribe(updateDisposable: Disposable) {}
@@ -196,7 +196,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                     override fun onError(e: Throwable) {
                         LOG.e("Exception while updating Beacon.", e)
 
-                        GoogleProximity.getInstance().redirectToAuthenticationActivityIfNecessary(activity)
+                        GoogleProximity.instance!!.redirectToAuthenticationActivityIfNecessary(activity as Context)
 
                         val msg = "Failed to createOrUpdate beacon."
                         LOG.e(msg)
