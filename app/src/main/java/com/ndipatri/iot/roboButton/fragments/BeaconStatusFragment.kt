@@ -1,13 +1,14 @@
 package com.ndipatri.iot.roboButton.fragments
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
+import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.MotionDetector
 import com.ndipatri.iot.roboButton.utils.RoboLogger
@@ -15,6 +16,7 @@ import com.ndipatri.iot.roboButton.views.hide
 import com.ndipatri.iot.roboButton.views.show
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
+import io.realm.RealmResults
 import kotlinx.android.synthetic.main.fragment_beacon_status.*
 import javax.inject.Inject
 
@@ -22,7 +24,9 @@ class BeaconStatusFragment : Fragment() {
 
     private var realm: Realm = Realm.getDefaultInstance()
 
-    private var nearbyBeacons = EddystoneBeacon.getAllBeaconsOrderedByDistance(realm)
+    // This is a 'live' Realm object.  As such, it should not be modified
+    // only observed.
+    private lateinit var nearbyBeacons: RealmResults<EddystoneBeacon>
 
     @Inject
     lateinit var motionDetector: MotionDetector
@@ -44,9 +48,16 @@ class BeaconStatusFragment : Fragment() {
 
         //motionDisposable = registerForMotionDetection()
 
-        nearbyBeacons.addChangeListener { _ -> updateButtonVisualState() }
-
+        registerForNearbyBeacons()
         updateButtonVisualState()
+    }
+
+    private fun registerForNearbyBeacons() {
+        nearbyBeacons = EddystoneBeacon.getAllBeaconsOrderedByDistance(realm).apply {
+            addChangeListener { _ ->
+                updateButtonVisualState()
+            }
+        }
     }
 
     override fun onPause() {
@@ -77,48 +88,59 @@ class BeaconStatusFragment : Fragment() {
 
         if (isAdded) {
             if (nearbyBeacons.isEmpty()) {
-                // NJD TODO - not sure why, but the Directions don't work when using multiple
-                // NavFragments, as we're doing in this project...
-                findNavController().navigate(R.id.beaconSearchingDestination)
+                displaySearchingForBeaconState()
             } else {
-
-                val closestBeacon = nearbyBeacons.first()!!
-
-                descriptionTextView.text = closestBeacon.description
-                descriptionTextView.show().setOnClickListener {
-                    val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
-                    dialog.show(activity?.supportFragmentManager!!.beginTransaction(), "beacon details dialog")
-                }
-                descriptionTextView.alpha = 1f
-
-                if (null != closestBeacon.temperatureInFahrenheit) {
-                    temperatureTextView.show().text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
-                } else {
-                    temperatureTextView.hide()
-                }
-                temperatureTextView.alpha = 1f
-
-                val beaconDistance = closestBeacon.currentDistance
-                val beaconThreshold = closestBeacon.distanceThreshold
-
-                distanceTextView.show().text = Integer.toString(beaconDistance)
-                distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold))
-                distanceTextView.alpha = 1f
-
-                thresholdTextView.show().text = "($beaconThreshold)"
-                thresholdTextView.alpha = 1f
-
-                motionTextView.alpha = 1f
-
-                if (motionDetector.inMotion) {
-                    motionTextView.hide()
-                } else {
-                    motionTextView.show().text = getString(R.string.still)
-                }
-
-                geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
+                displayFoundBeaconState()
             }
         }
+    }
+
+    private fun displaySearchingForBeaconState() {
+        descriptionTextView.text = getString(R.string.searching_for_nearby_beacons)
+
+        temperatureTextView.hide()
+        distanceTextView.hide()
+        thresholdTextView.hide()
+        motionTextView.hide()
+        geoLocationIndicatorImageView.visibility = View.GONE
+    }
+
+    private fun displayFoundBeaconState() {
+        val closestBeacon = nearbyBeacons.first()!!
+
+        descriptionTextView.text = closestBeacon.description
+        descriptionTextView.show().setOnClickListener {
+            val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
+            dialog.show(activity?.supportFragmentManager!!.beginTransaction(), "beacon details dialog")
+        }
+        descriptionTextView.alpha = 1f
+
+        if (null != closestBeacon.temperatureInFahrenheit) {
+            temperatureTextView.show().text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
+        } else {
+            temperatureTextView.hide()
+        }
+        temperatureTextView.alpha = 1f
+
+        val beaconDistance = closestBeacon.currentDistance
+        val beaconThreshold = closestBeacon.distanceThreshold
+
+        distanceTextView.show().text = Integer.toString(beaconDistance)
+        distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold))
+        distanceTextView.alpha = 1f
+
+        thresholdTextView.show().text = "($beaconThreshold)"
+        thresholdTextView.alpha = 1f
+
+        motionTextView.alpha = 1f
+
+        if (motionDetector.inMotion) {
+            motionTextView.hide()
+        } else {
+            motionTextView.show().text = getString(R.string.still)
+        }
+
+        geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
     }
 
     private fun getDistanceColor(beaconDistance: Int, beaconThreshold: Int): Int {

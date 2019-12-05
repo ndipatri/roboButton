@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,6 +29,7 @@ import com.ndipatri.iot.roboButton.views.show
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.android.synthetic.main.card_button.view.*
+import java.lang.IllegalArgumentException
 
 class ButtonsFragment : Fragment() {
 
@@ -79,14 +81,16 @@ class ButtonsFragment : Fragment() {
                 Log.d("Button list updated: $buttons")
 
                 if (mode == MODE.NEARBY && buttons.isEmpty()) {
-                    // NJD TODO - not sure why, but the Directions don't work when using multiple
-                    // NavFragments, as we're doing in this project...
-                    findNavController().navigate(R.id.geoMapDestination)
+                    if (isAdded) {
+                        try {
+                            findNavController().navigate(R.id.geoMapAction)
+                        } catch (e: IllegalArgumentException) {
+                            Log.e("Double tap detected.", e)
+                        }                    }
                 } else {
                     notifyDataSetChanged()
                 }
             }
-
         }
 
         internal fun stop() = buttons.removeAllChangeListeners()

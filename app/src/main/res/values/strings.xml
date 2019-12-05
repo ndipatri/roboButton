@@ -66,4 +66,5 @@
     <string name="is_disabled">is disabled</string>
     <string name="scanning_for_nearby_buttons">Scanning for nearby robo buttons.</string>
     <string name="scanning_for_nearby_fences">Scanning for nearby robo fences.</string>
+    <string name="searching_for_nearby_beacons">Searching for nearby beacons ...</string>
 </resources>

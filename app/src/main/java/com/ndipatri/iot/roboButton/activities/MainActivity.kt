@@ -34,7 +34,7 @@ class MainActivity : RoboBaseActivity() {
         // menu.
         setSupportActionBar(toolbar)
 
-        appBarConfiguration = AppBarConfiguration(setOf(), drawerLayout)
+        appBarConfiguration = AppBarConfiguration(setOf(R.id.nearbyButtonsDestination), drawerLayout)
 
         // We provide the list of 'root' destinations so
         // the AppBar can show either the 'up' arrow or

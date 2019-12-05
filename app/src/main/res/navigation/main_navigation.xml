@@ -3,13 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainNavigation"
-    app:startDestination="@+id/geoMapDestination">
-
-    <!--
-    This app's fragment backstack is only ever going to be depth of 1.
-    There isn't a need to keep track of navigation history, so we
-    always pop the stack when navigating.  Also,
-    -->
+    app:startDestination="@+id/nearbyButtonsDestination">
 
     <fragment
         android:id="@+id/nearbyButtonsDestination"

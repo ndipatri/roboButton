@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.location.Location
 import android.os.Bundle
 import android.os.Handler
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import com.google.android.gms.common.api.GoogleApiClient
 import com.google.android.gms.location.LocationRequest
@@ -25,6 +26,7 @@ import com.ndipatri.iot.roboButton.utils.GeoFenceScanner
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.Realm
 import io.realm.RealmResults
+import java.lang.IllegalArgumentException
 import java.util.*
 
 
@@ -88,10 +90,13 @@ class GeoMapFragment : SupportMapFragment() {
             addChangeListener { nearbyButtons ->
                 LOG.d("NearbyButtons list updated...($nearbyButtons).")
                 if (!nearbyButtons.isEmpty()) {
-                    // NJD TODO - not sure why, but the Directions don't work when using multiple
-                    // NavFragments, as we're doing in this project...
-                    LOG.d("Navigating to nearyButtons...")
-                    findNavController().navigate(R.id.nearbyButtonsDestination)
+                    if (isAdded) {
+                        try {
+                            findNavController().navigate(R.id.nearbyButtonsAction)
+                        } catch (e: IllegalArgumentException) {
+                            LOG.e("Double tap detected.", e)
+                        }
+                    }
                 }
             }
         }

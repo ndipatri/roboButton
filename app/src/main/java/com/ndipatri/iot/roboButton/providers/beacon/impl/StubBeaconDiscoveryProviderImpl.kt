@@ -16,6 +16,9 @@ class StubBeaconDiscoveryProviderImpl(val context: Context) : BeaconDiscoveryPro
     override var isScanning = false
         private set
 
+    private var distanceList: List<Int> = listOf(2,4,5,6,6,6,5,4,2)
+    private var distanceIndex: Int = 0
+
     override fun onStartBeaconDiscovery() {
         this.isScanning = true
 
@@ -23,10 +26,9 @@ class StubBeaconDiscoveryProviderImpl(val context: Context) : BeaconDiscoveryPro
         timer = Timer("fakeBeaconEmitter", true).also {
             it.schedule(object : TimerTask() {
                 override fun run() {
-                    //emitFakeBeacon("E4:4E:8F:23:7C:C2", "000000000034", 1);
-                    emitFakeBeacon("E4:4E:8F:23:7C:C3", "000000000088", 1)
+                    emitFakeBeacon("E4:4E:8F:23:7C:C3", "000000000088", distanceList.get((++distanceIndex).rem(distanceList.size)))
                 }
-            }, 0, 10000)
+            }, 0, 2000)
         }
     }
 
