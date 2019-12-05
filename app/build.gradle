@@ -209,20 +209,19 @@ dependencies {
         exclude group: 'org.apache.httpcomponents'
     }
 
-    //Navigation
-    implementation "androidx.navigation:navigation-fragment-ktx:${NAVIGATION}"
-    implementation "androidx.navigation:navigation-ui-ktx:${NAVIGATION}"
-
     // Dagger dependencies
     implementation "com.google.dagger:dagger:${DAGGER_VERSION}"
     kapt "com.google.dagger:dagger-compiler:${DAGGER_VERSION}"
     compileOnly 'javax.annotation:jsr250-api:1.0'
 
-    implementation 'com.ndipatri.iot:lib-google-proximity:1.38'
+    implementation 'com.ndipatri.iot:lib-google-proximity:1.39'
 
     implementation "androidx.slice:slice-builders-ktx:1.0.0-alpha6"
     implementation 'com.google.firebase:firebase-appindexing:17.1.0'
 
     testImplementation 'junit:junit:4.12'
 
+    //Navigation
+    implementation "androidx.navigation:navigation-fragment-ktx:${NAVIGATION}"
+    implementation "androidx.navigation:navigation-ui-ktx:${NAVIGATION}"
 }

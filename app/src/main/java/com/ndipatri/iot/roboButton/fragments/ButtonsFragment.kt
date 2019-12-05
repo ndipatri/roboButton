@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -34,6 +35,8 @@ class ButtonsFragment : Fragment() {
 
     private lateinit var buttonsAdapter: ButtonsAdapter
 
+    private lateinit var mode: MODE
+
     init {
         RBApplication.instance.graph.inject(this)
     }
@@ -45,7 +48,7 @@ class ButtonsFragment : Fragment() {
         val recyclerView = inflater!!.inflate(R.layout.fragment_buttons, container, false) as RecyclerView
 
         val safeArgs: ButtonsFragmentArgs by navArgs()
-        val mode = safeArgs.mode
+        mode = safeArgs.mode
 
         val relevantButtons =
                 if (mode == MODE.ALL)
@@ -72,10 +75,18 @@ class ButtonsFragment : Fragment() {
     internal inner class ButtonsAdapter(private var buttons: RealmResults<Button>) : RecyclerView.Adapter<ViewHolder>() {
 
         init {
-            buttons.addChangeListener { _ ->
+            buttons.addChangeListener { buttons ->
                 Log.d("Button list updated: $buttons")
-                notifyDataSetChanged()
+
+                if (mode == MODE.NEARBY && buttons.isEmpty()) {
+                    // NJD TODO - not sure why, but the Directions don't work when using multiple
+                    // NavFragments, as we're doing in this project...
+                    findNavController().navigate(R.id.geoMapDestination)
+                } else {
+                    notifyDataSetChanged()
+                }
             }
+
         }
 
         internal fun stop() = buttons.removeAllChangeListeners()

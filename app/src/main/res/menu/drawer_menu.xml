@@ -13,12 +13,8 @@
   -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@id/geoMapDestination"
-        android:icon="@drawable/ic_home"
-        android:title="GoeMap" />
-    <item
         android:id="@id/nearbyButtonsDestination"
-        android:icon="@drawable/ic_android"
+        android:icon="@drawable/ic_home"
         android:title="Nearby Buttons" />
     <item
         android:id="@id/allButtonsDestination"

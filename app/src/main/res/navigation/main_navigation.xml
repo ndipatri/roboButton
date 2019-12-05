@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainNavigation"
+    app:startDestination="@+id/geoMapDestination">
+
+    <!--
+    This app's fragment backstack is only ever going to be depth of 1.
+    There isn't a need to keep track of navigation history, so we
+    always pop the stack when navigating.  Also,
+    -->
+
+    <fragment
+        android:id="@+id/nearbyButtonsDestination"
+        android:name="com.ndipatri.iot.roboButton.fragments.ButtonsFragment"
+        android:label="Nearby Buttons"
+        tools:layout="@layout/fragment_buttons">
+
+        <argument
+            android:name="mode"
+            android:defaultValue="NEARBY"
+            app:argType="com.ndipatri.iot.roboButton.enums.MODE" />
+
+        <action
+            android:id="@+id/geoMapAction"
+
+            app:destination="@id/geoMapDestination"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right"
+            app:popUpTo="@+id/geoMapDestination"
+            app:popUpToInclusive="true" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/allButtonsDestination"
+        android:name="com.ndipatri.iot.roboButton.fragments.ButtonsFragment"
+        android:label="All Buttons"
+        tools:layout="@layout/fragment_buttons">
+
+        <argument
+            android:name="mode"
+            android:defaultValue="ALL"
+            app:argType="com.ndipatri.iot.roboButton.enums.MODE" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/geoMapDestination"
+        android:name="com.ndipatri.iot.roboButton.fragments.GeoMapFragment"
+        android:label="GeoMap">
+
+        <action
+            android:id="@+id/nearbyButtonsAction"
+
+            app:destination="@id/nearbyButtonsDestination"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right"
+
+            app:popUpTo="@+id/nearbyButtonsDestination"
+            app:popUpToInclusive="true" />
+
+    </fragment>
+</navigation>

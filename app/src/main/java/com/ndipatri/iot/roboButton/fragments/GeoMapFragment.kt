@@ -1,10 +1,10 @@
 package com.ndipatri.iot.roboButton.fragments
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.location.Location
 import android.os.Bundle
 import android.os.Handler
+import androidx.navigation.fragment.findNavController
 import com.google.android.gms.common.api.GoogleApiClient
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
@@ -19,24 +19,24 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.snackbar.Snackbar
 import com.ndipatri.iot.roboButton.R
-import com.ndipatri.iot.roboButton.RBApplication
+import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.GeoFenceScanner
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.Realm
+import io.realm.RealmResults
 import java.util.*
 
 
 class GeoMapFragment : SupportMapFragment() {
 
     init {
-        RBApplication.instance.graph.inject(this)
         requestMapView()
     }
 
-    private val currentLocationZoomHandler = Handler()
-
     private var googleApiClient: GoogleApiClient? = null
+
+    private val currentLocationZoomHandler = Handler()
 
     private var googleMap: GoogleMap? = null
 
@@ -44,28 +44,32 @@ class GeoMapFragment : SupportMapFragment() {
 
     private var realm = Realm.getDefaultInstance()
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-
-        googleApiClient = connectToGoogleAPIClient()
-    }
+    // This is a 'live' Realm object.  As such, it should not be modified
+    // only observed.
+    private lateinit var nearbyButtons: RealmResults<Button>
 
     override fun onResume() {
         super.onResume()
 
-        // If we're not actively showing geo location, let's do it
-        // again now...
-        googleApiClient?.let {
-            if (it.isConnected) {
-                zoomToAndPopulateGeoFences(it)
-            }
+        googleApiClient = connectToGoogleAPIClient()
+
+        LOG.d("onResume()")
+
+        googleApiClient?.takeIf { googleApiClient!!.isConnected }?.apply {
+            // If we're not actively showing geo location, let's do it
+            // again now...
+            zoomToAndPopulateGeoFences(this)
         }
+
+        registerForNearbyButtons()
 
         Snackbar.make(view!!, getString(R.string.scanning_for_nearby_buttons), Snackbar.LENGTH_LONG).show()
     }
 
     override fun onPause() {
         super.onPause()
+
+        LOG.d("onPause()")
 
         googleApiClient?.disconnect()
 
@@ -75,15 +79,34 @@ class GeoMapFragment : SupportMapFragment() {
     override fun onDestroy() {
         super.onDestroy()
 
+        unregisterForNearbyButtons()
         realm.close()
+    }
+
+    private fun registerForNearbyButtons() {
+        nearbyButtons = Button.getAllNearbyButtons(realm).apply {
+            addChangeListener { nearbyButtons ->
+                LOG.d("NearbyButtons list updated...($nearbyButtons).")
+                if (!nearbyButtons.isEmpty()) {
+                    // NJD TODO - not sure why, but the Directions don't work when using multiple
+                    // NavFragments, as we're doing in this project...
+                    LOG.d("Navigating to nearyButtons...")
+                    findNavController().navigate(R.id.nearbyButtonsDestination)
+                }
+            }
+        }
+    }
+
+    private fun unregisterForNearbyButtons() {
+        nearbyButtons.removeAllChangeListeners()
     }
 
     private val zoomAndTrackCurrentLocationRunnable = Runnable {
         // Now we zoom in to current location ...
-        this@GeoMapFragment.zoomToAndTrackCurrentLocation()
+        this@GeoMapFragment.zoomToAndTrackCurrentLocation(googleApiClient!!)
     }
 
-    private fun connectToGoogleAPIClient() : GoogleApiClient {
+    private fun connectToGoogleAPIClient(): GoogleApiClient {
         var googleApiClient = GoogleApiClient.Builder(activity!!)
                 .addConnectionCallbacks(object : GoogleApiClient.ConnectionCallbacks {
                     override fun onConnected(bundle: Bundle?) {
@@ -153,7 +176,7 @@ class GeoMapFragment : SupportMapFragment() {
                 currentLocationZoomHandler.postDelayed(zoomAndTrackCurrentLocationRunnable, 5000)
             }
         } else {
-            zoomToAndTrackCurrentLocation()
+            zoomToAndTrackCurrentLocation(googleApiClient)
         }
     }
 
@@ -177,7 +200,7 @@ class GeoMapFragment : SupportMapFragment() {
     // unless this permission has already been obtained
     // from user.
     @SuppressLint("MissingPermission")
-    protected fun zoomToAndTrackCurrentLocation() {
+    protected fun zoomToAndTrackCurrentLocation(googleApiClient: GoogleApiClient) {
 
         LocationServices.FusedLocationApi.getLastLocation(googleApiClient)?.apply {
             LOG.d("First using last known location: " + this)

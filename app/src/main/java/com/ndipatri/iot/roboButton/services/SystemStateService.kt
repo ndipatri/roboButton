@@ -156,7 +156,9 @@ class SystemStateService : Service() {
 
     private fun registerForNearbyButtons() {
         nearbyButtons = Button.getAllNearbyButtons(realm).apply {
-            addChangeListener { _ -> updateServiceState() }
+            addChangeListener { nearbyButtons ->
+                Log.d("NearbyButtons list updated...($nearbyButtons).")
+                updateServiceState() }
         }
     }
 

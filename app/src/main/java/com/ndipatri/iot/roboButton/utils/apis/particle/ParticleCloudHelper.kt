@@ -118,7 +118,7 @@ class ParticleCloudHelper(private val context: Context) {
                     if (cloudEventType != CloudEventType.rbLog) {
                         refreshLocalCacheWithFromCloudEvent(cloudEventType, particleEvent).subscribe(
 
-                                { Log.d("Local button information updated from cloud event.") }
+                        { Log.d("Local button information updated from cloud event.") }
 
                         ) { throwable -> Log.e("Failed to retrieve STOW button information from cloud event.", throwable) }
                     }
@@ -330,7 +330,7 @@ class ParticleCloudHelper(private val context: Context) {
                 subscriber.onSuccess(renderedButton)
 
             } catch (e: Exception) {
-                Log.e("Error while rendering button '$deviceName.  Ignoring.")
+                Log.e("Error while rendering button '$deviceName.  Ignoring.", e)
             }
         }
 
@@ -414,8 +414,8 @@ class ParticleCloudHelper(private val context: Context) {
                         subscriber.onComplete()
                     }
 
-                            .subscribeOn(Schedulers.io())
-                            .observeOn(AndroidSchedulers.mainThread())
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
                 }
     }
 

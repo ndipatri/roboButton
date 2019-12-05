@@ -51,7 +51,7 @@ class ApplicationWatcher {
     private var currentState = APP_STATE.BACKGROUND
 
     val isBackgrounded: Boolean
-        get() = currentState == APP_STATE.BACKGROUND
+        get() = (currentState == APP_STATE.BACKGROUND)
 
     enum class APP_STATE {
         BACKGROUND,

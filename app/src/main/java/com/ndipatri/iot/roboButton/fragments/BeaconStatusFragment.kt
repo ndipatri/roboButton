@@ -5,6 +5,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.navigation.fragment.findNavController
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
@@ -74,43 +75,49 @@ class BeaconStatusFragment : Fragment() {
 
     private fun updateButtonVisualState() {
 
-        if (!nearbyBeacons.isEmpty() && isAdded) {
-
-            val closestBeacon = nearbyBeacons.first()!!
-
-            descriptionTextView.text = closestBeacon.description
-            descriptionTextView.show().setOnClickListener {
-                val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
-                dialog.show(activity?.supportFragmentManager!!.beginTransaction(), "beacon details dialog")
-            }
-            descriptionTextView.alpha = 1f
-
-            if (null != closestBeacon.temperatureInFahrenheit) {
-                temperatureTextView.show().text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
+        if (isAdded) {
+            if (nearbyBeacons.isEmpty()) {
+                // NJD TODO - not sure why, but the Directions don't work when using multiple
+                // NavFragments, as we're doing in this project...
+                findNavController().navigate(R.id.beaconSearchingDestination)
             } else {
-                temperatureTextView.hide()
+
+                val closestBeacon = nearbyBeacons.first()!!
+
+                descriptionTextView.text = closestBeacon.description
+                descriptionTextView.show().setOnClickListener {
+                    val dialog = BeaconDetailsDialogFragment.newInstance(closestBeacon.hardwareAddress)
+                    dialog.show(activity?.supportFragmentManager!!.beginTransaction(), "beacon details dialog")
+                }
+                descriptionTextView.alpha = 1f
+
+                if (null != closestBeacon.temperatureInFahrenheit) {
+                    temperatureTextView.show().text = Integer.toString(closestBeacon.temperatureInFahrenheit!!) + "°"
+                } else {
+                    temperatureTextView.hide()
+                }
+                temperatureTextView.alpha = 1f
+
+                val beaconDistance = closestBeacon.currentDistance
+                val beaconThreshold = closestBeacon.distanceThreshold
+
+                distanceTextView.show().text = Integer.toString(beaconDistance)
+                distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold))
+                distanceTextView.alpha = 1f
+
+                thresholdTextView.show().text = "($beaconThreshold)"
+                thresholdTextView.alpha = 1f
+
+                motionTextView.alpha = 1f
+
+                if (motionDetector.inMotion) {
+                    motionTextView.hide()
+                } else {
+                    motionTextView.show().text = getString(R.string.still)
+                }
+
+                geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
             }
-            temperatureTextView.alpha = 1f
-
-            val beaconDistance = closestBeacon.currentDistance
-            val beaconThreshold = closestBeacon.distanceThreshold
-
-            distanceTextView.show().text = Integer.toString(beaconDistance)
-            distanceTextView.setTextColor(getDistanceColor(beaconDistance, beaconThreshold))
-            distanceTextView.alpha = 1f
-
-            thresholdTextView.show().text = "($beaconThreshold)"
-            thresholdTextView.alpha = 1f
-
-            motionTextView.alpha = 1f
-
-            if (motionDetector.inMotion) {
-                motionTextView.hide()
-            } else {
-                motionTextView.show().text = getString(R.string.still)
-            }
-
-            geoLocationIndicatorImageView.visibility = if (closestBeacon.placeId == null) View.GONE else View.VISIBLE
         }
     }
 
