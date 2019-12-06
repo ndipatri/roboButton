@@ -22,10 +22,10 @@ class MainActivity : RoboBaseActivity() {
         // certain runtime permissions.. so we can't inflate until we
         // acquire those premissions...
 
-            // we ony want to do this on first permission check ...
-            setContentView(R.layout.activity_main)
+        // we ony want to do this on first permission check ...
+        drawerLayout ?: setContentView(R.layout.activity_main)
 
-            setupNavigation()
+        setupNavigation()
     }
 
     private fun setupNavigation() {
@@ -34,7 +34,7 @@ class MainActivity : RoboBaseActivity() {
         // menu.
         setSupportActionBar(toolbar)
 
-        appBarConfiguration = AppBarConfiguration(setOf(R.id.nearbyButtonsDestination), drawerLayout)
+        appBarConfiguration = AppBarConfiguration(setOf(R.id.nearbyButtonsDestination, R.id.geoMapDestination), drawerLayout)
 
         // We provide the list of 'root' destinations so
         // the AppBar can show either the 'up' arrow or

@@ -196,7 +196,10 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                     override fun onError(e: Throwable) {
                         LOG.e("Exception while updating Beacon.", e)
 
-                        GoogleProximity.instance!!.redirectToAuthenticationActivityIfNecessary(activity as Context)
+                        activity?.also {
+                            GoogleProximity.instance!!
+                                    .redirectToAuthenticationActivityIfNecessary (it as Context)
+                        }
 
                         val msg = "Failed to createOrUpdate beacon."
                         LOG.e(msg)

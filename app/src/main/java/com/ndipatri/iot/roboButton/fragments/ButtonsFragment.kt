@@ -35,6 +35,8 @@ class ButtonsFragment : Fragment() {
 
     private val realm: Realm = Realm.getDefaultInstance()
 
+    private lateinit var relevantButtons: RealmResults<Button>
+
     private lateinit var buttonsAdapter: ButtonsAdapter
 
     private lateinit var mode: MODE
@@ -52,18 +54,26 @@ class ButtonsFragment : Fragment() {
         val safeArgs: ButtonsFragmentArgs by navArgs()
         mode = safeArgs.mode
 
-        val relevantButtons =
+        relevantButtons =
                 if (mode == MODE.ALL)
                     Button.getAllConnectedButtons(realm)
                 else
                     Button.getAllNearbyButtons(realm)
 
-        buttonsAdapter = ButtonsAdapter(relevantButtons)
+        buttonsAdapter = ButtonsAdapter(relevantButtons!!)
         recyclerView.adapter = buttonsAdapter
         recyclerView.setHasFixedSize(true)
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
         return recyclerView
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (relevantButtons.isEmpty()) {
+            navigateToGeoMap()
+        }
     }
 
     override fun onDestroy() {
@@ -81,12 +91,7 @@ class ButtonsFragment : Fragment() {
                 Log.d("Button list updated: $buttons")
 
                 if (mode == MODE.NEARBY && buttons.isEmpty()) {
-                    if (isAdded) {
-                        try {
-                            findNavController().navigate(R.id.geoMapAction)
-                        } catch (e: IllegalArgumentException) {
-                            Log.e("Double tap detected.", e)
-                        }                    }
+                    navigateToGeoMap()
                 } else {
                     notifyDataSetChanged()
                 }
@@ -156,6 +161,16 @@ class ButtonsFragment : Fragment() {
         }
     }
 
+    private fun navigateToGeoMap() {
+        if (isAdded) {
+            try {
+                findNavController().navigate(R.id.geoMapAction)
+            } catch (e: IllegalArgumentException) {
+                Log.e("Double tap detected.", e)
+            }
+        }
+    }
+
     internal inner class ViewHolder(inflater: LayoutInflater, parent: ViewGroup) : RecyclerView.ViewHolder(inflater.inflate(R.layout.card_button, parent, false)) {
 
         // we'll assume that this button is defined before any of these view
@@ -168,7 +183,7 @@ class ButtonsFragment : Fragment() {
 
         // NJD TODO - for some reason, kotlin extensions can't dereference this one ..
         // maybe because it's a custom view?
-        val progressView : ProgressView = itemView.findViewById(R.id.progressView)
+        val progressView: ProgressView = itemView.findViewById(R.id.progressView)
 
         init {
             statusImageView.setOnClickListener { v ->
