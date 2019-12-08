@@ -36,8 +36,8 @@ class ApplicationWatcher {
             fun updateCurrentStateAndEmitEvent(_currentState: APP_STATE) {
                 // the containing class, GeoFenceScanner is alive for the entire lifetime of this
                 // Android application
-                currentState = _currentState
                 GlobalScope.launch {
+                    currentState = _currentState
                     appLifecycleChannel.send(currentState)
                 }
             }

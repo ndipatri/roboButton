@@ -26,12 +26,8 @@ class RBApplication : Application() {
 
     private lateinit var sharedPreferences: RxSharedPreferences
 
-    val isInBackground = false
-    // NJD TODO
-    /**
     val isInBackground: Boolean
         get() = graph.getApplicationWatcher().isBackgrounded
-    **/
 
     var isAutoModeEnabled: Boolean
         get() = autoModeEnabled.get()!!

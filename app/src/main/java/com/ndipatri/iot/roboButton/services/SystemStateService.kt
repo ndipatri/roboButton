@@ -286,6 +286,8 @@ class SystemStateService : Service() {
         val isScreenOn = RBApplication.instance.isScreenOn
         val isAppForegrounded = !RBApplication.instance.isInBackground
 
+        Log.d("isAppForegrounded: $isAppForegrounded")
+
         if (bluetoothProvider.isBluetoothSupported &&
             bluetoothProvider.isBluetoothEnabled &&
             (isAppForegrounded || inRoboFence && (isScreenOn || inMotion))) {
