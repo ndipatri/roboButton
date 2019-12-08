@@ -10,6 +10,7 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
+import com.ndipatri.iot.roboButton.services.SystemStateService
 import com.ndipatri.iot.roboButton.utils.MotionDetector
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.hide
@@ -18,6 +19,8 @@ import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.android.synthetic.main.fragment_beacon_status.*
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 class BeaconStatusFragment : Fragment() {
@@ -73,16 +76,23 @@ class BeaconStatusFragment : Fragment() {
         realm.close()
     }
 
-// NJD TODO
-//    private fun registerForMotionDetection(): Disposable {
-//        return motionDetector.inMotionEvents.subscribe(
-//                { inMotion ->
-//                    Log.d("inMotion Changed! ($inMotion)")
-//                    updateButtonVisualState()
-//                }
-//
-//        ) { throwable -> Log.e("Exception while observing motion detection.", throwable) }
-//    }
+    private fun registerForMotionDetection() {
+
+        /**
+         * NJD TODO - after we move over to ViewModel...
+        serviceScope.launch {
+
+            try {
+                motionDetector.inMotionEvents.collect { inMotion ->
+                    Log.d("inMotion Changed! ($inMotion)")
+                    updateButtonVisualState()
+                }
+            } catch (th: Throwable) {
+                Log.e("Exception while observing motion detection.", th)
+            }
+        }
+        **/
+    }
 
     private fun updateButtonVisualState() {
 
