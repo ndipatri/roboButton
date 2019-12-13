@@ -12,8 +12,7 @@ apply plugin: 'androidx.navigation.safeargs.kotlin'
 
 
 final DAGGER_VERSION = '2.16'
-final ANDROID_LIFECYCLE = '2.1.0'
-final NAVIGATION = '2.1.0'
+final ANDROID_ARCH_VERSION = '2.1.0'
 
 android {
 
@@ -151,11 +150,14 @@ dependencies {
     // Among other things, this gives us viewModelScope static property on ViewModel
     // which uses default MAIN dispatcher and unified Job scope that is automatically
     // cancelled when the ViewModel is cancelled.
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.2.0-alpha01"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:${ANDROID_ARCH_VERSION}"
 
-    implementation "androidx.lifecycle:lifecycle-runtime:${ANDROID_LIFECYCLE}"
-    implementation "androidx.lifecycle:lifecycle-extensions:${ANDROID_LIFECYCLE}"
-    implementation "androidx.lifecycle:lifecycle-common-java8:${ANDROID_LIFECYCLE}"
+    implementation "android.arch.lifecycle:extensions:${ANDROID_ARCH_VERSION}"
+    kapt "android.arch.lifecycle:compiler:${ANDROID_ARCH_VERSION}"
+
+    implementation "androidx.lifecycle:lifecycle-runtime:${ANDROID_ARCH_VERSION}"
+    implementation "androidx.lifecycle:lifecycle-extensions:${ANDROID_ARCH_VERSION}"
+    implementation "androidx.lifecycle:lifecycle-common-java8:${ANDROID_ARCH_VERSION}"
 
     // fix  for strange androidx issue:
     //https://stackoverflow.com/questions/57601897/android-studio-3-5-warning-the-rule-keep-public-class-extends-androidx-vers
@@ -222,6 +224,6 @@ dependencies {
     testImplementation 'junit:junit:4.12'
 
     //Navigation
-    implementation "androidx.navigation:navigation-fragment-ktx:${NAVIGATION}"
-    implementation "androidx.navigation:navigation-ui-ktx:${NAVIGATION}"
+    implementation "androidx.navigation:navigation-fragment-ktx:${ANDROID_ARCH_VERSION}"
+    implementation "androidx.navigation:navigation-ui-ktx:${ANDROID_ARCH_VERSION}"
 }

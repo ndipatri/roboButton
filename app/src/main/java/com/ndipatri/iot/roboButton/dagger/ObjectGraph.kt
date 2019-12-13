@@ -27,6 +27,8 @@ interface ObjectGraph {
     fun inject(thingy: BeaconStatusFragment)
     fun inject(thingy: GeoMapFragment)
 
+    fun inject(thingy: FragmentViewModel)
+
     fun inject(thingy: ButtonDetailsDialogFragment)
     fun inject(thingy: BeaconDetailsDialogFragment)
     fun inject(thingy: ViewNearbyBeaconsActivity)

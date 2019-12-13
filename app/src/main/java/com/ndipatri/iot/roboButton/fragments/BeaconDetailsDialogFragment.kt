@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.lifecycle.ViewModelProviders
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
 import com.google.android.gms.common.api.GoogleApiClient
@@ -47,12 +48,22 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     private lateinit var dialogView: View
 
+    lateinit var viewModel: FragmentViewModel
+
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
 
     private var beaconHardwareAddress: String?
         @Synchronized get() = arguments!!.getString("beaconHardwareAddress")
         @Synchronized set(beaconHardwareAddress) = arguments!!.putString("beaconHardwareAddress", beaconHardwareAddress)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // This manages all Activity state.. both storage of state and transitions from one state
+        // to another
+        viewModel = ViewModelProviders.of(this).get(FragmentViewModel::class.java)
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 
