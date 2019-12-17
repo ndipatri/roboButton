@@ -48,6 +48,8 @@ class ButtonsFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        LOG.d("onCreate()")
+
         // This manages all Activity state.. both storage of state and transitions from one state
         // to another
         val safeArgs: ButtonsFragmentArgs by navArgs()
@@ -57,7 +59,7 @@ class ButtonsFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 
-        Log.d("onCreateView()")
+        LOG.d("onCreateView()")
 
         val recyclerView = inflater.inflate(R.layout.fragment_buttons, container, false) as RecyclerView
 
@@ -72,12 +74,26 @@ class ButtonsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
 
+        LOG.d("onResume()")
+
         registerForRelevantButtons()
+    }
+
+    override fun onPause() {
+        super.onPause()
+
+        LOG.d("onPause()")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        LOG.d("onDestroy()")
     }
 
     private fun registerForRelevantButtons() {
         viewModel.relevantButtons.observe(this, Observer {relevantButtons ->
-            Log.d("Button list updated: $relevantButtons")
+            LOG.d("Button list updated: $relevantButtons")
 
             if (viewModel.mode == MODE.NEARBY && relevantButtons.isEmpty()) {
                 navigateToGeoMap()
@@ -126,10 +142,10 @@ class ButtonsFragment : Fragment() {
     private fun navigateToGeoMap() {
         if (isAdded) {
             try {
-                Log.d("Navigating to GeoMap Fragment...")
+                LOG.d("Navigating to GeoMap Fragment...")
                 findNavController().navigate(R.id.geoMapAction)
             } catch (e: IllegalArgumentException) {
-                Log.e("Double tap detected.", e)
+                LOG.e("Double tap detected.", e)
             }
         }
     }
@@ -170,6 +186,6 @@ class ButtonsFragment : Fragment() {
     }
 
     companion object {
-        private val Log = RoboLogger(ButtonsFragment::class.java)
+        private val LOG = RoboLogger(ButtonsFragment::class.java)
     }
 }

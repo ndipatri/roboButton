@@ -14,6 +14,12 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.RealmResults
 
+// DISCLAIMER:
+// From an OO perspective, it would be better to create two derived
+// classes: NearbyButtonsFragmentViewModel and AllButtonsFragmentViewModel.  I wanted to demonstrate
+// ViewModel Factory (because we're passing in MODE during construction).
+// Use derived classes would negate the need for these so it would be too easy
+// for the purposes of exploring these nuances of Fragments and ViewModels...
 class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : FragmentViewModel(context) {
 
     private var relevantRealmButtons: RealmResults<Button>
@@ -21,6 +27,8 @@ class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : Fragm
     var relevantButtons = MutableLiveData<List<Button>>()
 
     init {
+        LOG.d("Creating ButtonsFragementViewModel in '$mode' mode.")
+
         RBApplication.instance.graph.inject(this)
 
         relevantRealmButtons =
@@ -67,6 +75,12 @@ class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : Fragm
         } else {
             return null
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+
+        LOG.d("onCleared()")
     }
 
     // We need to provide a custom Factory because our ViewModel needs to be passed in a MODE.

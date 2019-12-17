@@ -25,6 +25,8 @@ open class GeoMapFragmentViewModel(context: Application) : FragmentViewModel(con
     private lateinit var nearbyButtons: RealmResults<Button>
 
     init {
+        LOG.d("Creating GeoMapFragmentViewModel.")
+
         RBApplication.instance.graph.inject(this)
     }
 

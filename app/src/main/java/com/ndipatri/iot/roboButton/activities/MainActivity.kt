@@ -6,6 +6,7 @@ import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.ndipatri.iot.roboButton.R
+import com.ndipatri.iot.roboButton.fragments.ButtonsFragment
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import kotlinx.android.synthetic.main.activity_main.*
 
@@ -25,6 +26,18 @@ class MainActivity : RoboBaseActivity() {
         drawerLayout ?: setContentView(R.layout.activity_main)
 
         setupNavigation()
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        LOG.d("onResume()")
+    }
+
+    override fun onPause() {
+        super.onPause()
+
+        LOG.d("onPause()")
     }
 
     private fun setupNavigation() {
@@ -54,7 +67,7 @@ class MainActivity : RoboBaseActivity() {
     }
 
     companion object {
-        private val Log = RoboLogger(MainActivity::class.java)
+        private val LOG = RoboLogger(MainActivity::class.java)
     }
 }
 

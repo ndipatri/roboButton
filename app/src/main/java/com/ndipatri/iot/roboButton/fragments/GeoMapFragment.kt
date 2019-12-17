@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.location.Location
 import android.os.Bundle
 import android.os.Handler
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProviders
 import androidx.navigation.fragment.findNavController
@@ -39,9 +42,17 @@ class GeoMapFragment : SupportMapFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        LOG.d("onCreate()")
+
         // This manages all Activity state.. both storage of state and transitions from one state
         // to another
         viewModel = ViewModelProviders.of(this).get(GeoMapFragmentViewModel::class.java)
+    }
+
+    override fun onCreateView(p0: LayoutInflater, p1: ViewGroup?, p2: Bundle?): View? {
+        return super.onCreateView(p0, p1, p2)
+
+        LOG.d("onCreateView()")
     }
 
     override fun onResume() {
@@ -66,6 +77,12 @@ class GeoMapFragment : SupportMapFragment() {
         LOG.d("onPause()")
 
         currentLocationZoomHandler.removeCallbacks(zoomAndTrackCurrentLocationRunnable)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        LOG.d("onDestroy()")
     }
 
     private fun registerForNearbyButtons() {
