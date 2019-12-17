@@ -22,8 +22,4 @@ open class FragmentViewModel(context: Application) : AndroidViewModel(context) {
 
         realm.close()
     }
-
-    companion object {
-        private val TAG = FragmentViewModel::class.java.simpleName
-    }
 }

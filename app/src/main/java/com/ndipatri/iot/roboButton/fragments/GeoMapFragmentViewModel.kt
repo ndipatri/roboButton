@@ -30,6 +30,8 @@ open class GeoMapFragmentViewModel(context: Application) : FragmentViewModel(con
 
     fun initialize(googleClientConnectedCallback: () -> Unit) {
 
+        googleApiClient?.disconnect()
+
         googleApiClient = connectToGoogleAPIClient(googleClientConnectedCallback)
 
         registerForNearbyButtons()
@@ -89,7 +91,7 @@ open class GeoMapFragmentViewModel(context: Application) : FragmentViewModel(con
 
         if (placeIdSet.isNotEmpty() && placeIdSet.size > 1) {
             Places.GeoDataApi.getPlaceById(googleApiClient!!, *placeIdSet.toTypedArray()).setResultCallback { places ->
-                LOG.d("One ore more Places identified.")
+                LOG.d("One or more Places identified.")
                 placeBufferCallback(places)
             }
         } else {

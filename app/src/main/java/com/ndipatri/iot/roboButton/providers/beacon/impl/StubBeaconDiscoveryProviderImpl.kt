@@ -20,13 +20,13 @@ class StubBeaconDiscoveryProviderImpl(val context: Context) : BeaconDiscoveryPro
     //private var distanceList: List<Int> = listOf(2,4,5,6,6,6,5,4,2)
 
     // slow in and out of range
-    //private var distanceList: List<Int> = listOf(2,2,2,2,4,4,4,4,5,6,6,6,6,6,6,6,6,6,6,5,4)
+    private var distanceList: List<Int> = listOf(2,2,2,2,4,4,4,4,5,6,6,6,6,6,6,6,6,6,6,5,4)
 
     // out of range
     //private var distanceList: List<Int> = listOf(6)
 
     // in range
-    private var distanceList: List<Int> = listOf(1)
+    //private var distanceList: List<Int> = listOf(1)
 
     private var distanceIndex: Int = 0
 

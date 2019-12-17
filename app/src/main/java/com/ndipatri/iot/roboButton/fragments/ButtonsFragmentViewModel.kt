@@ -1,42 +1,28 @@
 package com.ndipatri.iot.roboButton.fragments
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.widget.ImageView
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.enums.MODE
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-import com.ndipatri.iot.roboButton.views.hide
-import com.ndipatri.iot.roboButton.views.show
-import io.realm.Realm
 import io.realm.RealmResults
 
-/**
- * Notice this class imports nothing from 'android.widget': it implies no view technology
- */
+class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : FragmentViewModel(context) {
 
-open class ButtonsFragmentViewModel(context: Application) : FragmentViewModel(context) {
+    private var relevantRealmButtons: RealmResults<Button>
 
-    private lateinit var relevantRealmButtons: RealmResults<Button>
-
-    // This ViewModel will abstract out the fact that we are using Realm for our
-    // persistence layer.
     var relevantButtons = MutableLiveData<List<Button>>()
-
-    lateinit var mode: MODE
 
     init {
         RBApplication.instance.graph.inject(this)
-    }
 
-    fun initialize(_mode: MODE) {
-
-        mode = _mode
         relevantRealmButtons =
                 if (mode == MODE.ALL)
                     Button.getAllConnectedButtons(realm)
@@ -83,8 +69,14 @@ open class ButtonsFragmentViewModel(context: Application) : FragmentViewModel(co
         }
     }
 
+    // We need to provide a custom Factory because our ViewModel needs to be passed in a MODE.
+    class ButtonsFragmentViewModelFactory(var context: Context, var mode: MODE): ViewModelProvider.Factory {
+        override fun <T : ViewModel?> create(modelClass: Class<T>): T {
+            return ButtonsFragmentViewModel(context as Application, mode) as T
+        }
+    }
+
     companion object {
         private val LOG = RoboLogger(ButtonsFragmentViewModel::class.java)
-
     }
 }

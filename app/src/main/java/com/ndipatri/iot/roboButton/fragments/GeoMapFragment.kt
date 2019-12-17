@@ -72,9 +72,10 @@ class GeoMapFragment : SupportMapFragment() {
         viewModel.buttonsAreNearby.observe(this, Observer<Boolean> { buttonsAreNearby ->
             if (buttonsAreNearby) {
                 try {
+                    LOG.d("Navigating to NearbyButtons Fragment...")
                     findNavController().navigate(R.id.nearbyButtonsAction)
                 } catch (e: IllegalArgumentException) {
-                    LOG.e("Double tap detected.", e)
+                    LOG.d("Double tap detected.")
                 }
             }
         })
@@ -149,7 +150,7 @@ class GeoMapFragment : SupportMapFragment() {
         }
 
         LocationServices.FusedLocationApi.requestLocationUpdates(viewModel.googleApiClient, renderLocationRequest()) { location ->
-            LOG.d("Building bounds for all geo-located beacons ...")
+            LOG.d("LocationUpdate(): Building bounds for all geo-located beacons ...")
             updateCurrentLocationOnMap(location)
         }
         LOG.d("Registered for location updates.")

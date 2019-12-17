@@ -27,8 +27,14 @@ import com.ndipatri.iot.roboButton.views.ProgressView
 import com.ndipatri.iot.roboButton.views.hide
 import com.ndipatri.iot.roboButton.views.show
 import kotlinx.android.synthetic.main.card_button.view.*
-import java.lang.IllegalArgumentException
 
+// DISCLAIMER:
+// From an OO perspective, it would be better to create two derived
+// classes: NearbyButtonsFragment and AllButtonsFragment.  I wanted to demonstrate
+// the use of fragment arguments (e.g. navArgs()), and also the need for a
+// ViewModel Factory (because we're passing in MODE during construction).
+// Use derived classes would negate the need for these so it would be too easy
+// for the purposes of exploring these nuances of Fragments and ViewModels...
 class ButtonsFragment : Fragment() {
 
     private lateinit var buttonsAdapter: ButtonsAdapter
@@ -44,17 +50,16 @@ class ButtonsFragment : Fragment() {
 
         // This manages all Activity state.. both storage of state and transitions from one state
         // to another
-        viewModel = ViewModelProviders.of(this).get(ButtonsFragmentViewModel::class.java)
+        val safeArgs: ButtonsFragmentArgs by navArgs()
+        var factory = ButtonsFragmentViewModel.ButtonsFragmentViewModelFactory(RBApplication.instance, safeArgs.mode)
+        viewModel = ViewModelProviders.of(this, factory).get(ButtonsFragmentViewModel::class.java)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 
         Log.d("onCreateView()")
 
-        val recyclerView = inflater!!.inflate(R.layout.fragment_buttons, container, false) as RecyclerView
-
-        val safeArgs: ButtonsFragmentArgs by navArgs()
-        viewModel.initialize(safeArgs.mode)
+        val recyclerView = inflater.inflate(R.layout.fragment_buttons, container, false) as RecyclerView
 
         buttonsAdapter = ButtonsAdapter()
         recyclerView.adapter = buttonsAdapter
@@ -66,10 +71,6 @@ class ButtonsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-
-        viewModel.relevantButtons.value?.takeIf { it.isEmpty() }.let {
-            navigateToGeoMap()
-        }
 
         registerForRelevantButtons()
     }
@@ -125,6 +126,7 @@ class ButtonsFragment : Fragment() {
     private fun navigateToGeoMap() {
         if (isAdded) {
             try {
+                Log.d("Navigating to GeoMap Fragment...")
                 findNavController().navigate(R.id.geoMapAction)
             } catch (e: IllegalArgumentException) {
                 Log.e("Double tap detected.", e)
