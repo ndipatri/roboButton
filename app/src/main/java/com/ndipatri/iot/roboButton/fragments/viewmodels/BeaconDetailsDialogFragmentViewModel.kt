@@ -1,4 +1,4 @@
-package com.ndipatri.iot.roboButton.fragments
+package com.ndipatri.iot.roboButton.fragments.viewmodels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -9,7 +9,7 @@ import io.realm.Realm
  * Notice this class imports nothing from 'android.widget': it implies no view technology
  */
 
-open class FragmentViewModel(context: Application) : AndroidViewModel(context) {
+open class BeaconDetailsDialogFragmentViewModel(context: Application) : AndroidViewModel(context) {
 
     protected val realm: Realm = Realm.getDefaultInstance()
 

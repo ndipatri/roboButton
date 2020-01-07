@@ -16,8 +16,6 @@ import android.widget.Toast
 import androidx.lifecycle.ViewModelProviders
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
-import com.google.android.gms.common.api.GoogleApiClient
-import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.places.ui.PlacePicker
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place
@@ -25,6 +23,7 @@ import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.PlacesClient
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
+import com.ndipatri.iot.roboButton.fragments.viewmodels.BeaconDetailsDialogFragmentViewModel
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
@@ -35,7 +34,6 @@ import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
-import java.util.*
 
 class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
@@ -48,7 +46,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     private lateinit var dialogView: View
 
-    lateinit var viewModel: FragmentViewModel
+    lateinit var viewModel: BeaconDetailsDialogFragmentViewModel
 
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
@@ -62,7 +60,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
         // This manages all Activity state.. both storage of state and transitions from one state
         // to another
-        viewModel = ViewModelProviders.of(this).get(FragmentViewModel::class.java)
+        viewModel = ViewModelProviders.of(this).get(BeaconDetailsDialogFragmentViewModel::class.java)
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {

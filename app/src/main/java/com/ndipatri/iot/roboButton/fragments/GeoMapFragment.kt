@@ -22,6 +22,7 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.snackbar.Snackbar
 import com.ndipatri.iot.roboButton.R
+import com.ndipatri.iot.roboButton.fragments.viewmodels.GeoMapFragmentViewModel
 import com.ndipatri.iot.roboButton.utils.GeoFenceScanner
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 

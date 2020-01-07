@@ -1,7 +1,8 @@
-package com.ndipatri.iot.roboButton.fragments
+package com.ndipatri.iot.roboButton.fragments.viewmodels
 
 import android.app.Application
 import android.os.Bundle
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.google.android.gms.common.api.GoogleApiClient
 import com.google.android.gms.location.LocationServices
@@ -11,14 +12,17 @@ import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.realm.Realm
 import io.realm.RealmResults
 import java.util.*
 
-open class GeoMapFragmentViewModel(context: Application) : FragmentViewModel(context) {
+open class GeoMapFragmentViewModel(context: Application) : AndroidViewModel(context) {
 
     var googleApiClient: GoogleApiClient? = null
 
     var buttonsAreNearby = MutableLiveData<Boolean>()
+
+    private val realm: Realm = Realm.getDefaultInstance()
 
     // This is a 'live' Realm object.  As such, it should not be modified
     // only observed.
@@ -107,6 +111,8 @@ open class GeoMapFragmentViewModel(context: Application) : FragmentViewModel(con
 
         nearbyButtons.removeAllChangeListeners()
         googleApiClient?.disconnect()
+
+        realm.close()
     }
 
     companion object {

@@ -6,6 +6,7 @@ import com.ndipatri.iot.roboButton.activities.MainActivity
 import com.ndipatri.iot.roboButton.activities.RoboBaseActivity
 import com.ndipatri.iot.roboButton.activities.ViewNearbyBeaconsActivity
 import com.ndipatri.iot.roboButton.fragments.*
+import com.ndipatri.iot.roboButton.fragments.viewmodels.*
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BeaconDiscoveryProviderImpl
 import com.ndipatri.iot.roboButton.providers.beacon.impl.BluetoothProviderImpl
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryProvider
@@ -27,8 +28,6 @@ interface ObjectGraph {
     fun inject(thingy: BeaconStatusFragment)
     fun inject(thingy: GeoMapFragment)
 
-    fun inject(thingy: FragmentViewModel)
-
     fun inject(thingy: ButtonDetailsDialogFragment)
     fun inject(thingy: BeaconDetailsDialogFragment)
     fun inject(thingy: ViewNearbyBeaconsActivity)
@@ -43,6 +42,14 @@ interface ObjectGraph {
     fun inject(thingy: BeaconDiscoveryProvider)
 
     fun inject(thingy: NotificationGenerator)
+
+    fun inject(thingy: BeaconStatusFragmentViewModel)
+
+    fun inject(thingy: BeaconDetailsDialogFragmentViewModel)
+
+    fun inject(thingy: ButtonsFragmentViewModel)
+
+    fun inject(thingy: GeoMapFragmentViewModel)
 
     fun getApplicationWatcher(): ApplicationWatcher
 

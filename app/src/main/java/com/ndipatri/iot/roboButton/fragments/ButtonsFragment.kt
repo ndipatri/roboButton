@@ -19,6 +19,7 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.enums.MODE
+import com.ndipatri.iot.roboButton.fragments.viewmodels.ButtonsFragmentViewModel
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.services.AppIndexingUpdateService
 import com.ndipatri.iot.roboButton.services.SystemStateService
@@ -92,7 +93,7 @@ class ButtonsFragment : Fragment() {
     }
 
     private fun registerForRelevantButtons() {
-        viewModel.relevantButtons.observe(this, Observer {relevantButtons ->
+        viewModel.relevantButtons.observe(this, Observer { relevantButtons ->
             LOG.d("Button list updated: $relevantButtons")
 
             if (viewModel.mode == MODE.NEARBY && relevantButtons.isEmpty()) {

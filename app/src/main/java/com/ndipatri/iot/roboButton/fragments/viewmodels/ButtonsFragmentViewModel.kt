@@ -1,9 +1,10 @@
-package com.ndipatri.iot.roboButton.fragments
+package com.ndipatri.iot.roboButton.fragments.viewmodels
 
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -12,6 +13,7 @@ import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.enums.MODE
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import io.realm.Realm
 import io.realm.RealmResults
 
 // DISCLAIMER:
@@ -20,7 +22,9 @@ import io.realm.RealmResults
 // ViewModel Factory (because we're passing in MODE during construction).
 // Use derived classes would negate the need for these so it would be too easy
 // for the purposes of exploring these nuances of Fragments and ViewModels...
-class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : FragmentViewModel(context) {
+class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : AndroidViewModel(context) {
+
+    private val realm: Realm = Realm.getDefaultInstance()
 
     private var relevantRealmButtons: RealmResults<Button>
 
@@ -81,6 +85,8 @@ class ButtonsFragmentViewModel(var context: Application, var mode: MODE) : Fragm
         super.onCleared()
 
         LOG.d("onCleared()")
+
+        realm.close()
     }
 
     // We need to provide a custom Factory because our ViewModel needs to be passed in a MODE.

@@ -5,39 +5,33 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.Observer
+import androidx.lifecycle.ViewModelProviders
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
-import com.ndipatri.iot.roboButton.models.Button
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import com.ndipatri.iot.roboButton.services.SystemStateService
-import com.ndipatri.iot.roboButton.utils.MotionDetector
+import com.ndipatri.iot.roboButton.fragments.viewmodels.BeaconStatusFragmentViewModel
+import com.ndipatri.iot.roboButton.fragments.viewmodels.GeoMapFragmentViewModel
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.hide
 import com.ndipatri.iot.roboButton.views.show
-import io.reactivex.disposables.Disposable
-import io.realm.Realm
-import io.realm.RealmResults
 import kotlinx.android.synthetic.main.fragment_beacon_status.*
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 class BeaconStatusFragment : Fragment() {
 
-    private var realm: Realm = Realm.getDefaultInstance()
-
-    // This is a 'live' Realm object.  As such, it should not be modified
-    // only observed.
-    private lateinit var nearbyBeacons: RealmResults<EddystoneBeacon>
-
-    @Inject
-    lateinit var motionDetector: MotionDetector
-
-    private var motionDisposable: Disposable? = null
+    lateinit var viewModel: BeaconStatusFragmentViewModel
 
     init {
         RBApplication.instance.graph.inject(this)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        LOG.d("onCreate()")
+
+        // This manages all Activity state.. both storage of state and transitions from one state
+        // to another
+        viewModel = ViewModelProviders.of(this).get(BeaconStatusFragmentViewModel::class.java)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -49,59 +43,28 @@ class BeaconStatusFragment : Fragment() {
     override fun onResume() {
         super.onResume()
 
-        //motionDisposable = registerForMotionDetection()
-
         registerForNearbyBeacons()
         updateButtonVisualState()
+        registerForMotionUpdates()
+    }
+
+    private fun registerForMotionUpdates() {
+        viewModel.inMotion.observe(this, Observer {
+            updateButtonVisualState()
+        })
     }
 
     private fun registerForNearbyBeacons() {
-        nearbyBeacons = EddystoneBeacon.getAllBeaconsOrderedByDistance(realm).apply {
-            addChangeListener { _ ->
-                updateButtonVisualState()
-            }
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-
-        nearbyBeacons.removeAllChangeListeners()
-        motionDisposable?.dispose()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-
-        realm.close()
-    }
-
-    private fun registerForMotionDetection() {
-
-        /**
-         * NJD TODO - after we move over to ViewModel...
-        serviceScope.launch {
-
-            try {
-                motionDetector.inMotionEvents.collect { inMotion ->
-                    Log.d("inMotion Changed! ($inMotion)")
-                    updateButtonVisualState()
-                }
-            } catch (th: Throwable) {
-                Log.e("Exception while observing motion detection.", th)
-            }
-        }
-        **/
+        viewModel.nearbyBeacons.observe(this, Observer {
+            updateButtonVisualState()
+        })
     }
 
     private fun updateButtonVisualState() {
-
-        if (isAdded) {
-            if (nearbyBeacons.isEmpty()) {
-                displaySearchingForBeaconState()
-            } else {
-                displayFoundBeaconState()
-            }
+        if (viewModel.nearbyBeacons.value?.isEmpty() != false) {
+            displaySearchingForBeaconState()
+        } else {
+            displayFoundBeaconState()
         }
     }
 
@@ -116,7 +79,7 @@ class BeaconStatusFragment : Fragment() {
     }
 
     private fun displayFoundBeaconState() {
-        val closestBeacon = nearbyBeacons.first()!!
+        val closestBeacon = viewModel.nearbyBeacons.value!!.first()!!
 
         descriptionTextView.text = closestBeacon.description
         descriptionTextView.show().setOnClickListener {
@@ -144,7 +107,7 @@ class BeaconStatusFragment : Fragment() {
 
         motionTextView.alpha = 1f
 
-        if (motionDetector.inMotion) {
+        if (viewModel.motionDetector.inMotion) {
             motionTextView.hide()
         } else {
             motionTextView.show().text = getString(R.string.still)
@@ -156,7 +119,7 @@ class BeaconStatusFragment : Fragment() {
     private fun getDistanceColor(beaconDistance: Int, beaconThreshold: Int): Int {
 
         val ratio = beaconDistance / beaconThreshold.toFloat()
-        Log.d(String.format("ration %f", ratio))
+        LOG.d(String.format("ration %f", ratio))
 
         var distanceColor = activity!!.getColor(R.color.green)
         if (ratio > .40) {
@@ -171,6 +134,6 @@ class BeaconStatusFragment : Fragment() {
 
     companion object {
 
-        private val Log = RoboLogger(BeaconStatusFragment::class.java)
+        private val LOG = RoboLogger(BeaconStatusFragment::class.java)
     }
 }
