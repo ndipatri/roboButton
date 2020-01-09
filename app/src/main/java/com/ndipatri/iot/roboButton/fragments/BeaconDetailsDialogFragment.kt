@@ -23,7 +23,9 @@ import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.PlacesClient
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
+import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.fragments.viewmodels.BeaconDetailsDialogFragmentViewModel
+import com.ndipatri.iot.roboButton.fragments.viewmodels.ButtonsFragmentViewModel
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
@@ -37,13 +39,6 @@ import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
 
 class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
-    // This serves as a DTO not a DAO.. so it's detached.
-    private lateinit var detachedBeacon: EddystoneBeacon
-
-    private var placesClient: PlacesClient? = null
-
-    private var realm = Realm.getDefaultInstance()
-
     private lateinit var dialogView: View
 
     lateinit var viewModel: BeaconDetailsDialogFragmentViewModel
@@ -51,16 +46,20 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
     private var updatedPlaceId: String? = null
     private var updatedPlaceName: String? = null
 
-    private var beaconHardwareAddress: String?
-        @Synchronized get() = arguments!!.getString("beaconHardwareAddress")
+    private var beaconHardwareAddress: String
+        @Synchronized get() = arguments!!.getString("beaconHardwareAddress")?:"unknown"
         @Synchronized set(beaconHardwareAddress) = arguments!!.putString("beaconHardwareAddress", beaconHardwareAddress)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // This manages all Activity state.. both storage of state and transitions from one state
+        // A factory is necessary as we are passing a value during construction of ViewModel
+        val factory = BeaconDetailsDialogFragmentViewModel
+                .BeaconDetailsDialogFragmentViewModelFactory(RBApplication.instance, beaconHardwareAddress)
+
+        // This manages all Fragment state.. both storage of state and transitions from one state
         // to another
-        viewModel = ViewModelProviders.of(this).get(BeaconDetailsDialogFragmentViewModel::class.java)
+        viewModel = ViewModelProviders.of(this, factory).get(BeaconDetailsDialogFragmentViewModel::class.java)
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -75,8 +74,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
         dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_beacon_details, null)
 
-        val beaconToUpdate = EddystoneBeacon.getBeaconById(Realm.getDefaultInstance(), beaconHardwareAddress!!)
-        if (null == beaconToUpdate) {
+        if (null == viewModel.detachedBeacon) {
             Toast.makeText(activity, "Beacon is no longer nearby.", Toast.LENGTH_SHORT).show()
 
             dismiss()
@@ -84,8 +82,6 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
             return builder.create()
         }
 
-        // We're now using this as a simple DTO.. not a DAO..
-        detachedBeacon = realm.copyFromRealm(beaconToUpdate)
 
         setupViews()
 
@@ -97,15 +93,18 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                     val updatedDescription = dialogView.descriptionEditText.text.toString()
                     val updatedDistanceThreshold = Integer.parseInt(dialogView.rangeTextView.text.toString())
 
-                    if (detachedBeacon.description != updatedDescription ||
-                        detachedBeacon.distanceThreshold != updatedDistanceThreshold ||
-                        updatedPlaceId != detachedBeacon.placeId) {
+                    // If here, we know a beacon exists
+                    val currentBeacon = viewModel.detachedBeacon!!
 
-                        detachedBeacon.description = updatedDescription
-                        detachedBeacon.distanceThreshold = updatedDistanceThreshold
-                        detachedBeacon.placeId = updatedPlaceId
+                    if (currentBeacon.description != updatedDescription ||
+                        currentBeacon.distanceThreshold != updatedDistanceThreshold ||
+                        currentBeacon.placeId != updatedPlaceId) {
 
-                        updateBeacon(detachedBeacon)
+                        currentBeacon.description = updatedDescription
+                        currentBeacon.distanceThreshold = updatedDistanceThreshold
+                        currentBeacon.placeId = updatedPlaceId
+
+                        updateBeacon(currentBeacon)
                     }
                 }
 
@@ -117,28 +116,13 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         return dialog
     }
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-
-        GoogleProximity.instance?.redirectToAuthenticationActivityIfNecessary(activity as Context)
-
-        // for Place lookup
-        initGeoAPIs(context)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-
-        realm.close()
-    }
-
     private fun setupViews() {
-        dialogView.descriptionEditText.setText(detachedBeacon.description)
+        dialogView.descriptionEditText.setText(viewModel.detachedBeacon!!.description)
 
-        dialogView.rangeTextView.text = String.format("%d", detachedBeacon.distanceThreshold)
+        dialogView.rangeTextView.text = String.format("%d", viewModel.detachedBeacon!!.distanceThreshold)
         dialogView.rangeTextView.textSize = DisplayUtils.getPixels(TypedValue.COMPLEX_UNIT_SP, 8f).toFloat()
 
-        dialogView.sensitivitySeekbar.progress = detachedBeacon.distanceThreshold
+        dialogView.sensitivitySeekbar.progress = viewModel.detachedBeacon!!.distanceThreshold
         dialogView.sensitivitySeekbar.max = EddystoneBeacon.BEACON_MAX_RANGE_DEFAULT // a range value between 0 and 5
         dialogView.sensitivitySeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
 
@@ -155,10 +139,10 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
             }
         })
 
-        if (detachedBeacon.placeId.isNullOrEmpty()) {
+        if (viewModel.detachedBeacon!!.placeId.isNullOrEmpty()) {
             dialogView.placeTextView.gone()
         } else {
-            updatePlaceName(detachedBeacon.placeId!!)
+            updatePlaceName(viewModel.detachedBeacon!!.placeId!!)
         }
 
         dialogView.capturePlaceButton.setOnClickListener {
@@ -174,6 +158,13 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                 LOG.e("GooglePlayService errors ignored.", e)
             }
         }
+    }
+
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+
+        // Necessary for updating beacon details..
+        GoogleProximity.instance?.redirectToAuthenticationActivityIfNecessary(activity as Context)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -207,7 +198,7 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
                         activity?.also {
                             GoogleProximity.instance!!
-                                    .redirectToAuthenticationActivityIfNecessary (it as Context)
+                                    .redirectToAuthenticationActivityIfNecessary(it as Context)
                         }
 
                         val msg = "Failed to createOrUpdate beacon."
@@ -220,43 +211,21 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                 })
     }
 
-    private fun initGeoAPIs(context: Context) {
-
-        // Initialize Places.
-        Places.initialize(context, context.getString(R.string.api_key_google))
-
-        // Create a new Places client instance.
-        placesClient = Places.createClient(context)
-    }
-
     private fun updatePlaceName(placeId: String) {
+        if (isAdded) {
+            viewModel.lookupGooglePlace(placeId,
+                {
+                    dialogView.placeTextView.show().text = it.name
 
-        LOG.d("Retrieving Place for id '$placeId.")
+                    updatedPlaceId = placeId
+                    updatedPlaceName = it.name.toString()
+                },
 
-        placesClient?.apply {
-
-            if (isAdded) {
-
-                var placeFields = listOf(Place.Field.ID, Place.Field.NAME)
-                var request = FetchPlaceRequest.builder(placeId, placeFields).build()
-
-                fetchPlace(request)
-                        .addOnSuccessListener { result ->
-                            val beaconPlace = result.place
-
-                            // free up memory
-
-                            dialogView.placeTextView.show().text = beaconPlace.name
-
-                            updatedPlaceId = placeId
-                            updatedPlaceName = beaconPlace.name.toString()
-                        }
-
-                        .addOnFailureListener { exception ->
-                            LOG.e("Exception Retrieving Place for id '$placeId.", exception)
-                        }
-            }
-         }
+                {
+                    LOG.e("Exception Retrieving Place for id '$placeId.", it)
+                }
+            )
+        }
     }
 
     companion object {
