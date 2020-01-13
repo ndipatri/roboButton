@@ -17,24 +17,15 @@ import androidx.lifecycle.ViewModelProviders
 import com.google.android.gms.common.GooglePlayServicesNotAvailableException
 import com.google.android.gms.common.GooglePlayServicesRepairableException
 import com.google.android.gms.location.places.ui.PlacePicker
-import com.google.android.libraries.places.api.Places
-import com.google.android.libraries.places.api.model.Place
-import com.google.android.libraries.places.api.net.FetchPlaceRequest
-import com.google.android.libraries.places.api.net.PlacesClient
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.fragments.viewmodels.BeaconDetailsDialogFragmentViewModel
-import com.ndipatri.iot.roboButton.fragments.viewmodels.ButtonsFragmentViewModel
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.DisplayUtils
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.views.gone
 import com.ndipatri.iot.roboButton.views.show
-import io.reactivex.CompletableObserver
-import io.reactivex.disposables.Disposable
-import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
 
 class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
@@ -47,8 +38,8 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
     private var updatedPlaceName: String? = null
 
     private var beaconHardwareAddress: String
-        @Synchronized get() = arguments!!.getString("beaconHardwareAddress")?:"unknown"
-        @Synchronized set(beaconHardwareAddress) = arguments!!.putString("beaconHardwareAddress", beaconHardwareAddress)
+        get() = arguments!!.getString("beaconHardwareAddress")?:"unknown"
+        set(beaconHardwareAddress) = arguments!!.putString("beaconHardwareAddress", beaconHardwareAddress)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +72,6 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
             return builder.create()
         }
-
 
         setupViews()
 
@@ -182,33 +172,25 @@ class BeaconDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     private fun updateBeacon(updatedBeacon: EddystoneBeacon) {
 
-        val updatedAttachment = RoboBeaconAttachment(updatedBeacon)
+        viewModel.updateBeacon(updatedBeacon,
+                {
+                    dismiss()
+                },
 
-        GoogleProximity.instance!!
-                .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment)
-                .subscribe(object : CompletableObserver {
-                    override fun onSubscribe(updateDisposable: Disposable) {}
-
-                    override fun onComplete() {
-                        dismiss()
+                {
+                    activity?.also {
+                        GoogleProximity.instance!!
+                                .redirectToAuthenticationActivityIfNecessary(it as Context)
                     }
 
-                    override fun onError(e: Throwable) {
-                        LOG.e("Exception while updating Beacon.", e)
-
-                        activity?.also {
-                            GoogleProximity.instance!!
-                                    .redirectToAuthenticationActivityIfNecessary(it as Context)
-                        }
-
-                        val msg = "Failed to createOrUpdate beacon."
-                        LOG.e(msg)
-                        if (isAdded) {
-                            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
-                        }
-                        dismiss()
+                    val msg = "Failed to createOrUpdate beacon."
+                    LOG.e(msg)
+                    if (isAdded) {
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
                     }
+                    dismiss()
                 })
+
     }
 
     private fun updatePlaceName(placeId: String) {

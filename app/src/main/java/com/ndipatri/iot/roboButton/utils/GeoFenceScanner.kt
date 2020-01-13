@@ -238,7 +238,8 @@ class GeoFenceScanner(protected var context: Context) {
                                 LOG.d("GeoFence: " + place.name + "  with id '$place.id'.")
                                 geoFenceList.add(renderGeoFence(place))
                             } else  {
-                                LOG.d("Failed to retrieve place ${it.result.toString()} ")
+                                //LOG.d("Failed to retrieve place ${it.result.toString()} ")
+                                LOG.d("Failed to retrieve place...")
                             }
                         }
                     }

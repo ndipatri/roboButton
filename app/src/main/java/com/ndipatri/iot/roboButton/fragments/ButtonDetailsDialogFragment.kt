@@ -13,40 +13,38 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModelProviders
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.enums.ButtonState
+import com.ndipatri.iot.roboButton.fragments.viewmodels.ButtonDetailsDialogFragmentViewModel
 import com.ndipatri.iot.roboButton.models.Button
-import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import com.ndipatri.iot.roboButton.views.gone
 import com.ndipatri.iot.roboButton.views.show
-import io.reactivex.CompletableObserver
-import io.reactivex.disposables.Disposable
-import io.realm.Realm
 import kotlinx.android.synthetic.main.dialog_button_details.view.*
-import javax.inject.Inject
 
 class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
-    init {
-        RBApplication.instance.graph.inject(this)
-    }
-
-    @Inject
-    lateinit var particleCloudHelper: ParticleCloudHelper
-
-    private var realm = Realm.getDefaultInstance()
+    lateinit var viewModel: ButtonDetailsDialogFragmentViewModel
 
     private lateinit var dialogView: View
 
-    // This serves as a DTO not a DAO.. so it's detached.
-    private lateinit var detachedButton: Button
-
-    private var buttonId: String?
-        get() = arguments!!.getString("buttonId")
+    private var buttonId: String
+        get() = arguments!!.getString("buttonId")?:"unknown"
         set(buttonId) = arguments!!.putString("buttonId", buttonId)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // A factory is necessary as we are passing a value during construction of ViewModel
+        val factory = ButtonDetailsDialogFragmentViewModel
+                .ButtonDetailsDialogFragmentViewModelFactory(RBApplication.instance, buttonId)
+
+        // This manages all Fragment state.. both storage of state and transitions from one state
+        // to another
+        viewModel = ViewModelProviders.of(this, factory).get(ButtonDetailsDialogFragmentViewModel::class.java)
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 
@@ -54,8 +52,7 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
         dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
 
-        val buttonToUpdate = Button.getButtonById(realm, buttonId!!)
-        if (null == buttonToUpdate) {
+        if (null == viewModel.detachedButton) {
             Toast.makeText(RBApplication.instance, "Button no longer exists.", Toast.LENGTH_SHORT).show()
 
             dismiss()
@@ -67,46 +64,37 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         dialogView.captureOffImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_OFF) }
         dialogView.captureDisableImageButton.setOnClickListener { _ -> dispatchTakePictureIntent(REQUEST_IMAGE_CAPTURE_DISABLE) }
 
-        // We're now using this as a simple DTO.. not a DAO..
-        detachedButton = realm.copyFromRealm(buttonToUpdate)
-
         setupViews()
 
         builder.setTitle(resources.getString(R.string.configure_button))
                 .setView(dialogView)
                 .setNeutralButton("Done") { _, _ ->
 
-                    detachedButton.name = dialogView.nameEditText.text.toString()
+                    viewModel.detachedButton!!.name = dialogView.nameEditText.text.toString()
 
                     // Give precedence to 'autoDisabled'.. if that's not selected, check for
                     // 'autoState'.. if that's not selected, then turn off auto mode altogether.
-                    detachedButton.isAutoMode = dialogView.autoDisableSwitch.isChecked
-                    detachedButton.setEnabled(dialogView.enabledSwitch.isChecked)
+                    viewModel.detachedButton!!.isAutoMode = dialogView.autoDisableSwitch.isChecked
+                    viewModel.detachedButton!!.setEnabled(dialogView.enabledSwitch.isChecked)
 
                     if (dialogView.attachedSwitch.visibility == View.VISIBLE) {
-                        detachedButton.associatedBeacon = null
+                        viewModel.detachedButton!!.associatedBeacon = null
 
                         if (dialogView.attachedSwitch.isChecked) {
-                            EddystoneBeacon.getClosestBeacon(realm)?.apply {
-                                detachedButton.associatedBeacon = realm.copyFromRealm(this)
-                            }
+                            viewModel.associateButtonWithClosestBeacon()
                         }
                     }
 
-                    particleCloudHelper.updateButton(detachedButton).subscribe(object : CompletableObserver {
-                        override fun onSubscribe(d: Disposable) {
+                    viewModel.updateButton(viewModel.detachedButton!!,
+                            {
+                                Log.d("Button updated.")
+                            },
 
-                        }
-
-                        override fun onComplete() {
-
-                        }
-
-                        override fun onError(e: Throwable) {
-                            Log.e("Exception while createOrUpdate Button.", e)
-                            Toast.makeText(RBApplication.instance.applicationContext, "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show()
-                        }
-                    })
+                            {
+                                Log.e("Exception while createOrUpdate Button.", it)
+                                Toast.makeText(RBApplication.instance.applicationContext, "Failed to createOrUpdate Button.", Toast.LENGTH_SHORT).show()
+                            }
+                    )
                 }
 
         val dialog = builder.create()
@@ -117,24 +105,16 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         return dialog
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-
-        realm.close()
-    }
-
     private fun setupViews() {
 
-        dialogView.nameEditText.setText(detachedButton.name)
+        dialogView.nameEditText.setText(viewModel.detachedButton!!.name)
 
-        dialogView.autoDisableSwitch.isChecked = detachedButton.isAutoMode
-        dialogView.enabledSwitch.isChecked = detachedButton.isEnabled
+        dialogView.autoDisableSwitch.isChecked = viewModel.detachedButton!!.isAutoMode
+        dialogView.enabledSwitch.isChecked = viewModel.detachedButton!!.isEnabled
 
-        if (null == detachedButton.associatedBeacon) {
-            val closestBeacon = EddystoneBeacon.getClosestBeacon(realm!!)
-
+        if (null == viewModel.detachedButton!!.associatedBeacon) {
             dialogView.attachedSwitch.gone()
-            closestBeacon?.let {
+            if (viewModel.isBeaconNearby()) {
                 dialogView.attachedSwitch.show().isChecked = false
             }
         } else {
@@ -153,7 +133,7 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
                 REQUEST_IMAGE_CAPTURE_DISABLE -> requestButtonState = ButtonState.disabled
             }
 
-            val photoFile = detachedButton.getPhotoFile(activity!!.filesDir, requestButtonState)
+            val photoFile = viewModel.detachedButton!!.getPhotoFile(activity!!.filesDir, requestButtonState)
 
             if (!photoFile.exists()) {
                 photoFile.parentFile.mkdirs()
