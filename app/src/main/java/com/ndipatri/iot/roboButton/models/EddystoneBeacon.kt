@@ -1,18 +1,18 @@
 package com.ndipatri.iot.roboButton.models
 
 import android.content.Context
-import com.google.common.base.Optional
 import com.google.common.primitives.Bytes
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-import io.reactivex.MaybeObserver
-import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmObject
 import io.realm.RealmResults
 import io.realm.Sort
 import io.realm.annotations.PrimaryKey
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx2.await
 import org.apache.commons.codec.DecoderException
 import org.apache.commons.codec.binary.Hex
 
@@ -139,40 +139,41 @@ open class EddystoneBeacon() : RealmObject() {
             // We use the unauthorized version so the user isn't challenged in any way: the user's google account
             // doesn't have to be declared.
 
-            GoogleProximity.instance!!.retrieveAttachment(beacon.advertiseId).subscribe(object : MaybeObserver<Array<String?>> {
-                override fun onSubscribe(d: Disposable) {}
+            // This is a fire-and-forget and can exist beyond the lifecycle of anything call it...
+            GlobalScope.launch {
 
-                override fun onSuccess(beaconAttachment: Array<String?>) {
+                try {
+                    GoogleProximity.instance!!
+                            .retrieveAttachment(beacon.advertiseId).await()
 
-                    val (description, distanceThreshold, placeId) = RoboBeaconAttachment(beaconAttachment)
+                            ?.let { beaconAttachment ->
+                                Log.d("Information retrieved for found beacon: '$beaconAttachment'.")
 
-                    Log.d("Information retrieved for found beacon: '$beaconAttachment'.")
+                                val (description, distanceThreshold, placeId) = RoboBeaconAttachment(beaconAttachment)
 
-                    beacon.description = description
-                    beacon.distanceThreshold = distanceThreshold
-                    beacon.placeId = placeId
+                                beacon.description = description
+                                beacon.distanceThreshold = distanceThreshold
+                                beacon.placeId = placeId
 
-                    updateBeacon(beacon)
-                }
+                                updateBeacon(beacon)
 
-                override fun onError(e: Throwable) {
+                            } ?: let {
+                                Log.d("No attachment exists for found beacon! Assuming default values.")
+
+                                val (description, distanceThreshold, placeId) = RoboBeaconAttachment()
+
+                                beacon.description = description
+                                beacon.distanceThreshold = distanceThreshold
+                                beacon.placeId = placeId
+
+                                updateBeacon(beacon)
+                            }
+                } catch (e: Exception) {
                     Log.e("Error while retrieving attachment.", e)
 
                     updateBeacon(beacon)
                 }
-
-                override fun onComplete() {
-                    Log.d("No attachment exists for found beacon! Assuming default values.")
-
-                    val (description, distanceThreshold, placeId) = RoboBeaconAttachment()
-
-                    beacon.description = description
-                    beacon.distanceThreshold = distanceThreshold
-                    beacon.placeId = placeId
-
-                    updateBeacon(beacon)
-                }
-            })
+            }
         }
 
         fun updateBeacon(beacon: EddystoneBeacon) {

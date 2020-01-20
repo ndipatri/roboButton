@@ -2,11 +2,10 @@ package com.ndipatri.iot.roboButton.fragments.viewmodels
 
 import android.app.Application
 import android.content.Context
-import android.os.Bundle
-import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
@@ -14,16 +13,12 @@ import com.google.android.libraries.places.api.net.PlacesClient
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.RBApplication
-import com.ndipatri.iot.roboButton.enums.MODE
-import com.ndipatri.iot.roboButton.fragments.BeaconDetailsDialogFragment
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.RoboLogger
-import com.ndipatri.iot.roboButton.views.show
-import io.reactivex.CompletableObserver
-import io.reactivex.disposables.Disposable
 import io.realm.Realm
-import kotlinx.android.synthetic.main.dialog_beacon_details.view.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx2.await
 
 /**
  * Notice this class imports nothing from 'android.widget': it implies no view technology
@@ -83,19 +78,17 @@ open class BeaconDetailsDialogFragmentViewModel(context: Application, beaconHard
 
         val updatedAttachment = RoboBeaconAttachment(updatedBeacon)
 
-        GoogleProximity.instance!!
-                .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment)
-                .subscribe(object : CompletableObserver {
-                    override fun onSubscribe(updateDisposable: Disposable) {}
+        viewModelScope.launch {
+            try {
 
-                    override fun onComplete() {
-                        successCallback()
-                    }
+                GoogleProximity.instance!!
+                        .updateBeacon(updatedBeacon.advertiseId, updatedAttachment.attachment).await()
 
-                    override fun onError(e: Throwable) {
-                        errorCallback(e)
-                    }
-                })
+                successCallback()
+            } catch (ex: Exception) {
+                errorCallback(ex)
+            }
+        }
     }
 
     private fun initGeoAPIs(context: Context) {

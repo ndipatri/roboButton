@@ -11,8 +11,6 @@ import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
-import io.reactivex.CompletableObserver
-import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx2.await
