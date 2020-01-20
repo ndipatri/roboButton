@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.ndipatri.iot.roboButton.RBApplication
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
@@ -13,6 +14,8 @@ import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx2.await
 import javax.inject.Inject
 
 /**
@@ -49,22 +52,18 @@ open class ButtonDetailsDialogFragmentViewModel(context: Application, buttonId: 
     }
 
     fun updateButton(updatedButton: Button,
-                     successCallback: ()->Unit,
-                     errorCallback: (Throwable)->Unit) {
+                     successCallback: () -> Unit,
+                     errorCallback: (Throwable) -> Unit) {
 
-        particleCloudHelper.updateButton(updatedButton).subscribe(object : CompletableObserver {
-            override fun onSubscribe(d: Disposable) {
+        viewModelScope.launch {
+            try {
+                particleCloudHelper.updateButton(updatedButton).await()
 
-            }
-
-            override fun onComplete() {
                 successCallback()
+            } catch (ex: Exception) {
+                errorCallback(ex)
             }
-
-            override fun onError(e: Throwable) {
-                errorCallback(e)
-            }
-        })
+        }
     }
 
     override fun onCleared() {

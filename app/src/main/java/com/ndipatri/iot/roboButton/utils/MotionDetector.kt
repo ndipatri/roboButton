@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BroadcastChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -25,6 +26,7 @@ class MotionDetector(protected val context: Context) {
     // Total sensor samples memory size
     private val POPULATION_SIZE = 200
 
+    @ExperimentalCoroutinesApi
     fun startMotionSensor() {
         LOG.d("Starting ...")
 
@@ -35,6 +37,7 @@ class MotionDetector(protected val context: Context) {
         }
     }
 
+    @ExperimentalCoroutinesApi
     fun stopMotionSensor() {
         LOG.d("Stopping ...")
 
@@ -44,6 +47,7 @@ class MotionDetector(protected val context: Context) {
         }
     }
 
+    @ExperimentalCoroutinesApi
     private val motionSensorListener: SensorEventListener = object : SensorEventListener {
         override fun onSensorChanged(sensorEvent: SensorEvent) {
             motionChannel.offer(

@@ -21,6 +21,7 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import io.reactivex.disposables.Disposable
 import io.realm.Realm
 import io.realm.RealmResults
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.channels.BroadcastChannel
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,7 @@ class GeoFenceScanner(protected var context: Context) {
 
     private var locationUpdateDisposable: Disposable? = null
 
+    @ExperimentalCoroutinesApi
     private val geoLocationChannel = BroadcastChannel<Boolean>(1)
 
     private var geoLocatedBeacons: RealmResults<EddystoneBeacon>? = null
