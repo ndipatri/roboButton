@@ -16,6 +16,7 @@ import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BeaconDiscoveryPr
 import com.ndipatri.iot.roboButton.providers.beacon.interfaces.BluetoothProvider
 import com.ndipatri.iot.roboButton.utils.*
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
+import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudSubscriber
 import io.reactivex.CompletableObserver
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
@@ -23,6 +24,7 @@ import io.realm.Realm
 import io.realm.RealmResults
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
+import java.lang.Exception
 import javax.inject.Inject
 
 /**
@@ -51,13 +53,15 @@ class SystemStateService : Service() {
     lateinit var particleCloudHelper: ParticleCloudHelper
 
     @Inject
+    lateinit var particleCloudSubscriber: ParticleCloudSubscriber
+
+    @Inject
     lateinit var notificationGenerator: NotificationGenerator
 
     @Inject
     lateinit var applicationWatcher: ApplicationWatcher
 
-    private val serviceJob = Job()
-    private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
+    private lateinit var serviceScope: CoroutineScope
 
     private var realm = Realm.getDefaultInstance()
 
@@ -82,6 +86,8 @@ class SystemStateService : Service() {
         super.onCreate()
 
         Log.d("onCreate()")
+
+        serviceScope = CoroutineScope(Dispatchers.Main + Job())
 
         registerForNearbyBeacons()
         registerForNearbyButtons()
@@ -269,7 +275,13 @@ class SystemStateService : Service() {
         Log.d("onDestroy()")
 
         beaconDiscoveryProvider.stopBeaconDiscovery()
-        particleCloudHelper.unsubscribeFromCloudEvents()
+
+        serviceScope.launch {
+            particleCloudSubscriber.unsubscribeFromCloudEvents()
+
+            // Service no longer needs this scope.
+            cancel()
+        }
 
         realm.close()
 
@@ -299,10 +311,12 @@ class SystemStateService : Service() {
             shouldListenForButtonEvents = true
         }
 
-        if (shouldListenForButtonEvents) {
-            particleCloudHelper.subscribeToCloudEvents()
-        } else {
-            particleCloudHelper.unsubscribeFromCloudEvents()
+        serviceScope.launch {
+            if (shouldListenForButtonEvents) {
+                particleCloudSubscriber.subscribeToCloudEvents()
+            } else {
+                particleCloudSubscriber.unsubscribeFromCloudEvents()
+            }
         }
 
         if (shouldSearchForBeacons) {
@@ -335,101 +349,92 @@ class SystemStateService : Service() {
 
                 detachedButton.toggle()
 
-                particleCloudHelper.updateButton(detachedButton).subscribe(object : CompletableObserver {
-                    override fun onSubscribe(d: Disposable) {
+                serviceScope.launch {
 
-                    }
-
-                    override fun onComplete() {
-
-                    }
-
-                    override fun onError(throwable: Throwable) {
+                    try {
+                        particleCloudHelper.updateButton(detachedButton)
+                    } catch (th: Throwable) {
                         val msg = "Failed to toggle remote button state."
-                        Log.e(msg, throwable)
+                        Log.e(msg, th)
                         if (!RBApplication.instance.isInBackground) {
                             Toast.makeText(this@SystemStateService, msg, Toast.LENGTH_SHORT).show()
                         }
                     }
-                })
+                }
             }
         }
     }
 
     private fun updateProximityStateOfAllAutoEnabledButtons() {
 
-        for (connectedButton in Button.getAllConnectedButtons(realm)) {
+        serviceScope.launch {
 
-            var desiredState: String? = null
+            for (connectedButton in Button.getAllConnectedButtons(realm)) {
 
-            if (connectedButton.isAutoMode &&
-                null != connectedButton.associatedBeacon &&
-                connectedButton.associatedBeacon!!.isRangeStateChanged) {
+                var desiredState: String? = null
 
-                if (connectedButton.associatedBeacon!!.inRange) {
-                    Log.d("Button is nearby... ($connectedButton).")
+                if (connectedButton.isAutoMode &&
+                        null != connectedButton.associatedBeacon &&
+                        connectedButton.associatedBeacon!!.isRangeStateChanged) {
 
-                    if (!connectedButton.isEnabled) {
-                        // button is disabled and newly nearby
-                        Log.d("AutoMode: Enabling Nearby Button '$connectedButton'...")
-                        desiredState = ButtonState.off.name
+                    if (connectedButton.associatedBeacon!!.inRange) {
+                        Log.d("Button is nearby... ($connectedButton).")
+
+                        if (!connectedButton.isEnabled) {
+                            // button is disabled and newly nearby
+                            Log.d("AutoMode: Enabling Nearby Button '$connectedButton'...")
+                            desiredState = ButtonState.off.name
+                        }
+                    } else {
+                        Log.d("Button is remote...")
+
+                        if (connectedButton.isEnabled) {
+                            // button is enabled and newly remote
+                            Log.d("AutoMode: Disabling Remote Button '$connectedButton'...")
+                            desiredState = ButtonState.disabled.name
+                        }
                     }
-                } else {
-                    Log.d("Button is remote...")
+                }
 
-                    if (connectedButton.isEnabled) {
-                        // button is enabled and newly remote
-                        Log.d("AutoMode: Disabling Remote Button '$connectedButton'...")
-                        desiredState = ButtonState.disabled.name
+                // We're now using this as a simple DTO.. not a DAO..
+                val detachedButton = realm.copyFromRealm(connectedButton)
+
+                if (null != desiredState) {
+
+                    Log.d("Button has state change...")
+                    detachedButton.state = desiredState
+
+                    val buttonName = detachedButton.name
+
+                    try {
+                        particleCloudHelper.updateButton(detachedButton)
+                    } catch (th: Throwable) {
+                        if (!RBApplication.instance.isInBackground) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(RBApplication.instance.applicationContext,
+                                        "Failed to 'auto-on' button '$buttonName'.",
+                                        Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 }
             }
 
-            // We're now using this as a simple DTO.. not a DAO..
-            val detachedButton = realm.copyFromRealm(connectedButton)
+            withContext(Dispatchers.Main) {
 
-            if (null != desiredState) {
+                // otherwise, below change would create positive feedback loop with Realm notification ...
+                unregisterForNearbyBeacons()
 
-                Log.d("Button has state change...")
-                detachedButton.state = desiredState
+                // How reset the 'rangeStateChanged' flag on all beacons.
+                realm.executeTransaction { realm1 ->
+                    for (beacon in EddystoneBeacon.getAllBeacons(realm)) {
+                        beacon.isRangeStateChanged = false
+                    }
+                }
 
-                val buttonName = detachedButton.name
-
-                particleCloudHelper.updateButton(detachedButton).subscribe(
-                        object : CompletableObserver {
-                            override fun onSubscribe(d: Disposable) {
-
-                            }
-
-                            override fun onComplete() {
-
-                            }
-
-                            override fun onError(e: Throwable) {
-                                if (!RBApplication.instance.isInBackground) {
-                                    Toast.makeText(RBApplication.instance.applicationContext,
-                                            "Failed to 'auto-on' button '$buttonName'.",
-                                            Toast.LENGTH_SHORT).show()
-                                }
-
-                            }
-                        }
-                )
+                registerForNearbyBeacons()
             }
         }
-
-
-        // otherwise, below change would create positive feedback loop with Realm notification ...
-        unregisterForNearbyBeacons()
-
-        // How reset the 'rangeStateChanged' flag on all beacons.
-        realm.executeTransaction { realm1 ->
-            for (beacon in EddystoneBeacon.getAllBeacons(realm)) {
-                beacon.isRangeStateChanged = false
-            }
-        }
-
-        registerForNearbyBeacons()
     }
 
     companion object {

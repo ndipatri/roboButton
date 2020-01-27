@@ -12,8 +12,8 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
 import io.realm.Realm
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.await
 import javax.inject.Inject
 
 /**
@@ -53,9 +53,11 @@ open class ButtonDetailsDialogFragmentViewModel(context: Application, buttonId: 
                      successCallback: () -> Unit,
                      errorCallback: (Throwable) -> Unit) {
 
-        viewModelScope.launch {
+        // We want this to be a fire-and-forget.  We don't this call to be linked to this
+        // ViewModel's life cycle. (e.g.we're not using viewModelScope)
+        GlobalScope.launch {
             try {
-                particleCloudHelper.updateButton(updatedButton).await()
+                particleCloudHelper.updateButton(updatedButton)
 
                 successCallback()
             } catch (ex: Exception) {

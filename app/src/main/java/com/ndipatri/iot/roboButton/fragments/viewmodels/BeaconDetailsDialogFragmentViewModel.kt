@@ -17,6 +17,7 @@ import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.models.RoboBeaconAttachment
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.Realm
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx2.await
 
@@ -78,7 +79,9 @@ open class BeaconDetailsDialogFragmentViewModel(context: Application, beaconHard
 
         val updatedAttachment = RoboBeaconAttachment(updatedBeacon)
 
-        viewModelScope.launch {
+        // We want this to be a fire-and-forget.  We don't this call to be linked to this
+        // ViewModel's life cycle. (e.g.we're not using viewModelScope)
+        GlobalScope.launch {
             try {
 
                 GoogleProximity.instance!!

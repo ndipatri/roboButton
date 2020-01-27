@@ -13,6 +13,7 @@ import com.ndipatri.iot.roboButton.utils.GeoFenceScanner
 import com.ndipatri.iot.roboButton.utils.MotionDetector
 import com.ndipatri.iot.roboButton.utils.NotificationGenerator
 import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudHelper
+import com.ndipatri.iot.roboButton.utils.apis.particle.ParticleCloudSubscriber
 import dagger.Module
 import dagger.Provides
 import javax.inject.Singleton
@@ -36,6 +37,12 @@ class RBModule(context: Context) {
     @Singleton
     internal fun provideParticleCloudHelper(): ParticleCloudHelper {
         return ParticleCloudHelper(context!!)
+    }
+
+    @Provides
+    @Singleton
+    internal fun provideParticleCloudSubscriber(particleCloudHelper: ParticleCloudHelper): ParticleCloudSubscriber {
+        return ParticleCloudSubscriber(context!!, particleCloudHelper)
     }
 
     @Provides
