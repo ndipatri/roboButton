@@ -459,7 +459,7 @@ void displayCurrentState() {
 
 // @return false if program loop should exit
 void checkAndDisplayParticleCloudState() {
-  #if PLATFORM_ID == 6 // Photon
+  #if PLATFORM_ID == 6 || PLATFORM_ID == 12 // Photon
       if (!WiFi.hasCredentials()) {
           displayText("Setup WiFi");
           delay(200);

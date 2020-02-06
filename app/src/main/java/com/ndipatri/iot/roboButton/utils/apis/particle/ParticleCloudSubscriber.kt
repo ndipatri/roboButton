@@ -10,10 +10,7 @@ import io.particle.android.sdk.cloud.ParticleDevice
 import io.particle.android.sdk.cloud.ParticleEvent
 import io.particle.android.sdk.cloud.ParticleEventHandler
 import io.realm.Realm
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 
 class ParticleCloudSubscriber(private val context: Context, private val particleCloudHelper: ParticleCloudHelper) {
 
@@ -26,7 +23,7 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
             withContext(Dispatchers.IO) {
                 try {
-                    particleCloudHelper.initParticleCloud(this).await()
+                    particleCloudHelper.initParticleCloudAsync(this).await()
 
                     cloudSubscription = ParticleCloudSDK.getCloud()
                             .subscribeToMyDevicesEvents(null, getParticleEventHandler())
@@ -38,7 +35,7 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
                     Log.d("STOW button information updated from cloud event.")
                 } catch (th: Throwable) {
-                    Log.d("Failed to register for Particle Cloud events.")
+                    Log.e("Failed to register for Particle Cloud events.", th)
                 }
             }
         }
@@ -52,7 +49,7 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
         } else {
             withContext(Dispatchers.IO) {
                 try {
-                    particleCloudHelper.initParticleCloud(this).await()
+                    particleCloudHelper.initParticleCloudAsync(this).await()
 
                     ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription!!)
                     cloudSubscription = null
@@ -149,8 +146,9 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
     private suspend fun refreshStateOfTheWorld() {
 
-        getButtonsFromCloud()
-                ?.map { renderedButton ->
+        coroutineScope {
+            getButtonsFromCloudAsync(this).await()
+                .map { renderedButton ->
                     Log.d("Rendered Button: '$renderedButton'.")
 
                     val realm = Realm.getDefaultInstance()
@@ -168,23 +166,22 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
                     realm.close()
                 }
+        }
     }
 
-    private suspend fun getButtonsFromCloud(): List<Button>? {
+    private suspend fun getButtonsFromCloudAsync(scope: CoroutineScope): Deferred<List<Button>> {
 
-        var someList: List<Button>? = null
+        return scope.async(Dispatchers.IO) {
+            particleCloudHelper.initParticleCloudAsync(this).await()
 
-        withContext(Dispatchers.IO) {
-            particleCloudHelper.initParticleCloud(this).await()
-
-            var someList = ParticleCloudSDK.getCloud().devices
+            ParticleCloudSDK.getCloud().devices
+                    .filter { particleDevice ->
+                        particleDevice.id != null && particleDevice.name != null
+                    }
                     .map { particleDevice ->
                         particleDevice.toButton()
                     }
-                    .asIterable()
         }
-
-        return someList
     }
 
     private fun ParticleDevice.toButton(): Button {

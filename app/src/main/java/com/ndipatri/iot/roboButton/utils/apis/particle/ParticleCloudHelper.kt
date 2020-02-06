@@ -9,12 +9,8 @@ import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
-import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.particle.android.sdk.cloud.ParticleCloudSDK
-import io.particle.android.sdk.cloud.ParticleDevice
-import io.particle.android.sdk.cloud.ParticleEvent
-import io.particle.android.sdk.cloud.ParticleEventHandler
 import io.realm.Realm
 import kotlinx.coroutines.*
 import org.joda.time.DateTime
@@ -29,7 +25,7 @@ class ParticleCloudHelper(private val context: Context) {
     }
 
     private var initParticleCloudRequest: Deferred<Unit>? = null
-    fun initParticleCloud(scope: CoroutineScope): Deferred<Unit> {
+    fun initParticleCloudAsync(scope: CoroutineScope): Deferred<Unit> {
 
         if (null == initParticleCloudRequest) {
             initParticleCloudRequest = scope.async(context = Dispatchers.IO) {
@@ -49,7 +45,7 @@ class ParticleCloudHelper(private val context: Context) {
 
         withContext(Dispatchers.IO) {
 
-            initParticleCloud(this).await()
+            initParticleCloudAsync(this).await()
 
             ParticleCloudSDK.getCloud().getDevice(updatedButton.id)?.let { particleDevice ->
 
