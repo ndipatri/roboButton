@@ -19,3 +19,4 @@ captures
 *.hprof
 arduino/particle/workbench/roboButton/roboButton.cpp
 arduino/particle/workbench/roboButton/src/roboButton.cpp
+.gitignore.swp

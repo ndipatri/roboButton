@@ -147,25 +147,33 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
     private suspend fun refreshStateOfTheWorld() {
 
         coroutineScope {
-            getButtonsFromCloudAsync(this).await()
-                .map { renderedButton ->
-                    Log.d("Rendered Button: '$renderedButton'.")
+            particleCloudHelper.initParticleCloudAsync(this).await()
 
-                    val realm = Realm.getDefaultInstance()
-
-                    // We need to copy over all locally persisted information onto new set
-                    // of buttons from cloud..
-                    // These cloud buttons are un-attached to Realm...
-                    val localButton = Button.getButtonById(realm, renderedButton.id!!)
-                    if (null != localButton) {
-                        renderedButton.associatedBeacon = localButton.associatedBeacon
-                        renderedButton.isAutoMode = localButton.isAutoMode
+            ParticleCloudSDK.getCloud().devices
+                    .filter { particleDevice ->
+                        particleDevice.id != null && particleDevice.name != null
                     }
+                    .map { particleDevice ->
+                        particleDevice.toButton()
+                    }
+                    .map { renderedButton ->
+                        Log.d("Rendered Button: '$renderedButton'.")
 
-                    realm.executeTransaction { realm1 -> realm1.copyToRealmOrUpdate(renderedButton) }
+                        val realm = Realm.getDefaultInstance()
 
-                    realm.close()
-                }
+                        // We need to copy over all locally persisted information onto new set
+                        // of buttons from cloud..
+                        // These cloud buttons are un-attached to Realm...
+                        val localButton = Button.getButtonById(realm, renderedButton.id!!)
+                        if (null != localButton) {
+                            renderedButton.associatedBeacon = localButton.associatedBeacon
+                            renderedButton.isAutoMode = localButton.isAutoMode
+                        }
+
+                        realm.executeTransaction { realm1 -> realm1.copyToRealmOrUpdate(renderedButton) }
+
+                        realm.close()
+                    }
         }
     }
 
