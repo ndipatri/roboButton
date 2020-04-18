@@ -3,10 +3,19 @@
 
 // These represent the various hardware flavors I've built so far.
 // They're all based on same Particle Photon, but vary slightly based on
-// what's attached.
-#define BLUE_BUTTON 0 
-#define BOX_BUTTON 1    
-#define PURPLE_BUTTON 0
+// what's attached.  For example, some peripherals (e.g display) require the use
+// of certain pins which require moving other pins, etc.
+
+// Standard roboButton configuration.
+#define BLUE_BUTTON 0
+
+// BOX button is the clear prototype box I use.  It has a display; 
+// NeoPixel lightbar
+#define BOX_BUTTON 1  
+
+// PURPLE is for airCannon .. it has a secondary signal to 
+// trigger air compressor after launching; NeoPixel Ring; no display
+#define PURPLE_BUTTON 0 
 
 // If using software SPI (the default case):
 // boxButton
@@ -459,7 +468,7 @@ void displayCurrentState() {
 
 // @return false if program loop should exit
 void checkAndDisplayParticleCloudState() {
-  #if PLATFORM_ID == 6 || PLATFORM_ID == 12 // Photon
+  #if PLATFORM_ID == 6 || PLATFORM_ID == 12 // Photon OR Argon
       if (!WiFi.hasCredentials()) {
           displayText("Setup WiFi");
           delay(200);
