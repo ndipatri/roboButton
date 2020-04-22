@@ -154,9 +154,7 @@ void setup() {
 
     //  NJD TODO - hack..  undo this when Particle CloudSDK is fixed
     //  and I can once again send arguments in function calls.
-    //Particle.function("updateState", updateCompositeState);
-    Particle.function("updateStateToOn", updateCompositeStateToOn);
-    Particle.function("updateStateToOff", updateCompositeStateToOff);
+    Particle.function("updateState", updateCompositeState);
 
     // A new device is coming online, time for clients to
     // re-up!  This presumably will prompt any listening
@@ -355,16 +353,6 @@ void publishParticleLog(String log) {
     #endif
 
     INFO(log);
-}
-
-// NDJ TODO -remove
-int updateCompositeStateToOff(String toIgnore) {
-    return updateCompositeState("::off::");
-}
-
-// NDJ TODO -remove
-int updateCompositeStateToOn(String toIgnore) {
-    return updateCompositeState("::on::");
 }
 
 // This is only called from the Particle cloud

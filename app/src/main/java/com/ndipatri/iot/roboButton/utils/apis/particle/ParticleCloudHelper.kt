@@ -10,10 +10,15 @@ import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.models.EddystoneBeacon
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import com.ndipatri.iot.roboButton.utils.SharedResultSuspendFunction
 import io.particle.android.sdk.cloud.ParticleCloudSDK
 import io.realm.Realm
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.ConflatedBroadcastChannel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.joda.time.DateTime
+import java.util.concurrent.Executors
 
 class ParticleCloudHelper(private val context: Context) {
 
@@ -22,22 +27,18 @@ class ParticleCloudHelper(private val context: Context) {
 
     init {
         auditHandler = Handler(Looper.getMainLooper())
+        ParticleCloudSDK.init(context)
     }
 
-    private var initParticleCloudRequest: Deferred<Unit>? = null
-    fun initParticleCloudAsync(scope: CoroutineScope): Deferred<Unit> {
-
-        if (null == initParticleCloudRequest) {
-            initParticleCloudRequest = scope.async(context = Dispatchers.IO) {
-
-                ParticleCloudSDK.init(context)
+    val initParticleCloudShared = SharedResultSuspendFunction {
+        withContext(Dispatchers.IO) {
+            if (!ParticleCloudSDK.getCloud().isLoggedIn) {
                 // This gets converted to a token w/ refresh support so it does not expire.
+                Log.d("Logging in to Particle Cloud.")
                 ParticleCloudSDK.getCloud().logIn(context.resources.getString(R.string.particlePhotonLogin), context.resources.getString(R.string.particlePhotonPassword))
-                Log.d("Successfully logged into Particle cloud.")
+                Log.d("Logged in to Particle Cloud.")
             }
         }
-
-        return initParticleCloudRequest as Deferred<Unit>
     }
 
     // Please be sure the passed Button is a DTO (detached) not DAO (attached to Realm)
@@ -45,7 +46,7 @@ class ParticleCloudHelper(private val context: Context) {
 
         withContext(Dispatchers.IO) {
 
-            initParticleCloudAsync(this).await()
+            initParticleCloudShared.execute()
 
             ParticleCloudSDK.getCloud().getDevice(updatedButton.id)?.let { particleDevice ->
 
@@ -98,21 +99,10 @@ class ParticleCloudHelper(private val context: Context) {
                                 }
 
                                 Log.d("Executing remote Particle updateState function with: '$updatedButtonStateString'...")
+                                Log.d("Device has functions: ${particleDevice.functions}")
 
-                                // NJD TODO - hack alert - this is because i'm currently unable to send arguments
-                                // in my function calls using ParticleDevice.callFunction().. So I temporarily
-                                // created two functions in the Particle firmware...
-
-                                // Uncomment when bug is figured out with  Particle CloudSDK
-                                //var commandArgs = listOf(updatedButtonStateString)
-                                //val success = particleDevice.callFunction("updateState", commandArgs)
-
-                                var success = 0
-                                if (updatedButtonStateString.contains("on")) {
-                                    success = particleDevice.callFunction("updateStateToOn")
-                                } else {
-                                    success = particleDevice.callFunction("updateStateToOff")
-                                }
+                                var commandArgs = ArrayList(listOf(updatedButtonStateString))
+                                val success = particleDevice.callFunction("updateState", commandArgs)
 
                                 if (success != 1) {
                                     throw Exception("Function 'updateState' was unsuccessful.")

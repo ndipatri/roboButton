@@ -277,7 +277,7 @@ class SystemStateService : Service() {
         beaconDiscoveryProvider.stopBeaconDiscovery()
 
         serviceScope.launch {
-            particleCloudSubscriber.unsubscribeFromCloudEvents()
+            particleCloudSubscriber.unsubscribeToCloudEventsShared.execute()
 
             // Service no longer needs this scope.
             cancel()
@@ -313,9 +313,9 @@ class SystemStateService : Service() {
 
         serviceScope.launch {
             if (shouldListenForButtonEvents) {
-                particleCloudSubscriber.subscribeToCloudEvents()
+                particleCloudSubscriber.subscribeToCloudEventsShared.execute()
             } else {
-                particleCloudSubscriber.unsubscribeFromCloudEvents()
+                particleCloudSubscriber.unsubscribeToCloudEventsShared.execute()
             }
         }
 

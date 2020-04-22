@@ -2,28 +2,28 @@ package com.ndipatri.iot.roboButton.utils.apis.particle
 
 //import io.particle.android.sdk.cloud.exceptions.ParticleCloudException
 import android.content.Context
+import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.Button
 import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.RoboLogger
+import com.ndipatri.iot.roboButton.utils.SharedResultSuspendFunction
 import io.particle.android.sdk.cloud.ParticleCloudSDK
 import io.particle.android.sdk.cloud.ParticleDevice
 import io.particle.android.sdk.cloud.ParticleEvent
 import io.particle.android.sdk.cloud.ParticleEventHandler
 import io.realm.Realm
 import kotlinx.coroutines.*
+import java.lang.NullPointerException
 
 class ParticleCloudSubscriber(private val context: Context, private val particleCloudHelper: ParticleCloudHelper) {
 
     private var cloudSubscription: Long? = null
 
-    // Idempotent
-    suspend fun subscribeToCloudEvents() {
-
-        if (null == cloudSubscription) {
-
-            withContext(Dispatchers.IO) {
+    val subscribeToCloudEventsShared = SharedResultSuspendFunction {
+        withContext(Dispatchers.IO) {
+            cloudSubscription?: let {
                 try {
-                    particleCloudHelper.initParticleCloudAsync(this).await()
+                    particleCloudHelper.initParticleCloudShared.execute()
 
                     cloudSubscription = ParticleCloudSDK.getCloud()
                             .subscribeToMyDevicesEvents(null, getParticleEventHandler())
@@ -41,15 +41,11 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
         }
     }
 
-    // idempotent
-    suspend fun unsubscribeFromCloudEvents() {
-
-        if (cloudSubscription == null) {
-            Log.d("already unsubscribed from particle cloud.")
-        } else {
-            withContext(Dispatchers.IO) {
+    val unsubscribeToCloudEventsShared = SharedResultSuspendFunction {
+        withContext(Dispatchers.IO) {
+            cloudSubscription?.let {
                 try {
-                    particleCloudHelper.initParticleCloudAsync(this).await()
+                    particleCloudHelper.initParticleCloudShared.execute()
 
                     ParticleCloudSDK.getCloud().unsubscribeFromEventWithID(cloudSubscription!!)
                     cloudSubscription = null
@@ -128,7 +124,7 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
                 val updatedButton = Button.getButtonById(thisRealm, particleEvent.deviceId)
 
                 thisRealm.executeTransaction { realm1 ->
-                    updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload)
+                    updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload!!)
                     realm1.copyToRealmOrUpdate(updatedButton!!)
                 }
 
@@ -147,14 +143,17 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
     private suspend fun refreshStateOfTheWorld() {
 
         coroutineScope {
-            particleCloudHelper.initParticleCloudAsync(this).await()
+            particleCloudHelper.initParticleCloudShared.execute()
 
             ParticleCloudSDK.getCloud().devices
                     .filter { particleDevice ->
                         particleDevice.id != null && particleDevice.name != null
                     }
                     .map { particleDevice ->
-                        particleDevice.toButton()
+                        ParticleCloudSDK.getCloud().getDevice(particleDevice.id)
+                    }
+                    .map { fullParticleDevice ->
+                        fullParticleDevice.toButton()
                     }
                     .map { renderedButton ->
                         Log.d("Rendered Button: '$renderedButton'.")
@@ -177,21 +176,6 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
         }
     }
 
-    private suspend fun getButtonsFromCloudAsync(scope: CoroutineScope): Deferred<List<Button>> {
-
-        return scope.async(Dispatchers.IO) {
-            particleCloudHelper.initParticleCloudAsync(this).await()
-
-            ParticleCloudSDK.getCloud().devices
-                    .filter { particleDevice ->
-                        particleDevice.id != null && particleDevice.name != null
-                    }
-                    .map { particleDevice ->
-                        particleDevice.toButton()
-                    }
-        }
-    }
-
     private fun ParticleDevice.toButton(): Button {
 
         val renderedButton = Button(id, name)
@@ -200,10 +184,17 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
         if (isConnected) {
             Log.d("Available variables for $name is '$variables'.")
-            if (variables.keys.contains("state")) {
-                val compositeState = getStringVariable("state")
-                Log.d("Composite state for '$name'is '$compositeState'. ")
-                updateButtonWithCompositeState(renderedButton, compositeState)
+            if (variables.containsKey("state")) {
+                var compositeState = ""
+                try {
+                    compositeState = getStringVariable("state")
+
+                    Log.d("Composite state for '$name' is '$compositeState'. ")
+
+                    updateButtonWithCompositeState(renderedButton, compositeState)
+                } catch (ex: NullPointerException) {
+                    Log.d("State variable is null! Skipping Button...")
+                }
             } else {
                 Log.d("Skipping button '$name'. Not a valid RoboButton.")
             }

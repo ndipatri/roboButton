@@ -171,3 +171,21 @@
 
 # KotlinX issues
 -dontwarn kotlinx.atomicfu.AtomicBoolean
+
+
+
+# Necessary Fix for Particle Cloud SDK.. Without the following,
+# ParticleDevice.callFunction() will not work.
+# keep the class and specified members from being removed or renamed
+-keep class io.particle.android.sdk.cloud.FunctionArgs { *; }
+
+# keep the specified class members from being removed or renamed
+# only if the class is preserved
+-keepclassmembers class io.particle.android.sdk.cloud.FunctionArgs { *; }
+
+# keep the class and specified members from being renamed only
+-keepnames class io.particle.android.sdk.cloud.FunctionArgs { *; }
+
+# keep the specified class members from being renamed only
+-keepclassmembernames class io.particle.android.sdk.cloud.FunctionArgs { *; }
+
