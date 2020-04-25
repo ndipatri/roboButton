@@ -2,8 +2,29 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <FreeMono12pt7b.h>
  
 Adafruit_SSD1306 display = Adafruit_SSD1306(128, 32, &Wire);
+
+#define LOGO_HEIGHT   16
+#define LOGO_WIDTH    16
+static const unsigned char PROGMEM logo_bmp[] =
+{ B00000000, B11000000,
+  B00000001, B11000000,
+  B00000001, B11000000,
+  B00000011, B11100000,
+  B11110011, B11100000,
+  B11111110, B11111000,
+  B01111110, B11111111,
+  B00110011, B10011111,
+  B00011111, B11111100,
+  B00001101, B01110000,
+  B00011011, B10100000,
+  B00111111, B11100000,
+  B00111111, B11110000,
+  B01111100, B11110000,
+  B01110000, B01110000,
+  B00000000, B00110000 };
 
 // The solenoid is continuously actuated based on given duty cycle.
 //
@@ -46,7 +67,6 @@ bool firstLoop = true;
 SerialDebugOutput debugOutput(57600);
 
 void setup() {
-
     // SSD1306_SWITCHCAPVCC = generate display voltage from 3.3V internally
     display.begin(SSD1306_SWITCHCAPVCC, 0x3C); // Address 0x3C for 128x32
 
@@ -56,11 +76,16 @@ void setup() {
 
     // TODO need to change this!
     display.display();
-    delay(1000);
+    delay(2000);
 
     // Clear the buffer.
     display.clearDisplay();
     display.display();
+
+  display.drawBitmap(
+    (display.width()  - LOGO_WIDTH ) / 2,
+    (display.height() - LOGO_HEIGHT) / 2,
+    logo_bmp, LOGO_WIDTH, LOGO_HEIGHT, 1);
 
     pinMode(SOLENOID, OUTPUT);
 
@@ -230,11 +255,12 @@ void connectToParticleCloud() {
 }
 
 void displayText(String text) {
-    display.setTextSize(1);
-    display.setTextColor(0xFF, 0x00); // white fg, black bg
+    display.setTextSize(3);
+    display.setTextColor(0x0000, 0xFFFF); // white fg, black bg
     display.setCursor(0,0);
-    display.println(text);
-    display.setCursor(0,0);
+    //display.cp437(true);         // Use full 256 char 'Code Page 437' font
+    //display.setFont(&FreeMono12pt7b);
+    display.println("A");
     display.display();
 }
 
