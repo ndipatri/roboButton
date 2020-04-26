@@ -22,7 +22,8 @@ arduino/particle/workbench/roboButton/src/roboButton.cpp
 .gitignore.swp
 arduino/particle/workbench/roboVent/.vscode/.cortex-debug.peripherals.state.json
 arduino/particle/workbench/roboVent/.vscode/.cortex-debug.registers.state.json
-arduino/particle/workbench/airCannon/.vscode
-arduino/particle/workbench/airCannon/lib
-airCannon.cpp
+roboVent.cpp
 arduino/particle/workbench/roboVent/lib
+arduino/particle/workbench/airCannon/lib
+arduino/particle/workbench/airCannon/.vscode
+airCannon.cpp
