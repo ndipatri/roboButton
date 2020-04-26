@@ -43,6 +43,8 @@ open class Button() : RealmObject() {
     val isOff: Boolean
         get() = this.state == ButtonState.off.name
 
+    var analogValue: String? = null
+
     /**
      * @param enabled
      */

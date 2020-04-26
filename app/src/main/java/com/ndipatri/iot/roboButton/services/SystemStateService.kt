@@ -265,7 +265,10 @@ class SystemStateService : Service() {
 
         return RxBroadcast.fromBroadcast(this, filter).subscribe { intent ->
             Log.d("ButtonToggleBroadcast received ...")
-            toggleButton(intent.getStringExtra(BUTTON_ID))
+
+            var analogValue = intent.getStringExtra("analogValue") ?: "50"
+
+            toggleButton(intent.getStringExtra(BUTTON_ID), analogValue)
         }
     }
 
@@ -334,7 +337,7 @@ class SystemStateService : Service() {
                 "', inMotion='" + inMotion + "'.")
     }
 
-    private fun toggleButton(buttonId: String) {
+    private fun toggleButton(buttonId: String, analogValue: String) {
 
         Log.d("Request to toggle button.")
 
@@ -352,7 +355,7 @@ class SystemStateService : Service() {
                 serviceScope.launch {
 
                     try {
-                        particleCloudHelper.updateButton(detachedButton)
+                        particleCloudHelper.updateButton(detachedButton, analogValue)
                     } catch (th: Throwable) {
                         val msg = "Failed to toggle remote button state."
                         Log.e(msg, th)

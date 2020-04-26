@@ -216,6 +216,8 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
         Log.d("Updating Button with Payload: $compositeState.")
 
         button!!.state = payloadArray[1]
+        button.analogValue = payloadArray[2]
+
     }
 
     enum class CloudEventType {

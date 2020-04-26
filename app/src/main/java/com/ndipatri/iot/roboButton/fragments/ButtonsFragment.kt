@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -118,6 +119,10 @@ class ButtonsFragment : Fragment() {
             holder.statusImageView.setImageResource(ButtonState.valueOf(button.state).drawableResourceId)
             holder.nameTextView.text = button.name
 
+            button.analogValue?.let {
+                holder.analogValueEditText.setText(it)
+            }
+
             if (ButtonState.valueOf(button.state).uiClickable) {
                 holder.progressView.hide().stop()
             } else {
@@ -160,6 +165,7 @@ class ButtonsFragment : Fragment() {
         val statusImageView: ImageView = itemView.statusImageView
         val nameTextView: TextView = itemView.titleTextView
         val buttonImageView: ImageView = itemView.buttonImageView
+        val analogValueEditText: EditText = itemView.analogValueEditText
 
         // NJD TODO - for some reason, kotlin extensions can't dereference this one ..
         // maybe because it's a custom view?
@@ -171,6 +177,7 @@ class ButtonsFragment : Fragment() {
                     Snackbar.make(v, "Toggling Button ...", Snackbar.LENGTH_LONG).show()
                     val toggleIntent = Intent(SystemStateService.BUTTON_TOGGLE_INTENT_ACTION)
                     toggleIntent.putExtra(SystemStateService.BUTTON_ID, button.id)
+                    toggleIntent.putExtra("analogValue", analogValueEditText.text.toString())
                     activity!!.sendBroadcast(toggleIntent)
 
                     // NJD TODO - just a hack to allow for immediate indexing of app..

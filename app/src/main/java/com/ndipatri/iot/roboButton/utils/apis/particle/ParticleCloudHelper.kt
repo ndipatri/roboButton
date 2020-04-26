@@ -42,7 +42,7 @@ class ParticleCloudHelper(private val context: Context) {
     }
 
     // Please be sure the passed Button is a DTO (detached) not DAO (attached to Realm)
-    suspend fun updateButton(updatedButton: Button) {
+    suspend fun updateButton(updatedButton: Button, analogValue: String = "") {
 
         withContext(Dispatchers.IO) {
 
@@ -98,10 +98,12 @@ class ParticleCloudHelper(private val context: Context) {
                                     scheduleButtonTimeoutAudit()
                                 }
 
-                                Log.d("Executing remote Particle updateState function with: '$updatedButtonStateString'...")
                                 Log.d("Device has functions: ${particleDevice.functions}")
 
-                                var commandArgs = ArrayList(listOf(updatedButtonStateString))
+                                var commandArgs = ArrayList(listOf("::on::$analogValue::"))
+
+                                Log.d("Executing remote Particle updateState function with: '$commandArgs'...")
+
                                 val success = particleDevice.callFunction("updateState", commandArgs)
 
                                 if (success != 1) {
