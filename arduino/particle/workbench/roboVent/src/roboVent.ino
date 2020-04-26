@@ -26,7 +26,7 @@ int NETWORK_BUTTON = D2; // Tie low to trigger
 int STATUS_BUTTON = D3; // Tie low to trigger
 
 // We need to expose our duty cycle as a Particle cloud String variable.
-String dutyCycleString;
+String dutyCycleStringForCloud;
 
 // If greater than 0, this defines a future time when the solenoid should
 // change state
@@ -86,7 +86,7 @@ void setup() {
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
-    Particle.variable("state", dutyCycleString);
+    Particle.variable("state", dutyCycleStringForCloud);
 
     // Remote Particle Cloud clients can make functions calls against this device
     // while it is connected.
@@ -174,11 +174,13 @@ int updateDutyCycle(int _newDutyCycle) {
     EEPROM.write(0, _newDutyCycle);
 
     // So it's available as Particle Cloud variable.
-    dutyCycleString = getDutyCycleStringFromInt(_newDutyCycle);
+    dutyCycleStringForCloud = renderDutyCycleStringForCloud(_newDutyCycle);
 
     displayDutyCycle();
 
     publishParticleLog("DutyCycle changed to '" + String(_newDutyCycle) + "'.");
+
+    publishStateUpdateEvent(_newDutyCycle);
 
     return 1;
 }
@@ -194,7 +196,7 @@ int getDutyCycleFromString(String dutyCycleString) {
     return dutyCycleString.substring(2, endIndex).toInt();
 }
 
-String getDutyCycleStringFromInt(int dutyCycle) {
+String renderDutyCycleStringForCloud(int dutyCycle) {
     return "::" + String(dutyCycle) + "::";
 }
 
@@ -299,4 +301,13 @@ void publishParticleLog(String log) {
                      PUBLIC);
 
     INFO(log);
+}
+
+void publishStateUpdateEvent(int dutyCycle) {
+    // clients need to update their state representation
+    // for this particle!
+    Particle.publish("rbState",
+                     "rbState" + renderDutyCycleStringForCloud(dutyCycle),
+                     60,
+                     PUBLIC);
 }
