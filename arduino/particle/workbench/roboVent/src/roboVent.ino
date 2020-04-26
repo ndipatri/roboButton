@@ -6,26 +6,6 @@
  
 Adafruit_SSD1306 display = Adafruit_SSD1306(128, 32, &Wire);
 
-#define LOGO_HEIGHT   16
-#define LOGO_WIDTH    16
-static const unsigned char PROGMEM logo_bmp[] =
-{ B00000000, B11000000,
-  B00000001, B11000000,
-  B00000001, B11000000,
-  B00000011, B11100000,
-  B11110011, B11100000,
-  B11111110, B11111000,
-  B01111110, B11111111,
-  B00110011, B10011111,
-  B00011111, B11111100,
-  B00001101, B01110000,
-  B00011011, B10100000,
-  B00111111, B11100000,
-  B00111111, B11110000,
-  B01111100, B11110000,
-  B01110000, B01110000,
-  B00000000, B00110000 };
-
 // The solenoid is continuously actuated based on given duty cycle.
 //
 // The duty cycle is changed by local INCREMENT/DECREMENT
@@ -37,7 +17,13 @@ static const unsigned char PROGMEM logo_bmp[] =
 
 int INC_BUTTON = D5; // Tie high to trigger
 int DEC_BUTTON = D6; // Tie high to trigger
+
+// TODO - Need two of these eventually
 int SOLENOID = D7; // Will be set to DIGITAL_OUT
+
+int NETWORK_BUTTON = D2; // Tie low to trigger
+
+int STATUS_BUTTON = D3; // Tie low to trigger
 
 // We need to expose our duty cycle as a Particle cloud String variable.
 String dutyCycleString;
@@ -45,6 +31,12 @@ String dutyCycleString;
 // If greater than 0, this defines a future time when the solenoid should
 // change state
 int nextSolenoidTransitionTime = -1;
+
+// Next display clear time
+// Certain messages are displayed only momentarily and we can't block
+// while doing so.
+int nextDisplayClearTime = -1;
+int DEFAULT_TEMPORARY_DISPLAY_TIME_SECONDS = 3;
 
 // Total period of duty cycle.  If this value is 4 seconds and 
 // duty cycle is .5, the solenoid would be on for 2 seconds and
@@ -55,6 +47,10 @@ int DEFAULT_DUTY_CYCLE = 50;
 
 int previousIncButton = LOW;
 int previousDecButton = LOW;
+int previousNetButton = HIGH;
+
+bool shouldConnectToParticleCloud = true;
+bool networkConnected = false;
 
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
@@ -73,24 +69,20 @@ void setup() {
     // Show image buffer on the display hardware.
     // Since the buffer is intialized with an Adafruit splashscreen
     // internally, this will display the splashscreen.
-
-    // TODO need to change this!
     display.display();
-    delay(2000);
+    delay(1000);
 
     // Clear the buffer.
     display.clearDisplay();
     display.display();
 
-  display.drawBitmap(
-    (display.width()  - LOGO_WIDTH ) / 2,
-    (display.height() - LOGO_HEIGHT) / 2,
-    logo_bmp, LOGO_WIDTH, LOGO_HEIGHT, 1);
-
     pinMode(SOLENOID, OUTPUT);
 
     pinMode(INC_BUTTON, INPUT_PULLDOWN);
     pinMode(DEC_BUTTON, INPUT_PULLDOWN);
+
+    pinMode(NETWORK_BUTTON, INPUT_PULLUP);
+    pinMode(STATUS_BUTTON, INPUT_PULLUP);
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -111,39 +103,50 @@ void loop() {
 
     int currentIncButton = digitalRead(INC_BUTTON);
     int currentDecButton = digitalRead(DEC_BUTTON);
+    int currentNetButton = digitalRead(NETWORK_BUTTON);
+
+    int currentStatusButton = digitalRead(STATUS_BUTTON);
+
+    boolean incRequest = currentIncButton != previousIncButton;
+    boolean decRequest = currentDecButton != previousDecButton;
+    boolean netRequest = currentNetButton != previousNetButton;
+    previousIncButton = currentIncButton;
+    previousDecButton = currentDecButton;
+    previousNetButton = currentNetButton;
+
+    if (currentStatusButton == LOW ) {
+        displayDutyCycle();
+    }
 
     // If the INCREMENT or DECREMENT BUTTON is pressed while powering on,
     // we will disable cloud connectivity...
-    bool shouldConnectToParticleCloud = true;
-    if (firstLoop && (currentDecButton == HIGH || currentIncButton == HIGH)) {
-        shouldConnectToParticleCloud = false;
+    if (netRequest) {
+        if (firstLoop) {
+            shouldConnectToParticleCloud = false;
+        } 
+
+        displayConnectedNetwork();
     }
 
     if (shouldConnectToParticleCloud) {
         connectToParticleCloud();
     }
 
-    boolean incChange = currentIncButton != previousIncButton;
-    boolean decChange = currentDecButton != previousDecButton;
-    previousIncButton = currentIncButton;
-    previousDecButton = currentDecButton;
-
     // If local input has changed...
-    if (firstLoop || incChange || decChange) {
+    if (firstLoop || incRequest || decRequest) {
         firstLoop = false;
 
-        if (incChange) {
+        if (incRequest) {
             updateDutyCycle(min(getDutyCycle() + 1, 100));
         }
-        if (decChange) {
+        if (decRequest) {
             updateDutyCycle(max(getDutyCycle() - 1, 0));
         }
-
-        publishParticleLog("Local dutyCycle changed to '" + String(getDutyCycle()) + "'.");
     }
 
     updateSolenoidState(getDutyCycle());
 
+    clearDisplayIfNecessary();
     delay(200); // save some trees
 }
 
@@ -173,18 +176,22 @@ int updateDutyCycle(int _newDutyCycle) {
     // So it's available as Particle Cloud variable.
     dutyCycleString = getDutyCycleStringFromInt(_newDutyCycle);
 
-    displayText("Duty Cycle is '" + dutyCycleString + "' %");
+    displayDutyCycle();
+
+    publishParticleLog("DutyCycle changed to '" + String(_newDutyCycle) + "'.");
 
     return 1;
 }
 
+void displayDutyCycle() {
+    displayText("Duty Cycle is " + String(getDutyCycle()) + "%");
+}
+
 // :: <dutyCycle> ::
 int getDutyCycleFromString(String dutyCycleString) {
+    int endIndex = dutyCycleString.indexOf("::", 2);
 
-    int startIndex = dutyCycleString.indexOf(0);
-    int endIndex = dutyCycleString.indexOf("::", startIndex);
-
-    return dutyCycleString.substring(startIndex, endIndex).toInt();
+    return dutyCycleString.substring(2, endIndex).toInt();
 }
 
 String getDutyCycleStringFromInt(int dutyCycle) {
@@ -222,6 +229,15 @@ void updateSolenoidState(int _dutyCycle) {
     }
 }
 
+void displayConnectedNetwork() {
+    if (shouldConnectToParticleCloud) {
+        String wifiSSID = WiFi.SSID();
+        displayText("Net SSID:\n" + wifiSSID.substring(0, 20));
+    } else {
+        displayText("WiFi\ndisabled.");
+    }
+}
+
 // @return false if program loop should exit
 void connectToParticleCloud() {
 
@@ -231,37 +247,49 @@ void connectToParticleCloud() {
 
         return;
     } else if (WiFi.connecting()) {
-        displayText("Connecting ...");
+        displayText("Connecting\n...");
         delay(200);
 
         return;
-    } else if (WiFi.ready()) {
-        String wifiSSID = WiFi.SSID();
-        displayText("net:" + wifiSSID.substring(0, 20));
     }
 
     if (!Particle.connected()) {
         // notice here we block all operation of the button
         // until we get a connection to Particle cloud...
-        displayText("Connecting ...");
         Particle.connect(); 
         delay(200);
 
         publishParticleLog("connected to cloud");
+    } else {
+        if (!networkConnected) {
+            displayText("Connected.");
+            networkConnected = true;
+        }
     }
 
     // resume service loop
     Particle.process();
 }
 
+void clearDisplayIfNecessary() {
+    if (nextDisplayClearTime > 0 && nextDisplayClearTime < Time.now()) {
+        display.clearDisplay();
+        display.display();
+        nextDisplayClearTime = -1;
+    }
+}
+
 void displayText(String text) {
-    display.setTextSize(3);
-    display.setTextColor(0x0000, 0xFFFF); // white fg, black bg
+    display.clearDisplay();
+    display.setTextSize(2);
+    display.setTextWrap(true);
+    display.setTextColor(WHITE);
     display.setCursor(0,0);
-    //display.cp437(true);         // Use full 256 char 'Code Page 437' font
-    //display.setFont(&FreeMono12pt7b);
-    display.println("A");
+    display.println(text);
+    display.setCursor(0,0);
     display.display();
+
+    nextDisplayClearTime = Time.now() + DEFAULT_TEMPORARY_DISPLAY_TIME_SECONDS;
 }
 
 void publishParticleLog(String log) {
