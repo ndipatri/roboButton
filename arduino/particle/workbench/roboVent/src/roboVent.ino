@@ -23,6 +23,15 @@ int NETWORK_BUTTON = D2; // Tie low to trigger
 
 int STATUS_BUTTON = D3; // Tie low to trigger
 
+// Total period of duty cycle.  If this value is 4 seconds and 
+// duty cycle is .5, the solenoid would be on for 2 seconds and
+// off for 2 seconds.
+int DUTY_CYCLE_PERIOD_MILLIS = 4000;
+int DEFAULT_DUTY_CYCLE = 50;
+
+// How long, after which, a button press is considered 'LONG'
+int LONG_PRESS_MILLIS = 1000;
+
 // We need to expose our duty cycle as a Particle cloud String variable.
 String dutyCycleStringForCloud;
 
@@ -30,23 +39,27 @@ String dutyCycleStringForCloud;
 // change state
 int nextSolenoidTransitionTime = -1;
 
-// Next display clear time
-// Certain messages are displayed only momentarily and we can't block
-// while doing so.
+// Next display clear time. All messages are displayed only 
+// momentarily and we can't block while doing so.
 int nextDisplayClearTime = -1;
-int DEFAULT_TEMPORARY_DISPLAY_TIME_SECONDS = 3;
+int DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS = 3000;
 
-// Total period of duty cycle.  If this value is 4 seconds and 
-// duty cycle is .5, the solenoid would be on for 2 seconds and
-// off for 2 seconds.
-int DUTY_CYCLE_PERIOD_SECONDS = 4;
+// If 0, no local change is being requested: neigher INC or DEC button
+// is being pressed.
+// If +1, the INC button is being pressed.
+// if -1, the DEC button is being pressed.
+int changeDirection = 0;
 
-int DEFAULT_DUTY_CYCLE = 50;
+// How long it has been since a button press has resulted in
+// a value update.  This is useful, for example, when we are
+// holding down the button for 'repeat' updates.
+int lastValueUpdateMillis = -1;
 
-int previousIncButton = LOW;
-int previousDecButton = LOW;
-int previousNetButton = HIGH;
+// The position of the 'active' button.  It is assumed INC and DEC
+// buttons are mutually exclusive (e.g. 2 pole rocker switch)
+int previousButtonPosition = LOW;
 
+// NET button is acive LOW
 bool shouldConnectToParticleCloud = true;
 bool networkConnected = false;
 
@@ -98,27 +111,26 @@ void setup() {
 }
 
 void loop() {
+    checkStatusButton();
+    checkNetworkButton();
+    checkForLocalValueChange();
 
-    int currentIncButton = digitalRead(INC_BUTTON);
-    int currentDecButton = digitalRead(DEC_BUTTON);
-    int currentNetButton = digitalRead(NETWORK_BUTTON);
+    updateSolenoidState(getDutyCycle());
 
-    int currentStatusButton = digitalRead(STATUS_BUTTON);
+    clearDisplayIfNecessary();
 
-    boolean incRequest = currentIncButton != previousIncButton;
-    boolean decRequest = currentDecButton != previousDecButton;
-    boolean netRequest = currentNetButton != previousNetButton;
-    previousIncButton = currentIncButton;
-    previousDecButton = currentDecButton;
-    previousNetButton = currentNetButton;
+    firstLoop = false;
+    delay(100); // save some trees
+}
 
-    if (currentStatusButton == LOW ) {
+void checkStatusButton() {
+    if (digitalRead(STATUS_BUTTON) == LOW ) { // ACTIVE LOW
         displayDutyCycle();
     }
+}
 
-    // If the INCREMENT or DECREMENT BUTTON is pressed while powering on,
-    // we will disable cloud connectivity...
-    if (netRequest) {
+void checkNetworkButton() {
+    if (digitalRead(NETWORK_BUTTON) == LOW) { // ACTIVE LOW
         if (firstLoop) {
             shouldConnectToParticleCloud = false;
         } 
@@ -129,23 +141,52 @@ void loop() {
     if (shouldConnectToParticleCloud) {
         connectToParticleCloud();
     }
+}
 
-    // If local input has changed...
-    if (firstLoop || incRequest || decRequest) {
-        firstLoop = false;
+void checkForLocalValueChange() {
+    // Detect local change requests...
+    int currentIncButton = digitalRead(INC_BUTTON);
+    int currentDecButton = digitalRead(DEC_BUTTON);
 
-        if (incRequest) {
-            updateDutyCycle(min(getDutyCycle() + 1, 100));
-        }
-        if (decRequest) {
-            updateDutyCycle(max(getDutyCycle() - 1, 0));
-        }
+    if (currentIncButton == HIGH) {
+        changeDirection = +1;
+    } else 
+    if (currentDecButton == HIGH) {
+        changeDirection = -1;
     }
 
-    updateSolenoidState(getDutyCycle());
+    // It is assumed INC and DEC buttons are mutually exclusive 
+    // (e.g. 2 pole rocker switch.. For this reason, we can
+    // treat them as a single input
+    int currentButtonPosition;
+    if (changeDirection > 0) {
+        currentButtonPosition = currentIncButton;
+    } else {
+        currentButtonPosition = currentDecButton;
+    }
 
-    clearDisplayIfNecessary();
-    delay(200); // save some trees
+    int changeReqValue = 0;
+    if (currentButtonPosition == HIGH) {
+        if (previousButtonPosition == LOW) {
+            // Rising edge detected
+            changeReqValue = changeDirection;    
+            lastValueUpdateMillis = millis();
+        } else {
+            // Level detected, see if we've held it long enough
+            if (millis() - lastValueUpdateMillis >= LONG_PRESS_MILLIS) {
+                changeReqValue = changeDirection * 5;    
+                lastValueUpdateMillis = millis();
+            }
+        }
+    }
+    previousButtonPosition = currentButtonPosition;
+
+    if (changeReqValue > 0) {
+        updateDutyCycle(min(getDutyCycle() + changeReqValue, 100));
+    } else
+    if (changeReqValue < 0) {
+        updateDutyCycle(max(getDutyCycle() + changeReqValue, 0));
+    }
 }
 
 int getDutyCycle() {
@@ -206,29 +247,28 @@ void updateSolenoidState(int _dutyCycle) {
 
     int solenoidState = digitalRead(SOLENOID);
 
-    int now = Time.now();
+    int now = millis();
     if (nextSolenoidTransitionTime < 0) {
-        // First loop for the solenoid. 
+        // First loop for the solenoid.
         nextSolenoidTransitionTime = now;
-    }
+    } else {
 
-    // More than likely, we will be slightly over when we were supposed to
-    // change solenoid state.
-    int howFarOverOurEdgeInSeconds = now - nextSolenoidTransitionTime;
-    if (howFarOverOurEdgeInSeconds > 0) {
+        // More than likely, we will be slightly over when we were supposed to
+        // change solenoid state.
+        int howFarOverOurEdgeMillis = now - nextSolenoidTransitionTime;
+        if (howFarOverOurEdgeMillis > 0) {
 
-        int secondsOfOnTime = (((float)_dutyCycle)/100.0) * DUTY_CYCLE_PERIOD_SECONDS;
+            int millsOfOnTimeInCycle = (((float)_dutyCycle) / 100.0) * DUTY_CYCLE_PERIOD_MILLIS;
 
-        if (solenoidState == LOW) {
-            digitalWrite(SOLENOID, HIGH);
+            if (solenoidState == LOW) {
+                digitalWrite(SOLENOID, HIGH);
 
-            nextSolenoidTransitionTime += 
-                secondsOfOnTime - howFarOverOurEdgeInSeconds;
-        } else {
-            digitalWrite(SOLENOID, LOW);
+                nextSolenoidTransitionTime = now + millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
+            } else {
+                digitalWrite(SOLENOID, LOW);
 
-            nextSolenoidTransitionTime += 
-                DUTY_CYCLE_PERIOD_SECONDS - secondsOfOnTime - howFarOverOurEdgeInSeconds;
+                nextSolenoidTransitionTime = now + DUTY_CYCLE_PERIOD_MILLIS - millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
+            }
         }
     }
 }
@@ -276,7 +316,7 @@ void connectToParticleCloud() {
 }
 
 void clearDisplayIfNecessary() {
-    if (nextDisplayClearTime > 0 && nextDisplayClearTime < Time.now()) {
+    if (nextDisplayClearTime > 0 && nextDisplayClearTime < millis()) {
         display.clearDisplay();
         display.display();
         nextDisplayClearTime = -1;
@@ -293,7 +333,7 @@ void displayText(String text) {
     display.setCursor(0,0);
     display.display();
 
-    nextDisplayClearTime = Time.now() + DEFAULT_TEMPORARY_DISPLAY_TIME_SECONDS;
+    nextDisplayClearTime = millis() + DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS;
 }
 
 void publishParticleLog(String log) {
