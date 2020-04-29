@@ -21,7 +21,7 @@ int SOLENOID = D7; // Will be set to DIGITAL_OUT
 
 int NETWORK_BUTTON = D2; // Tie low to trigger
 
-int STATUS_BUTTON = D3; // Tie low to trigger
+int REGISTER_BUTTON = D3; // Tie low to trigger
 
 // Total period of duty cycle.  If this value is 4 seconds and 
 // duty cycle is .5, the solenoid would be on for 2 seconds and
@@ -50,10 +50,13 @@ int DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS = 3000;
 // if -1, the DEC button is being pressed.
 int changeDirection = 0;
 
-// How long it has been since a button press has resulted in
+// How long it has been since an INC/DEC button press has resulted in
 // a value update.  This is useful, for example, when we are
 // holding down the button for 'repeat' updates.
 int lastValueUpdateMillis = -1;
+
+int lastRegisterButtonPressMillis = -1;
+int previousRegisterButton = LOW;
 
 // The position of the 'active' button.  It is assumed INC and DEC
 // buttons are mutually exclusive (e.g. 2 pole rocker switch)
@@ -62,6 +65,15 @@ int previousButtonPosition = LOW;
 // NET button is acive LOW
 bool shouldConnectToParticleCloud = true;
 bool networkConnected = false;
+
+// index by 0
+int currentRegister = 0;
+int REGISTER_COUNT = 5;
+char *registerLabels[] = {"Inhale Sec", 
+                          "I/E Ratio",
+                          "BPM",
+                          "Tidal Volume",
+                          "Vent Time"};
 
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
@@ -93,7 +105,7 @@ void setup() {
     pinMode(DEC_BUTTON, INPUT_PULLDOWN);
 
     pinMode(NETWORK_BUTTON, INPUT_PULLUP);
-    pinMode(STATUS_BUTTON, INPUT_PULLUP);
+    pinMode(REGISTER_BUTTON, INPUT_PULLUP);
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
@@ -111,22 +123,38 @@ void setup() {
 }
 
 void loop() {
-    checkStatusButton();
+    checkRegisterButton();
     checkNetworkButton();
+
     checkForLocalValueChange();
 
-    updateSolenoidState(getDutyCycle());
+    updateSolenoidState(getCurrentRegisterValue());
 
     clearDisplayIfNecessary();
 
     firstLoop = false;
-    delay(100); // save some trees
+    delay(50); // save some trees
 }
 
-void checkStatusButton() {
-    if (digitalRead(STATUS_BUTTON) == LOW ) { // ACTIVE LOW
-        displayDutyCycle();
+void checkRegisterButton() {
+    int currentRegisterButton = digitalRead(REGISTER_BUTTON);
+
+    if (currentRegisterButton == LOW) {
+        if (previousRegisterButton == HIGH) {
+            // Falling edge detected
+            lastRegisterButtonPressMillis = millis();
+
+            displayCurrentRegister();
+        } else {
+            // Level detected, see if we've held it long enough
+            if (millis() - lastRegisterButtonPressMillis >= LONG_PRESS_MILLIS) {
+                lastRegisterButtonPressMillis = millis();
+
+                changeRegister();
+            }
+        }
     }
+    previousRegisterButton = currentRegisterButton;;
 }
 
 void checkNetworkButton() {
@@ -141,6 +169,15 @@ void checkNetworkButton() {
     if (shouldConnectToParticleCloud) {
         connectToParticleCloud();
     }
+}
+
+void changeRegister() {
+    currentRegister += 1;
+    if (currentRegister == REGISTER_COUNT) {
+        currentRegister = 0;    
+    }
+
+    displayText(registerLabels[currentRegister]);
 }
 
 void checkForLocalValueChange() {
@@ -182,16 +219,16 @@ void checkForLocalValueChange() {
     previousButtonPosition = currentButtonPosition;
 
     if (changeReqValue > 0) {
-        updateDutyCycle(min(getDutyCycle() + changeReqValue, 100));
+        updateRegisterValue(min(getCurrentRegisterValue() + changeReqValue, 100));
     } else
     if (changeReqValue < 0) {
-        updateDutyCycle(max(getDutyCycle() + changeReqValue, 0));
+        updateRegisterValue(max(getCurrentRegisterValue() + changeReqValue, 0));
     }
 }
 
-int getDutyCycle() {
+int getCurrentRegisterValue() {
     uint8_t value;
-    EEPROM.get(0, value);
+    EEPROM.get(currentRegister, value);
     if(value == 0xFF) {
         // EEPROM was empty -> initialize value
         value = DEFAULT_DUTY_CYCLE;
@@ -207,29 +244,29 @@ int updateDutyCycleFromCloud(String _newDutyCycleString) {
     // Incoming will look like: ::on::44::
    _newDutyCycleString = _newDutyCycleString.substring(_newDutyCycleString.indexOf("on")+2);
 
-    return updateDutyCycle(getDutyCycleFromString(_newDutyCycleString));
+    return updateRegisterValue(getDutyCycleFromString(_newDutyCycleString));
 }
 
-int updateDutyCycle(int _newDutyCycle) {
-    if (_newDutyCycle > 100) _newDutyCycle = 100;
-    if (_newDutyCycle < 0) _newDutyCycle = 0;
+int updateRegisterValue(int _newRegisterValue) {
+    if (_newRegisterValue > 100) _newRegisterValue = 100;
+    if (_newRegisterValue < 0) _newRegisterValue = 0;
 
-    EEPROM.write(0, _newDutyCycle);
+    EEPROM.write(currentRegister, _newRegisterValue);
 
     // So it's available as Particle Cloud variable.
-    dutyCycleStringForCloud = renderDutyCycleStringForCloud(_newDutyCycle);
+    dutyCycleStringForCloud = renderDutyCycleStringForCloud(_newRegisterValue);
 
-    displayDutyCycle();
+    displayCurrentRegister();
 
-    publishParticleLog("DutyCycle changed to '" + String(_newDutyCycle) + "'.");
+    publishParticleLog("Register value changed to '" + String(_newRegisterValue) + "'.");
 
-    publishStateUpdateEvent(_newDutyCycle);
+    publishStateUpdateEvent(_newRegisterValue);
 
     return 1;
 }
 
-void displayDutyCycle() {
-    displayText("Duty Cycle is " + String(getDutyCycle()) + "%");
+void displayCurrentRegister() {
+    displayText(String(registerLabels[currentRegister]) + " is " + String(getCurrentRegisterValue()) + "%");
 }
 
 // :: <dutyCycle> ::
