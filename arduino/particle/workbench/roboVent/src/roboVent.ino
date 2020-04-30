@@ -67,13 +67,15 @@ bool shouldConnectToParticleCloud = true;
 bool networkConnected = false;
 
 // index by 0
-int currentRegister = 0;
 int REGISTER_COUNT = 5;
 char *registerLabels[] = {"Inhale Sec", 
                           "I/E Ratio",
                           "BPM",
-                          "Tidal Volume",
+                          "Tidal Vol",
                           "Vent Time"};
+
+// This is where we store WHICH register is current 
+int CURRENT_REGISTER_POSITION = REGISTER_COUNT;
 
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
@@ -123,8 +125,8 @@ void setup() {
 }
 
 void loop() {
-    checkRegisterButton();
     checkNetworkButton();
+    checkRegisterButton();
 
     checkForLocalValueChange();
 
@@ -134,27 +136,6 @@ void loop() {
 
     firstLoop = false;
     delay(50); // save some trees
-}
-
-void checkRegisterButton() {
-    int currentRegisterButton = digitalRead(REGISTER_BUTTON);
-
-    if (currentRegisterButton == LOW) {
-        if (previousRegisterButton == HIGH) {
-            // Falling edge detected
-            lastRegisterButtonPressMillis = millis();
-
-            displayCurrentRegister();
-        } else {
-            // Level detected, see if we've held it long enough
-            if (millis() - lastRegisterButtonPressMillis >= LONG_PRESS_MILLIS) {
-                lastRegisterButtonPressMillis = millis();
-
-                changeRegister();
-            }
-        }
-    }
-    previousRegisterButton = currentRegisterButton;;
 }
 
 void checkNetworkButton() {
@@ -171,13 +152,51 @@ void checkNetworkButton() {
     }
 }
 
-void changeRegister() {
+void checkRegisterButton() {
+    int currentRegisterButton = digitalRead(REGISTER_BUTTON); // active low
+
+    if (currentRegisterButton == LOW) {
+        if (previousRegisterButton == HIGH) {
+            // Falling edge detected
+            lastRegisterButtonPressMillis = millis();
+
+            displayCurrentRegister();
+        } else {
+            // Level detected, see if we've held it long enough
+            if (millis() - lastRegisterButtonPressMillis >= LONG_PRESS_MILLIS) {
+                lastRegisterButtonPressMillis = millis();
+
+                selectNextRegister();
+                displayCurrentRegister();
+            }
+        }
+    }
+    previousRegisterButton = currentRegisterButton;;
+}
+
+void selectNextRegister() {
+    int currentRegister = getCurrentRegister();
     currentRegister += 1;
     if (currentRegister == REGISTER_COUNT) {
         currentRegister = 0;    
     }
 
-    displayText(registerLabels[currentRegister]);
+    setCurrentRegister(currentRegister);
+}
+
+void setCurrentRegister(int currentRegister) {
+    EEPROM.write(CURRENT_REGISTER_POSITION, currentRegister);
+}
+
+int getCurrentRegister() {
+    uint8_t value;
+    EEPROM.get(CURRENT_REGISTER_POSITION, value);
+    if(value == 0xFF) {
+        // EEPROM was empty -> initialize value
+        value = 0;
+    }
+
+    return value;
 }
 
 void checkForLocalValueChange() {
@@ -228,7 +247,7 @@ void checkForLocalValueChange() {
 
 int getCurrentRegisterValue() {
     uint8_t value;
-    EEPROM.get(currentRegister, value);
+    EEPROM.get(getCurrentRegister(), value);
     if(value == 0xFF) {
         // EEPROM was empty -> initialize value
         value = DEFAULT_DUTY_CYCLE;
@@ -251,7 +270,7 @@ int updateRegisterValue(int _newRegisterValue) {
     if (_newRegisterValue > 100) _newRegisterValue = 100;
     if (_newRegisterValue < 0) _newRegisterValue = 0;
 
-    EEPROM.write(currentRegister, _newRegisterValue);
+    EEPROM.write(getCurrentRegister(), _newRegisterValue);
 
     // So it's available as Particle Cloud variable.
     dutyCycleStringForCloud = renderDutyCycleStringForCloud(_newRegisterValue);
@@ -266,7 +285,7 @@ int updateRegisterValue(int _newRegisterValue) {
 }
 
 void displayCurrentRegister() {
-    displayText(String(registerLabels[currentRegister]) + " is " + String(getCurrentRegisterValue()) + "%");
+    displayText(String(registerLabels[getCurrentRegister()]) + " is " + String(getCurrentRegisterValue()) + "%");
 }
 
 // :: <dutyCycle> ::
