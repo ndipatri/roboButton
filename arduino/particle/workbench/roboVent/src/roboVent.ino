@@ -17,7 +17,8 @@ Adafruit_SSD1306 display = Adafruit_SSD1306(128, 32, &Wire);
 
 int INC_BUTTON = D5; // Tie high to trigger
 int DEC_BUTTON = D6; // Tie high to trigger
-int SOLENOID = D7; // Will be set to DIGITAL_OUT
+int SOLENOID_1 = D4; // Will be set to DIGITAL_OUT
+int SOLENOID_2 = D7; // Will be set to DIGITAL_OUT
 
 int NETWORK_BUTTON = D2; // Tie low to trigger
 
@@ -101,7 +102,8 @@ void setup() {
     display.clearDisplay();
     display.display();
 
-    pinMode(SOLENOID, OUTPUT);
+    pinMode(SOLENOID_1, OUTPUT);
+    pinMode(SOLENOID_2, OUTPUT);
 
     pinMode(INC_BUTTON, INPUT_PULLDOWN);
     pinMode(DEC_BUTTON, INPUT_PULLDOWN);
@@ -130,12 +132,19 @@ void loop() {
 
     checkForLocalValueChange();
 
-    updateSolenoidState(getCurrentRegisterValue());
+    updateSolenoidState(calculateSolenoidDutyCycle());
 
     clearDisplayIfNecessary();
 
     firstLoop = false;
     delay(50); // save some trees
+}
+
+int calculateSolenoidDutyCycle() {
+    // TODO .. presumably, this would take all 5 register values and use 
+    // them to calculate the duty cycle of each solenoid
+
+    return getCurrentRegisterValue();
 }
 
 void checkNetworkButton() {
@@ -301,7 +310,7 @@ String renderDutyCycleStringForCloud(int dutyCycle) {
 
 void updateSolenoidState(int _dutyCycle) {
 
-    int solenoidState = digitalRead(SOLENOID);
+    int solenoidState = digitalRead(SOLENOID_1);
 
     int now = millis();
     if (nextSolenoidTransitionTime < 0) {
@@ -317,11 +326,19 @@ void updateSolenoidState(int _dutyCycle) {
             int millsOfOnTimeInCycle = (((float)_dutyCycle) / 100.0) * DUTY_CYCLE_PERIOD_MILLIS;
 
             if (solenoidState == LOW) {
-                digitalWrite(SOLENOID, HIGH);
+                digitalWrite(SOLENOID_1, HIGH);
+
+                // TODO for now.. eventually this would need its own 'updateSolenoidState()'
+                // function
+                //digitalWrite(SOLENOID_2, LOW);
 
                 nextSolenoidTransitionTime = now + millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
             } else {
-                digitalWrite(SOLENOID, LOW);
+                digitalWrite(SOLENOID_1, LOW);
+
+                // TODO for now.. eventually this would need its own 'updateSolenoidState()'
+                // function
+                //digitalWrite(SOLENOID_2, HIGH);
 
                 nextSolenoidTransitionTime = now + DUTY_CYCLE_PERIOD_MILLIS - millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
             }
