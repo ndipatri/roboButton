@@ -4,6 +4,7 @@ import kotlinx.coroutines.channels.ConflatedBroadcastChannel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+// Props to Mathew Inger for help on on this.
 
 class SharedResultSuspendFunction<T>(val block: suspend () -> T) {
     val checkMutex = Mutex(false)

@@ -330,7 +330,7 @@ void updateSolenoidState(int _dutyCycle) {
 
                 // TODO for now.. eventually this would need its own 'updateSolenoidState()'
                 // function
-                //digitalWrite(SOLENOID_2, LOW);
+                digitalWrite(SOLENOID_2, LOW);
 
                 nextSolenoidTransitionTime = now + millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
             } else {
@@ -338,7 +338,7 @@ void updateSolenoidState(int _dutyCycle) {
 
                 // TODO for now.. eventually this would need its own 'updateSolenoidState()'
                 // function
-                //digitalWrite(SOLENOID_2, HIGH);
+                digitalWrite(SOLENOID_2, HIGH);
 
                 nextSolenoidTransitionTime = now + DUTY_CYCLE_PERIOD_MILLIS - millsOfOnTimeInCycle - howFarOverOurEdgeMillis;
             }
