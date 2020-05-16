@@ -4,6 +4,8 @@
 #include <Adafruit_SSD1306.h>
 #include <FreeMono12pt7b.h>
 #include "Adafruit_MPRLS.h"
+#include <neopixel.h>
+
  
 Adafruit_SSD1306 display = Adafruit_SSD1306(128, 32, &Wire);
 
@@ -58,10 +60,20 @@ int lastMeasuredPSIValue;
 long nextPressureCheckTimeMillis = -1;
 long PRESSURE_SENSOR_POLL_INTERVAL_MILLIS = 5000;
 
+// How many PRESSURE_SENSOR_POLL_INTERVAL_MILLIS intervals we pump air
+// AFTER our pressure sensor has maxed out. 
+int postPumpCount = -1;
+int POLL_INTERVAL_POST_PUMP_COUNT = 3;
+
 // You dont *need* a reset and EOC pin for most uses, so we set to -1 and don't connect
 #define RESET_PIN  -1  // set to any GPIO pin # to hard-reset on begin()
 #define EOC_PIN    -1  // set to any GPIO pin to read end-of-conversion by pin
 Adafruit_MPRLS mpr = Adafruit_MPRLS(RESET_PIN, EOC_PIN);
+
+// When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
+// Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
+// example for more information on possible values.
+Adafruit_NeoPixel colorStrip = Adafruit_NeoPixel(8, PIXEL_PIN, WS2812B);
 
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
@@ -116,6 +128,8 @@ void setup() {
             delay(10);
         }
     }
+
+    colorStrip.begin();
 }
 
 void loop() {
@@ -124,7 +138,7 @@ void loop() {
 
     checkForLocalValueChange();
 
-    checkAndUpdatePressureIfNecessary(getCurrentSetPSIValue());
+    checkAndUpdatePressureIfNecessary();
 
     updateDisplayIfNecessary();
 
@@ -259,7 +273,7 @@ String renderPSIStringForCloud(int psi) {
     return "::on::" + String(psi) + "::";
 }
 
-void checkAndUpdatePressureIfNecessary(int _psi) {
+void checkAndUpdatePressureIfNecessary() {
 
     int currentPumpRelayState = digitalRead(PUMP_RELAY);
 
@@ -275,9 +289,18 @@ void checkAndUpdatePressureIfNecessary(int _psi) {
                 digitalWrite(PUMP_RELAY, HIGH);
             }
         } else {
-            // Target PSI acquired. Make sure pump is off
+            // Target PSI acquired.
+            //
+            // We will wait a specific number of PRESSURE_SENSOR_POLL_INTERVAL_MILLIS
+            // intervals and THEN turn off pump.  This is because our pressure sensor
+            // maxes out way below the desired PSI for launching ping pong balls!
             if (currentPumpRelayState == HIGH) {
-                digitalWrite(PUMP_RELAY, LOW);
+                if (postPumpCount >= POLL_INTERVAL_POST_PUMP_COUNT) {
+                    digitalWrite(PUMP_RELAY, LOW);
+                    postPumpCount = -1;
+                } else {
+                    postPumpCount += 1;
+                }
             }
         }
 
@@ -287,12 +310,16 @@ void checkAndUpdatePressureIfNecessary(int _psi) {
 
 void actuateLaunchRelay() {
     displayText("Fire!");
+    updateColorStrip(50, 0, 0); // red
 
     digitalWrite(LAUNCH_RELAY, HIGH);
 
     delay(500);
 
     digitalWrite(LAUNCH_RELAY, LOW);
+
+    delay(500);
+    updateColorStrip(0, 50, 0); // red
 }
 
 float measurePSI() {
@@ -344,6 +371,8 @@ void connectToParticleCloud() {
         return;
     } else if (WiFi.connecting()) {
         displayText("Connecting\n...");
+
+        updateColorStrip(50, 50, 0); // yellow
         delay(200);
 
         return;
@@ -359,6 +388,7 @@ void connectToParticleCloud() {
     } else {
         if (!networkConnected) {
             displayText("Connected.");
+            updateColorStrip(0, 50, 0); // green
             networkConnected = true;
         }
     }
@@ -406,4 +436,14 @@ void publishStateUpdateEvent(int psi) {
                      "rbState" + renderPSIStringForCloud(psi),
                      60,
                      PUBLIC);
+}
+
+void updateColorStrip(int red, int green, int blue) {
+    for(int i=0 ; i<8 ; i++){
+        // pixels.Color takes RGB values, from 0,0,0 up to 255,255,255
+        delay(30);
+        colorStrip.setPixelColor(i, colorStrip.Color(red,green,blue)); // Moderately bright green color.
+
+        colorStrip.show(); // This sends the updated pixel color to the hardware.
+    }
 }
