@@ -19,30 +19,13 @@ int PIXEL_PIN = D7;
 
 int NETWORK_BUTTON = D2; // Tie low to trigger
 
-int DEFAULT_PSI = 20;
-int MAX_PSI = 60;
-
-// How long, after which, a button press is considered 'LONG'
-int LONG_PRESS_MILLIS = 1000;
-
 // We need to expose our PSI as a Particle cloud String variable.
-String psiStringForCloud;
+String rangeStringForCloud;
 
 // Next display clear time. All messages are displayed only 
 // momentarily and we can't block while doing so.
 int nextDisplayClearTime = -1;
-int DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS = 3000;
-
-// If 0, no local change is being requested: neigher INC or DEC button
-// is being pressed.
-// If +1, the INC button is being pressed.
-// if -1, the DEC button is being pressed.
-int changeDirection = 0;
-
-// How long it has been since an INC/DEC button press has resulted in
-// a value update.  This is useful, for example, when we are
-// holding down the button for 'repeat' updates.
-int lastValueUpdateMillis = -1;
+int DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS = 4000;
 
 // The position of the 'active' button.  It is assumed INC and DEC
 // buttons are mutually exclusive (e.g. 2 pole rocker switch)
@@ -58,12 +41,20 @@ int lastMeasuredPSIValue;
 
 // We don't want to poll the pressure sensor every cycle
 long nextPressureCheckTimeMillis = -1;
-long PRESSURE_SENSOR_POLL_INTERVAL_MILLIS = 5000;
+long PRESSURE_SENSOR_POLL_INTERVAL_MILLIS = 8000;
+int MAX_PRESSURE_ESCAPE_VALUE = 100;
 
 // How many PRESSURE_SENSOR_POLL_INTERVAL_MILLIS intervals we pump air
 // AFTER our pressure sensor has maxed out. 
 int postPumpCount = -1;
-int POLL_INTERVAL_POST_PUMP_COUNT = 3;
+
+int MAX_POST_PUMP_COUNT = 3;
+int MIN_POST_PUMP_COUNT = 1;
+
+// The number of 'post pumps' defines our range.
+char *rangeLabels[] = {"Short", 
+                       "Medium",
+                       "Long"};
 
 // You dont *need* a reset and EOC pin for most uses, so we set to -1 and don't connect
 #define RESET_PIN  -1  // set to any GPIO pin # to hard-reset on begin()
@@ -110,11 +101,11 @@ void setup() {
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
-    Particle.variable("state", psiStringForCloud);
+    Particle.variable("state", rangeStringForCloud);
 
     // Remote Particle Cloud clients can make functions calls against this device
     // while it is connected.
-    Particle.function("updateState", updateSetPSIFromCloud);
+    Particle.function("updateState", updateRangeFromCloud);
 
     // A new device is coming online, time for clients to
     // synchronize. This presumably will prompt any listening
@@ -178,21 +169,18 @@ void checkForLocalValueChange() {
     int currentIncButton = digitalRead(INC_BUTTON);
     int currentDecButton = digitalRead(DEC_BUTTON);
 
-    if (currentIncButton == HIGH) {
-        changeDirection = +1;
-    } else 
-    if (currentDecButton == HIGH) {
-        changeDirection = -1;
-    }
-
     // It is assumed INC and DEC buttons are mutually exclusive 
     // (e.g. 2 pole rocker switch.. For this reason, we can
     // treat them as a single input
-    int currentButtonPosition;
-    if (changeDirection > 0) {
-        currentButtonPosition = currentIncButton;
-    } else {
-        currentButtonPosition = currentDecButton;
+    int currentButtonPosition = LOW;
+    int changeDirection = 0;
+    if (currentIncButton == HIGH) {
+        changeDirection = +1;
+        currentButtonPosition = HIGH;
+    } else 
+    if (currentDecButton == HIGH) {
+        changeDirection = -1;
+        currentButtonPosition = HIGH;
     }
 
     int changeReqValue = 0;
@@ -200,77 +188,77 @@ void checkForLocalValueChange() {
         if (previousButtonPosition == LOW) {
             // Rising edge detected
             changeReqValue = changeDirection;    
-            lastValueUpdateMillis = millis();
-        } else {
-            // Level detected, see if we've held it long enough
-            if (millis() - lastValueUpdateMillis >= LONG_PRESS_MILLIS) {
-                changeReqValue = changeDirection * 5;    
-                lastValueUpdateMillis = millis();
-            }
         }
     }
     previousButtonPosition = currentButtonPosition;
 
+    int currentRangeValue = getCurrentRangeValue();
     if (changeReqValue > 0) {
-        updateSetPSIValue(min(getCurrentSetPSIValue() + changeReqValue, MAX_PSI));
+        // increase requested
+        if (currentRangeValue == MAX_POST_PUMP_COUNT) {
+            updateRangeValue(MIN_POST_PUMP_COUNT);
+        } else {
+            updateRangeValue(currentRangeValue + 1);
+        }
     } else
     if (changeReqValue < 0) {
-        updateSetPSIValue(max(getCurrentSetPSIValue() + changeReqValue, 0));
+        // decrease requested
+        if (currentRangeValue == MIN_POST_PUMP_COUNT) {
+            updateRangeValue(MAX_POST_PUMP_COUNT);
+        } else {
+            updateRangeValue(currentRangeValue - 1);
+        }
     }
 }
 
-int getCurrentSetPSIValue() {
+int getCurrentRangeValue() {
     uint8_t value;
     EEPROM.get(0, value);
     if(value == 0xFF) {
         // EEPROM was empty -> initialize value
-        value = DEFAULT_PSI;
+        value = MIN_POST_PUMP_COUNT;
     }
 
-    return value;
+    return (int)value;
 }
 
-int updateSetPSIFromCloud(String _newPSIString) {
-    publishParticleLog("Incoming call to update PSI to '" + _newPSIString + "'.");
+int updateRangeFromCloud(String _newRangeString) {
+    publishParticleLog("Incoming call to update Range to '" + _newRangeString + "'.");
 
     // HACK ALERT
-    // Incoming will look like: ::on::44::
-   _newPSIString = _newPSIString.substring(_newPSIString.indexOf("on")+2);
+    // Incoming will look like: ::on::2::
+   _newRangeString = _newRangeString.substring(_newRangeString.indexOf("on")+2);
 
-    return updateSetPSIValue(getPSIFromString(_newPSIString));
+    return updateRangeValue(getRangeFromString(_newRangeString));
 }
 
-int updateSetPSIValue(int _newPSIValue) {
-    if (_newPSIValue > MAX_PSI) _newPSIValue = MAX_PSI;
-    if (_newPSIValue < 0) _newPSIValue = 0;
+int updateRangeValue(int _newRangeValue) {
+    if (_newRangeValue > MAX_POST_PUMP_COUNT) _newRangeValue = MAX_POST_PUMP_COUNT;
+    if (_newRangeValue < MIN_POST_PUMP_COUNT) _newRangeValue = MIN_POST_PUMP_COUNT;
 
-    EEPROM.write(0, _newPSIValue);
+    EEPROM.write(0, _newRangeValue);
 
     // So it's available as Particle Cloud variable.
-    psiStringForCloud = renderPSIStringForCloud(_newPSIValue);
+    rangeStringForCloud = renderRangeStringForCloud(_newRangeValue);
 
-    displaySetPSI();
+    displayText("Range set to " + String(rangeLabels[getCurrentRangeValue()-1]));
 
-    publishParticleLog("PSI set to '" + String(_newPSIValue) + "'.");
+    publishParticleLog("Range set to '" + String(_newRangeValue) + "'.");
 
-    publishStateUpdateEvent(_newPSIValue);
+    publishStateUpdateEvent(_newRangeValue);
 
     return 1;
 }
 
-void displaySetPSI() {
-    displayText("PSI set to " + String(getCurrentSetPSIValue()));
+// :: <Range> ::
+int getRangeFromString(String rangeString) {
+    int endIndex = rangeString.indexOf("::", 2);
+
+    return rangeString.substring(2, endIndex).toInt();
 }
 
-// :: <PSI> ::
-int getPSIFromString(String psiString) {
-    int endIndex = psiString.indexOf("::", 2);
-
-    return psiString.substring(2, endIndex).toInt();
-}
-
-String renderPSIStringForCloud(int psi) {
-    return "::on::" + String(psi) + "::";
+String renderRangeStringForCloud(int range) {
+    return "::on::" + String(range) + "::";
 }
 
 void checkAndUpdatePressureIfNecessary() {
@@ -280,10 +268,16 @@ void checkAndUpdatePressureIfNecessary() {
     long now = millis();
 
     if (nextPressureCheckTimeMillis <= now) {
+
+        if (currentPumpRelayState == HIGH) {
+            updateColorStrip(50, 50, 0); // yellow
+            displayText("Pumping...");
+        }   
+
         // time to check pressure!
         float currentPSI = measurePSI();
 
-        if (currentPSI < getCurrentSetPSIValue()) {
+        if (currentPSI < MAX_PRESSURE_ESCAPE_VALUE) {
             // PSI is below target. Make sure we're pumping air! 
             if (currentPumpRelayState == LOW) {
                 digitalWrite(PUMP_RELAY, HIGH);
@@ -295,7 +289,8 @@ void checkAndUpdatePressureIfNecessary() {
             // intervals and THEN turn off pump.  This is because our pressure sensor
             // maxes out way below the desired PSI for launching ping pong balls!
             if (currentPumpRelayState == HIGH) {
-                if (postPumpCount >= POLL_INTERVAL_POST_PUMP_COUNT) {
+                if (postPumpCount >= getCurrentRangeValue()) {
+                    updateColorStrip(0, 50, 0); // green
                     digitalWrite(PUMP_RELAY, LOW);
                     postPumpCount = -1;
                 } else {
@@ -327,7 +322,7 @@ float measurePSI() {
     
     // If the sensor goes above 30psi, it returns 0.
     if (measuredPSIValue == 0) {
-        measuredPSIValue = 100; // escape value indicating over 30psi
+        measuredPSIValue = MAX_PRESSURE_ESCAPE_VALUE; // escape value indicating over 30psi
     }
 
     // The device returns 14psi if at atmosphere, we want it to read
@@ -336,20 +331,20 @@ float measurePSI() {
 
     delay(200);
 
-    displayPSI(lastMeasuredPSIValue);
-
     return measuredPSIValue;
 }
 
-void displayPSI(int measuredPSI) {
+void displayIdleText() {
 
-    String measuredPSIString = "PSI is " + String(measuredPSI);
+    String displayString = "PSI is " + String(lastMeasuredPSIValue);
 
-    if (measuredPSI > 30) {
-        measuredPSIString = "PSI is >30";
+    if (lastMeasuredPSIValue > 30) {
+        displayString = "PSI is >30";
     }
 
-    displayText(measuredPSIString);
+    displayString += "  (" + String(rangeLabels[getCurrentRangeValue()-1]) + ")";
+
+    displayText(displayString);
 }
 
 void displayConnectedNetwork() {
@@ -397,13 +392,19 @@ void connectToParticleCloud() {
     Particle.process();
 }
 
+bool isDisplayBusy() {
+    return nextDisplayClearTime > 0;
+}
+
 void updateDisplayIfNecessary() {
     if (nextDisplayClearTime > 0 && nextDisplayClearTime < millis()) {
         display.clearDisplay();
         display.display();
         nextDisplayClearTime = -1;
 
-        displayPSI(lastMeasuredPSIValue);
+        if (!isDisplayBusy()) {
+            displayIdleText();
+        }
     }
 }
 
@@ -433,7 +434,7 @@ void publishStateUpdateEvent(int psi) {
     // clients need to update their state representation
     // for this particle!
     Particle.publish("rbState",
-                     "rbState" + renderPSIStringForCloud(psi),
+                     "rbState" + renderRangeStringForCloud(psi),
                      60,
                      PUBLIC);
 }
