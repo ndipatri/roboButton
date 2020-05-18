@@ -86,9 +86,19 @@ SYSTEM_MODE(MANUAL);
 
 bool firstLoop = true;
 
+// Pressure Sensor
+#define _SFM4100_I2C_ADDR_ 0x01 //I2C address!
+#define _SFM4100_DATAREQ_ 0xF1
+#define CRC_POLYNOMIAL 0x131
+int nextPressureCheckTimeMillis = -1;
+int PRESSURE_CHECK_INTERVAL_MILLIS = 5000;
+int latestPressurePSIValue = 0;
+
 SerialDebugOutput debugOutput(57600);
 
 void setup() {
+    Wire.begin();
+
     // SSD1306_SWITCHCAPVCC = generate display voltage from 3.3V internally
     display.begin(SSD1306_SWITCHCAPVCC, 0x3C); // Address 0x3C for 128x32
 
@@ -134,15 +144,35 @@ void loop() {
 
     updateSolenoidState(calculateSolenoidDutyCycle());
 
+    checkPressureSensor();
+
     clearDisplayIfNecessary();
 
     firstLoop = false;
     delay(50); // save some trees
 }
 
+void checkPressureSensor() {
+    int now = millis();
+
+    if (nextPressureCheckTimeMillis < 0 || now - nextPressureCheckTimeMillis >= 0) {
+        latestPressurePSIValue = readPressureFromSensor();
+
+        if (latestPressurePSIValue > 60000) {
+            // throw out.. Not sure where this is coming from
+            return;
+        }
+        displayText("Pressure  is " + String(latestPressurePSIValue));
+
+        nextPressureCheckTimeMillis = now + PRESSURE_CHECK_INTERVAL_MILLIS; 
+    }
+}
+
+
 int calculateSolenoidDutyCycle() {
-    // TODO .. presumably, this would take all 5 register values and use 
-    // them to calculate the duty cycle of each solenoid
+    // TODO .. presumably, this would take all 5 register values and the 
+    // latest pressure sensor reading and use them to calculate the 
+    // duty cycle of each solenoid
 
     return getCurrentRegisterValue();
 }
@@ -425,4 +455,55 @@ void publishStateUpdateEvent(int dutyCycle) {
                      "rbState" + renderDutyCycleStringForCloud(dutyCycle),
                      60,
                      PUBLIC);
+}
+
+int readPressureFromSensor() {
+    uint8_t flowData[2];
+    uint8_t checkSum;
+  
+    //Request a measurement
+    Wire.beginTransmission(_SFM4100_I2C_ADDR_);
+  
+    //Request data
+    Wire.write(_SFM4100_DATAREQ_);
+  
+    //Close the request
+    Wire.endTransmission();
+  
+    //Now read a response
+    Wire.requestFrom(_SFM4100_I2C_ADDR_, 3);
+    flowData[0] = Wire.read();
+    flowData[1] = Wire.read();
+    checkSum = Wire.read();
+    
+    //Do the checksum
+    if (checkCRC(flowData, 0x02, checkSum)) {
+        return flowData[1] | (flowData[0] << 8);
+    } else {
+        return -1;
+    }
+}
+
+boolean checkCRC(uint8_t data[], uint8_t nBytes, uint8_t checkSum) {
+    uint8_t crc = 0;
+    uint8_t byteCount;
+  
+    for (byteCount=0;byteCount < nBytes;byteCount++) {
+        crc ^= (data[byteCount]);
+    
+        for (uint8_t bit = 8; bit > 0; --bit) {
+            if (crc & 0x80) {
+                crc = (crc << 1) ^ CRC_POLYNOMIAL;
+            }
+            else {
+                crc = (crc << 1);
+            }
+        }
+    }
+  
+    if (crc != checkSum) {
+        return false;
+    }
+  
+    return true;
 }
