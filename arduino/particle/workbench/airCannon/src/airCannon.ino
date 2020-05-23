@@ -20,7 +20,16 @@ int PIXEL_PIN = D7;
 int NETWORK_BUTTON = D2; // Tie low to trigger
 
 // We need to expose our PSI as a Particle cloud String variable.
-String rangeStringForCloud;
+// ::<range as int>::
+// e.g. ::2::
+String configStringForCloud;
+
+// We need to expose our current state as a Particle cloud String variable.
+// ::<state as String>::
+// e.g. ::on::
+String stateStringForCloud;
+String ON_STATE_VALUE = "on";
+String OFF_STATE_VALUE = "off";
 
 // Next display clear time. All messages are displayed only 
 // momentarily and we can't block while doing so.
@@ -50,6 +59,8 @@ int postPumpCount = -1;
 
 int MAX_POST_PUMP_COUNT = 3;
 int MIN_POST_PUMP_COUNT = 1;
+
+int CONFIG_EEPROM_LOCATION = 1;
 
 // The number of 'post pumps' defines our range.
 char *rangeLabels[] = {"Short", 
@@ -101,11 +112,13 @@ void setup() {
 
     // Remote Particle Cloud clients can retrieve this variable
     // while this device is connected.
-    Particle.variable("state", rangeStringForCloud);
+    Particle.variable("state", stateStringForCloud);
+    Particle.variable("config", configStringForCloud);
 
     // Remote Particle Cloud clients can make functions calls against this device
     // while it is connected.
-    Particle.function("updateState", updateRangeFromCloud);
+    Particle.function("updateState", updateStateFromCloud);
+    Particle.function("updateConfig", updateConfigFromCloud);
 
     // A new device is coming online, time for clients to
     // synchronize. This presumably will prompt any listening
@@ -157,7 +170,7 @@ void checkLaunchButton() {
     if (currentLaunchButton == HIGH) {
         if (previousLaunchButton == LOW) {
             // Rising edge detected
-            actuateLaunchRelay();
+            momentaryTriggerAirCannon();
         }
     }
 
@@ -196,6 +209,8 @@ void checkForLocalValueChange() {
     if (changeReqValue > 0) {
         // increase requested
         if (currentRangeValue == MAX_POST_PUMP_COUNT) {
+            // since we're updating local value, we want
+            // to publish change to cloud
             updateRangeValue(MIN_POST_PUMP_COUNT);
         } else {
             updateRangeValue(currentRangeValue + 1);
@@ -204,6 +219,8 @@ void checkForLocalValueChange() {
     if (changeReqValue < 0) {
         // decrease requested
         if (currentRangeValue == MIN_POST_PUMP_COUNT) {
+            // since we're updating local value, we want
+            // to publish change to cloud
             updateRangeValue(MAX_POST_PUMP_COUNT);
         } else {
             updateRangeValue(currentRangeValue - 1);
@@ -213,7 +230,7 @@ void checkForLocalValueChange() {
 
 int getCurrentRangeValue() {
     uint8_t value;
-    EEPROM.get(0, value);
+    EEPROM.get(CONFIG_EEPROM_LOCATION, value);
     if(value == 0xFF) {
         // EEPROM was empty -> initialize value
         value = MIN_POST_PUMP_COUNT;
@@ -222,43 +239,86 @@ int getCurrentRangeValue() {
     return (int)value;
 }
 
-int updateRangeFromCloud(String _newRangeString) {
+// Incoming will look like: ::2::
+int updateConfigFromCloud(String _newRangeString) {
     publishParticleLog("Incoming call to update Range to '" + _newRangeString + "'.");
 
-    // HACK ALERT
-    // Incoming will look like: ::on::2::
-   _newRangeString = _newRangeString.substring(_newRangeString.indexOf("on")+2);
+    updateRangeValue(getRangeFromString(_newRangeString));
 
-    return updateRangeValue(getRangeFromString(_newRangeString));
+    return 1;
+}
+
+// Incoming will look like: ::on::
+int updateStateFromCloud(String _newStateString) {
+    publishParticleLog("Incoming call to update State to '" + _newStateString + "'.");
+
+    String requestedState = getStateFromString(_newStateString);
+
+    // For airCannon, we only care about 'on' state as this is a 
+    // momentary trigger
+    if (requestedState == ON_STATE_VALUE) {
+        momentaryTriggerAirCannon();
+    }
+
+    return 1;
 }
 
 int updateRangeValue(int _newRangeValue) {
     if (_newRangeValue > MAX_POST_PUMP_COUNT) _newRangeValue = MAX_POST_PUMP_COUNT;
     if (_newRangeValue < MIN_POST_PUMP_COUNT) _newRangeValue = MIN_POST_PUMP_COUNT;
 
-    EEPROM.write(0, _newRangeValue);
+    EEPROM.write(CONFIG_EEPROM_LOCATION, _newRangeValue);
 
     // So it's available as Particle Cloud variable.
-    rangeStringForCloud = renderRangeStringForCloud(_newRangeValue);
+    configStringForCloud = renderRangeStringForCloud(_newRangeValue);
 
-    displayText("Range set to " + String(rangeLabels[getCurrentRangeValue()-1]));
+    displayText("Range set to " + String(rangeLabels[_newRangeValue-1]));
 
     publishParticleLog("Range set to '" + String(_newRangeValue) + "'.");
 
-    publishStateUpdateEvent(_newRangeValue);
+    // We publish so the remote client can confirm their change
+    // wa successful
+    publishConfigUpdateEvent(_newRangeValue);
 
-    return 1;
+    return _newRangeValue;
+}
+
+void updateStateValue(String _newStateValue) {
+
+    // So it's available as Particle Cloud variable.
+    stateStringForCloud = renderStateStringForCloud(_newStateValue);
+
+    publishParticleLog("State set to '" + _newStateValue + "'.");
+
+    // We publish so the remote client can confirm their change
+    // wa successful
+    publishStateUpdateEvent(String(_newStateValue));
 }
 
 // :: <Range> ::
+// e.g. ::2::
 int getRangeFromString(String rangeString) {
     int endIndex = rangeString.indexOf("::", 2);
 
+    // e.g. 2 
     return rangeString.substring(2, endIndex).toInt();
 }
 
+// :: <State> ::
+// e.g. ::on::
+String getStateFromString(String stateString) {
+    int endIndex = stateString.indexOf("::", 2);
+
+    // e.g. on
+    return stateString.substring(2, endIndex);
+}
+
 String renderRangeStringForCloud(int range) {
-    return "::on::" + String(range) + "::";
+    return "::" + String(range) + "::";
+}
+
+String renderStateStringForCloud(String state) {
+    return "::" + String(state) + "::";
 }
 
 void checkAndUpdatePressureIfNecessary() {
@@ -303,18 +363,22 @@ void checkAndUpdatePressureIfNecessary() {
     } 
 }
 
-void actuateLaunchRelay() {
+void momentaryTriggerAirCannon() {
+
+    updateStateValue(ON_STATE_VALUE);
+
     displayText("Fire!");
     updateColorStrip(50, 0, 0); // red
 
     digitalWrite(LAUNCH_RELAY, HIGH);
 
-    delay(500);
+    delay(2000);
 
     digitalWrite(LAUNCH_RELAY, LOW);
 
-    delay(500);
     updateColorStrip(0, 50, 0); // red
+
+    updateStateValue(OFF_STATE_VALUE);
 }
 
 float measurePSI() {
@@ -430,11 +494,20 @@ void publishParticleLog(String log) {
     INFO(log);
 }
 
-void publishStateUpdateEvent(int psi) {
+void publishStateUpdateEvent(String state) {
     // clients need to update their state representation
     // for this particle!
     Particle.publish("rbState",
-                     "rbState" + renderRangeStringForCloud(psi),
+                     "rbState" + renderStateStringForCloud(state),
+                     60,
+                     PUBLIC);
+}
+
+void publishConfigUpdateEvent(int range) {
+    // clients need to update their config representation
+    // for this particle!
+    Particle.publish("rbConfig",
+                     "rbConfig" + renderRangeStringForCloud(range),
                      60,
                      PUBLIC);
 }
