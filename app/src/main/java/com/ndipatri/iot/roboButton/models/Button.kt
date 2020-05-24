@@ -35,6 +35,8 @@ open class Button() : RealmObject() {
             lastStateChangeRequested = Date()
         }
 
+    var config: Map<String, String> = HashMap()
+
     var lastStateChangeRequested: Date? = null
 
     val isEnabled: Boolean

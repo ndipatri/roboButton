@@ -20,8 +20,8 @@ int PIXEL_PIN = D7;
 int NETWORK_BUTTON = D2; // Tie low to trigger
 
 // We need to expose our PSI as a Particle cloud String variable.
-// ::<range as int>::
-// e.g. ::2::
+// ::<Range Label>::<Range Value::
+// e.g. ::Range::2::
 String configStringForCloud;
 
 // We need to expose our current state as a Particle cloud String variable.
@@ -239,11 +239,16 @@ int getCurrentRangeValue() {
     return (int)value;
 }
 
-// Incoming will look like: ::2::
+// Incoming will look like: ::Range::2::
 int updateConfigFromCloud(String _newRangeString) {
     publishParticleLog("Incoming call to update Range to '" + _newRangeString + "'.");
 
-    updateRangeValue(getRangeFromString(_newRangeString));
+    int startIndex = _newRangeString.indexOf("Range") + String("Range::").length;
+    int endIndex = _newRangeString.indexOf("::", startIndex);
+
+    int newRange = _newRangeString.substring(startIndex, endIndex).toInt();
+
+    updateRangeValue(newRange);
 
     return 1;
 }
@@ -252,7 +257,8 @@ int updateConfigFromCloud(String _newRangeString) {
 int updateStateFromCloud(String _newStateString) {
     publishParticleLog("Incoming call to update State to '" + _newStateString + "'.");
 
-    String requestedState = getStateFromString(_newStateString);
+    int endIndex = _newStateString.indexOf("::", 2);
+    String requestedState = _newStateString.substring(2, endIndex);
 
     // For airCannon, we only care about 'on' state as this is a 
     // momentary trigger
@@ -295,26 +301,8 @@ void updateStateValue(String _newStateValue) {
     publishStateUpdateEvent(String(_newStateValue));
 }
 
-// :: <Range> ::
-// e.g. ::2::
-int getRangeFromString(String rangeString) {
-    int endIndex = rangeString.indexOf("::", 2);
-
-    // e.g. 2 
-    return rangeString.substring(2, endIndex).toInt();
-}
-
-// :: <State> ::
-// e.g. ::on::
-String getStateFromString(String stateString) {
-    int endIndex = stateString.indexOf("::", 2);
-
-    // e.g. on
-    return stateString.substring(2, endIndex);
-}
-
 String renderRangeStringForCloud(int range) {
-    return "::" + String(range) + "::";
+    return "::Range::" + String(range) + "::";
 }
 
 String renderStateStringForCloud(String state) {

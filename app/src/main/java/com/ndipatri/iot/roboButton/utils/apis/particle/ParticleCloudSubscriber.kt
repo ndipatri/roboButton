@@ -112,31 +112,36 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
         } else {
 
-            // Our cloud event is specific enough that we can simply createOrUpdate our local cache
-            // directly.
+            // updating specific button..
             val realm = Realm.getDefaultInstance()
             val existingButton = Button.getButtonById(realm, particleEvent!!.deviceId)
-            realm.close()
 
             if (null != existingButton) {
 
-                val thisRealm = Realm.getDefaultInstance()
-                val updatedButton = Button.getButtonById(thisRealm, particleEvent.deviceId)
+                ParticleCloudSDK.getCloud().getDevice(particleEvent.deviceId).apply {
+                    val renderedButton = this.toButton()
 
-                thisRealm.executeTransaction { realm1 ->
-                    updateButtonWithCompositeState(updatedButton, particleEvent.dataPayload!!)
-                    realm1.copyToRealmOrUpdate(updatedButton!!)
+                    Log.d("Rendered Button: '$renderedButton'.")
+
+                    // We need to copy over all locally persisted information onto new set
+                    // of buttons from cloud..
+                    // These cloud buttons are un-attached to Realm...
+                    val localButton = Button.getButtonById(realm, renderedButton.id!!)
+                    if (null != localButton) {
+                        renderedButton.associatedBeacon = localButton.associatedBeacon
+                        renderedButton.isAutoMode = localButton.isAutoMode
+                    }
+
+                    realm.executeTransaction { realm1 -> realm1.copyToRealmOrUpdate(renderedButton) }
                 }
-
-                Log.d("Local button updated with new state '" + updatedButton!!.state + "'.")
-
-                thisRealm.close()
 
                 // NJD TODO - not the right place for this.. just wnated to see it work.
                 // too 'deep'... ParticleCloudHelper shouldn't have knwledge of this Slice...
                 Log.d("Notifying SliceProvider change just in case ...")
                 context.contentResolver.notifyChange(RoboSliceProvider.ALL_BUTTONS_URI, null)
             }
+
+            realm.close()
         }
     }
 
@@ -185,13 +190,18 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
         if (isConnected) {
             Log.d("Available variables for $name is '$variables'.")
             if (variables.containsKey("state")) {
-                var compositeState = ""
                 try {
-                    compositeState = getStringVariable("state")
+                    val compositeState = getStringVariable("state")
 
                     Log.d("Composite state for '$name' is '$compositeState'. ")
 
                     updateButtonWithCompositeState(renderedButton, compositeState)
+
+                    val compositeConfig = getStringVariable("config")
+
+                    Log.d("Composite config for '$name' is '$compositeConfig'. ")
+
+                    updateButtonWithCompositeConfig(renderedButton, compositeConfig)
                 } catch (ex: NullPointerException) {
                     Log.d("State variable is null! Skipping Button...")
                 }
@@ -211,11 +221,32 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
         // NJD TODO - eventually we might bring other comopsite data in (e.g. state2? or
         // analog range values for servos
-        val payloadArray = compositeState.split("::".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+        val updatedState = compositeState.split("::")[1]
 
-        Log.d("Updating Button with Payload: $compositeState.")
+        Log.d("Updating Button with state: $updatedState.")
 
-        button!!.state = payloadArray[1]
+        button!!.state = updatedState
+    }
+
+    // Config looks like:
+    // ::<configLabel1>::<configValue1>::<configLabel2>::<configValue2>:: ...
+    private fun updateButtonWithCompositeConfig(button: Button?, compositeConfig: String) {
+
+        val configMap = HashMap<String, String>()
+
+        compositeConfig
+            .trim {
+                it == ':'
+            }
+            .split("::")
+            .chunked(2)
+            .forEach {
+                configMap.put(it[0], it[1])
+            }
+
+        Log.d("Updating Button with config: $configMap.")
+
+        button!!.config = configMap
     }
 
     enum class CloudEventType {
