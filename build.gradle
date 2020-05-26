@@ -49,7 +49,7 @@ subprojects {
 
         dependencies {
             classpath 'com.android.tools.build:gradle:3.6.1'
-            classpath "io.realm:realm-gradle-plugin:5.14.0"
+            classpath "io.realm:realm-gradle-plugin:6.0.2"
             classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$KOTLIN_VERSION"
             classpath 'com.google.gms:google-services:4.2.0'
             classpath "androidx.navigation:navigation-safe-args-gradle-plugin:2.1.0"

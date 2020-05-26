@@ -4,6 +4,7 @@ package com.ndipatri.iot.roboButton.utils.apis.particle
 import android.content.Context
 import com.ndipatri.iot.roboButton.R
 import com.ndipatri.iot.roboButton.models.Button
+import com.ndipatri.iot.roboButton.models.Config
 import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import com.ndipatri.iot.roboButton.utils.SharedResultSuspendFunction
@@ -232,21 +233,19 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
     // ::<configLabel1>::<configValue1>::<configLabel2>::<configValue2>:: ...
     private fun updateButtonWithCompositeConfig(button: Button?, compositeConfig: String) {
 
-        val configMap = HashMap<String, String>()
+        button!!.config.clear()
 
         compositeConfig
             .trim {
                 it == ':'
             }
             .split("::")
-            .chunked(2)
+            .chunked(2) // e.g. ["configLabel", "configValue"]
             .forEach {
-                configMap.put(it[0], it[1])
+                button!!.config.add(Config(it[0], it[1]))
             }
 
-        Log.d("Updating Button with config: $configMap.")
-
-        button!!.config = configMap
+        Log.d("Updating Button with config: ${button!!.config}.")
     }
 
     enum class CloudEventType {

@@ -1,12 +1,11 @@
 package com.ndipatri.iot.roboButton.models
 
-import com.ndipatri.iot.roboButton.enums.ButtonMode
 import com.ndipatri.iot.roboButton.enums.ButtonState
 import com.ndipatri.iot.roboButton.utils.RoboLogger
 import io.realm.Realm
+import io.realm.RealmList
 import io.realm.RealmObject
 import io.realm.RealmResults
-import io.realm.annotations.Ignore
 import io.realm.annotations.PrimaryKey
 import java.io.File
 import java.util.*
@@ -35,7 +34,7 @@ open class Button() : RealmObject() {
             lastStateChangeRequested = Date()
         }
 
-    var config: Map<String, String> = HashMap()
+    var config: RealmList<Config> = RealmList()
 
     var lastStateChangeRequested: Date? = null
 
@@ -98,7 +97,7 @@ open class Button() : RealmObject() {
     }
 
     override fun toString(): String {
-        return "Button(id=$id, name='$name', isAutoMode=$isAutoMode, associatedBeacon=$associatedBeacon, state='$state', lastStateChangeRequested=$lastStateChangeRequested)"
+        return "Button(id=$id, name='$name', isAutoMode=$isAutoMode, associatedBeacon=$associatedBeacon, state='$state', config='${config}', lastStateChangeRequested=$lastStateChangeRequested)"
     }
 
     companion object {

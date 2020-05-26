@@ -134,6 +134,9 @@ void setup() {
     }
 
     colorStrip.begin();
+
+    stateStringForCloud = renderStateStringForCloud(OFF_STATE_VALUE);
+    configStringForCloud = renderRangeStringForCloud(getCurrentRangeValue());
 }
 
 void loop() {
@@ -241,9 +244,9 @@ int getCurrentRangeValue() {
 
 // Incoming will look like: ::Range::2::
 int updateConfigFromCloud(String _newRangeString) {
-    publishParticleLog("Incoming call to update Range to '" + _newRangeString + "'.");
+   publishParticleLog("Incoming call to update Range to '" + _newRangeString + "'.");
 
-    int startIndex = _newRangeString.indexOf("Range") + String("Range::").length;
+    int startIndex = _newRangeString.indexOf("Range") + 7; // Range:: = 7
     int endIndex = _newRangeString.indexOf("::", startIndex);
 
     int newRange = _newRangeString.substring(startIndex, endIndex).toInt();

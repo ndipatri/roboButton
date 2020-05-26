@@ -159,10 +159,9 @@ class ParticleCloudHelper(private val context: Context) {
         return if (config.isEmpty()) {
             null
         } else {
-            config.keys
-                    .fold("::") { payload, currentKey ->
-                        payload.plus(currentKey.plus("::${config[currentKey]}::"))
-                    }
+            config.fold("::") { payload, currentConfig ->
+                    payload.plus(currentConfig.name.plus("::${currentConfig.value}::"))
+                  }
         }
     }
 
@@ -178,7 +177,9 @@ class ParticleCloudHelper(private val context: Context) {
             }
             oldButton.isAutoMode = updatedButton.isAutoMode
             oldButton.state = updatedButton.state
-            oldButton.config = updatedButton.config
+
+            oldButton.config.clear()
+            oldButton.config.addAll(updatedButton.config)
 
             // We store state locally and display this until we get an
             // acknowledgement via Particle event.
