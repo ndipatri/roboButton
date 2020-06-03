@@ -241,8 +241,11 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
             }
             .split("::")
             .chunked(2) // e.g. ["configLabel", "configValue"]
+            .map {
+                Config(it[0], it[1])
+            }
             .forEach {
-                button!!.config.add(Config(it[0], it[1]))
+                button!!.config.add(it)
             }
 
         Log.d("Updating Button with config: ${button!!.config}.")

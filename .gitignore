@@ -27,3 +27,5 @@ arduino/particle/workbench/roboVent/lib
 arduino/particle/workbench/airCannon/lib
 arduino/particle/workbench/airCannon/.vscode
 airCannon.cpp
+arduino/particle/workbench/boxButton/lib
+boxButton.cpp

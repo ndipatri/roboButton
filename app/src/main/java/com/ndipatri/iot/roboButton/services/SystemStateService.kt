@@ -314,6 +314,7 @@ class SystemStateService : Service() {
         serviceScope.launch {
             if (shouldListenForButtonEvents) {
                 particleCloudSubscriber.subscribeToCloudEventsShared.execute()
+                shouldListenForButtonEvents = false
             } else {
                 particleCloudSubscriber.unsubscribeToCloudEventsShared.execute()
             }

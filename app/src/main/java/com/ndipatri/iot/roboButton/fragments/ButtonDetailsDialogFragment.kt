@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProviders
@@ -28,7 +30,7 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
     lateinit var viewModel: ButtonDetailsDialogFragmentViewModel
 
-    private lateinit var dialogView: View
+    private lateinit var dialogView: ViewGroup
 
     private var buttonId: String
         get() = arguments!!.getString("buttonId")?:"unknown"
@@ -50,7 +52,7 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
 
         val builder = AlertDialog.Builder(activity)
 
-        dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null)
+        dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_button_details, null) as ViewGroup
 
         if (null == viewModel.detachedButton) {
             Toast.makeText(RBApplication.instance, "Button no longer exists.", Toast.LENGTH_SHORT).show()
@@ -67,7 +69,7 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         setupViews()
 
         builder.setTitle(resources.getString(R.string.configure_button))
-                .setView(dialogView)
+                .setView(dialogView as View)
                 .setNeutralButton("Done") { _, _ ->
 
                     viewModel.detachedButton!!.name = dialogView.nameEditText.text.toString()
@@ -120,6 +122,25 @@ class ButtonDetailsDialogFragment : androidx.fragment.app.DialogFragment() {
         } else {
             // If the button is already attached, it doesn't matter what beacons are nearby...
             dialogView.attachedSwitch.show().isChecked = true
+        }
+
+        addConfigViews()
+    }
+
+    private fun addConfigViews() {
+
+        viewModel.detachedButton?.apply {
+            config.forEach {
+
+                // NJD TODO need ot use DataBinding!
+
+                LayoutInflater.from(activity).inflate(R.layout.config_row, null).apply {
+                    findViewById<TextView>(R.id.name).text = it.name
+                    findViewById<TextView>(R.id.value).text = it.value
+
+                    dialogView.addView(this)
+                }
+            }
         }
     }
 
