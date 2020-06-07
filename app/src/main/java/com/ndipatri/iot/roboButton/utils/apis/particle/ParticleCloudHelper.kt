@@ -145,8 +145,7 @@ class ParticleCloudHelper(private val context: Context) {
 
     // We do this here because Button should not care at all about persistence layer
     private fun Button.remoteDataDifferentThan(updated: Button): Boolean {
-        return updated.config != config ||
-                updated.state != state
+        return updated.config != config || updated.isStatePending
     }
 
     // Keep in mind this payload is limited by the Particle Cloud API to be 63 characters

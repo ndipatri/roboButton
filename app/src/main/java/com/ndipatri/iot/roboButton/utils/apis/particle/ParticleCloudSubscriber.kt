@@ -235,20 +235,24 @@ class ParticleCloudSubscriber(private val context: Context, private val particle
 
         button!!.config.clear()
 
-        compositeConfig
-            .trim {
-                it == ':'
-            }
-            .split("::")
-            .chunked(2) // e.g. ["configLabel", "configValue"]
-            .map {
-                Config(it[0], it[1])
-            }
-            .forEach {
-                button!!.config.add(it)
-            }
+        if (!compositeConfig.equals("::::")) {
+            compositeConfig
+                    .trim {
+                        it == ':'
+                    }
+                    .split("::")
+                    .chunked(2) // e.g. ["configLabel", "configValue"]
+                    .map {
+                        Config(it[0], it[1])
+                    }
+                    .forEach {
+                        button!!.config.add(it)
+                    }
+            Log.d("Updating Button with config: ${button!!.config}.")
+        } else {
+            Log.d("Empty config.")
+        }
 
-        Log.d("Updating Button with config: ${button!!.config}.")
     }
 
     enum class CloudEventType {

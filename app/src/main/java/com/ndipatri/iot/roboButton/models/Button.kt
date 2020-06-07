@@ -36,6 +36,11 @@ open class Button() : RealmObject() {
 
     var config: RealmList<Config> = RealmList()
 
+    //var isStatePending = (state in listOf(ButtonState.on_pending.name, ButtonState.off_pending.name))
+    val isStatePending: Boolean
+        get() =
+            state in listOf(ButtonState.on_pending.name, ButtonState.off_pending.name)
+
     var lastStateChangeRequested: Date? = null
 
     val isEnabled: Boolean
