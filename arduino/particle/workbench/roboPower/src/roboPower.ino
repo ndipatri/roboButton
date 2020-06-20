@@ -25,28 +25,44 @@ const int SAMPLE_INTERVAL_MILLIS = 5000;
 
 // This is imperically derived by tracking the 'averagePower' w.r.t. 
 // behavior of the device plugged into RoboPower.
-const int MODE_POWER_THRESHOLD = 1500;
+const int ACTIVE_POWER_THRESHOLD = 1500;
 
 // we're measuring alternating current, this value reference the 
 // center point for power measurements.  This is in millivolts and it's
 // measured at the vOut pin of the current meter.
 float refValueMilliVolts = 2500; 
 
-// If we are 'inMode', the average power is above the MODE_POWER_THRESHOLD
-bool inMode = false;
+// If we are 'active', the average power is above the ACTIVE_POWER_THRESHOLD
+bool isActive = false;
+
+// When current active stat was started.  We track this so we can accumulate how much time
+// is spent active.
+int activeStartTimeMillis;
+
+// For cloud representation
+int activeTimeInMinutes = 0;
+
+// This can be set through cloud as well
+int activeTimeLimitHours = 1; // default is 1 hour for now
+
+const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 2; // 2 minutes
 
 // Create the AIO client object.. This knows how to push data to the
 // Adafruit IO remote endpoint
 Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
  
 // These will automatically generate new feeds on the account defined by AIO_KEY
-Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower3");
-Adafruit_IO_Feed inModeFeed = aioClient.getFeed("inMode");
-Adafruit_IO_Feed rawPowerFeed = aioClient.getFeed("rawPower");
+Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower4");
+Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes");
 
 void setup() {
     Particle.variable("averagePower", averagePowerForCloud);
-    Particle.variable("inMode", inModeForCloud);
+    Particle.variable("isActive", isActive);
+    Particle.variable("activeTimeLimitHours", activeTimeLimitHours);
+    Particle.variable("activeTimeInMinutes", activeTimeInMinutes);
+
+    Particle.function("setActiveTimeLimitHours", updateActiveTimeLimitInHours);
+    Particle.function("clearActiveTime", clearActiveTime);
 
     aioClient.begin();
 
@@ -72,39 +88,123 @@ void loop() {
             delay(MEASUREMENT_INTERVAL_MILLIS);
         }
 
-        rawPowerFeed.send(String(highestRawPowerValue));
         powerSum += highestRawPowerValue;
 
         delay(SAMPLE_INTERVAL_MILLIS);
     }
     int averagePower = powerSum / NUMBER_OF_SAMPLES_FOR_AVERAGE;
 
-    if (averagePower >  MODE_POWER_THRESHOLD) {
-        inMode = true;
+    // Update active metrics.
+    if (averagePower > ACTIVE_POWER_THRESHOLD) {
+        if (!isActive) {
+            // begining activity .. start to track time.
+            activeStartTimeMillis = millis();
+        }
+
+        isActive = true;
     } else {
-        inMode = false;
+        isActive = false;
     }
+    recordActiveTimeIfNecessary();
+    checkAndUpdateDay();
 
     // Report results
+    activeTimeInMinutes = getTimeSpentActiveTodayMinutes();
+
     averagePowerForCloud = String(averagePower);
     averagePowerFeed.send(averagePowerForCloud); 
-    Particle.publish("averagePower",
-                     averagePowerForCloud,
-                     60,
-                     PUBLIC);
+    log("averagePower", averagePowerForCloud);
 
-    inModeForCloud = inMode ? "ON" : "OFF";
-    inModeFeed.send(inModeForCloud); 
-    Particle.publish("inMode",
-                     inModeForCloud,
-                     60,
-                     PUBLIC);
+    log("isActive", String(isActive));
+
+    activeTimeInMinutesFeed.send(activeTimeInMinutes);
+    log("activeTimeInMinutes", String(activeTimeInMinutes));
 
     delay(SAMPLE_INTERVAL_MILLIS);
 }
 
-void log(String logString) {
-    Particle.publish("log",
+void recordActiveTimeIfNecessary() {
+    if (isActive) {
+        int now = millis();
+
+        int lengthOfCurrentActivityMillis = now - activeStartTimeMillis;
+        if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
+            addToActiveTime(lengthOfCurrentActivityMillis/60000);
+
+            // we've recorded this time, so restart counter
+            activeStartTimeMillis = now;
+        }
+    }
+}
+
+int updateActiveTimeLimitInHours(String _newTimeLimitInHours) {
+
+    activeTimeLimitHours = _newTimeLimitInHours.toInt(); 
+
+    return 1;
+}
+
+int clearActiveTime(String _na) {
+    setTimeSpentActiveTodayMinutes(0);
+
+    return 1;
+}
+
+void addToActiveTime(int lengthOfCurrentActivityMinutes) {
+    int timeSpentActiveTodayMinutes = getTimeSpentActiveTodayMinutes();
+
+    timeSpentActiveTodayMinutes += lengthOfCurrentActivityMinutes;
+
+    setTimeSpentActiveTodayMinutes(timeSpentActiveTodayMinutes);
+}
+
+void checkAndUpdateDay() {
+    int today = Time.day();
+
+    int recordedDay = getDay();
+
+    if (recordedDay != today) {
+        // Changing days, so reset activity time.
+        setTimeSpentActiveTodayMinutes(0);
+
+        // Update day
+        setDay(today);
+    }
+}
+
+// Returns -1 if day not yet set.
+int getDay() {
+    uint8_t day;
+    EEPROM.get(1, day);
+    if(day == 0xFF) {
+        // EEPROM was empty -> initialize value
+        day = -1;
+    }
+
+    return (int)day;
+}
+
+void setDay(int day) {
+    EEPROM.write(1, day);
+}
+
+int getTimeSpentActiveTodayMinutes() {
+    uint8_t timeSpentActiveTodayMinutes;
+    EEPROM.get(2, timeSpentActiveTodayMinutes);
+    if(timeSpentActiveTodayMinutes == 0xFF) {
+        // EEPROM was empty -> initialize value
+        timeSpentActiveTodayMinutes = 0;
+    }
+
+    return (int)timeSpentActiveTodayMinutes;
+}
+
+void setTimeSpentActiveTodayMinutes(int timeSpentActiveTodayMinutes) {
+    EEPROM.write(2, timeSpentActiveTodayMinutes);
+}
+
+void log(String label, String logString) {
+    Particle.publish(label,
                      logString,
                      60,
                      PUBLIC);
