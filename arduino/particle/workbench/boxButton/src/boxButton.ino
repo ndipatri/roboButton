@@ -1,6 +1,11 @@
 #include <neopixel.h>
 #include <Adafruit_SSD1306.h>
 
+// If set, will make this device 'compliant' to this event such that if
+// a 'true' event is published, this device will turn on, if a 'false'
+// event is published, this device will turn off.
+#define SHOULD_SUBSCRIBE_TO_HOUSE_WARNING_EVENT 1 
+
 Adafruit_SSD1306 display(D0, D1, D2, D4, D3);
 
 #define NUMFLAKES 10
@@ -84,6 +89,10 @@ void setup() {
     colorStrip.begin();
 
     stateStringForCloud = renderStateStringForCloud(OFF_STATE_VALUE);
+
+    if (SHOULD_SUBSCRIBE_TO_HOUSE_WARNING_EVENT) {
+        Particle.subscribe("houseWarning", houseWarningHandler, MY_DEVICES);
+    }
 }
 
 void loop() {
@@ -289,5 +298,14 @@ void updateColorStrip(int red, int green, int blue) {
         colorStrip.setPixelColor(i, colorStrip.Color(red,green,blue)); // Moderately bright green color.
 
         colorStrip.show(); // This sends the updated pixel color to the hardware.
+    }
+}
+
+int houseWarningHandler(const char *event, const char *data) {
+
+    if (strcmp(data, "1") == 0) {
+        turnOn();
+    } else {
+        turnOff();
     }
 }
