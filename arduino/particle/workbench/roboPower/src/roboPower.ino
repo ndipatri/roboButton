@@ -6,11 +6,23 @@
 #define AIO_KEY "aio_WOta68HBxFSeeDyF8ESoZM2IG9rK"       // Adafruit IO AIO Key
 TCPClient client;                                        // TCP Client used by Adafruit IO library
 
-const int analogInPin = A0;
+const int CURRENT_METER_PIN = A0;
+const int POWER_PIN = D7;
 
-String averagePowerForCloud = "0";
-String inModeForCloud = "OFF";
-String isCalibratingForCloud = "NO";
+// We're measuring alternating current, this value references the 
+// center point for power measurements.  This is in millivolts and it's
+// measured at the vOut pin of the current meter under zero load.
+//
+// This is necessary to taking a proper power measurement 
+float refValueMilliVolts = 2500;
+
+// This is the most important thing :-)  This is the average power currently 
+// being consumed by the attached device over a period of time defined by
+// by NUMBER_OF_SAMPLES_FOR_AVERAGE and SAMPLE_INTERVAL_MILLIS
+int averagePower = 0;
+
+// We use a number of 'measurements' taken over a short period of time (milliseconds) to render sample.
+// We then average those samples over a much larger period of time (seconds)
 
 // Number of measurements taken in order to find a 'sample' data point of 
 // power
@@ -19,33 +31,38 @@ const int NUMBER_OF_MEASUREMENTS_PER_SAMPLE = 20;
 const int MEASUREMENT_INTERVAL_MILLIS = 2;
 
 // Number of samples we take before we declare a power average
-const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 10;
+const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 40;
 // How long to wait in between samples
 const int SAMPLE_INTERVAL_MILLIS = 5000;
 
 // This is imperically derived by tracking the 'averagePower' w.r.t. 
 // behavior of the device plugged into RoboPower.
-const int ACTIVE_POWER_THRESHOLD = 1500;
-
-// we're measuring alternating current, this value reference the 
-// center point for power measurements.  This is in millivolts and it's
-// measured at the vOut pin of the current meter.
-float refValueMilliVolts = 2500; 
+//int activePowerThreshold = 1700; // Fortnite on Xbox One
+int activePowerThreshold = 800; // fan near desk
 
 // If we are 'active', the average power is above the ACTIVE_POWER_THRESHOLD
 bool isActive = false;
 
-// When current active stat was started.  We track this so we can accumulate how much time
+bool activityWarning = false;
+
+// What percent of activity limit do we set warning flag
+const int ACTIVITY_WARNING_THRESHOLD_PERCENT = 90;
+
+// Indicates if active time limit has been exceeded
+bool activeTimeLimitExceeded = false;
+
+// When current active state was started.  We track this so we can accumulate how much time
 // is spent active.
 int activeStartTimeMillis;
 
 // For cloud representation
 int activeTimeInMinutes = 0;
 
-// This can be set through cloud as well
+// At what point we decide enough time has been spent being active
 int activeTimeLimitHours = 1; // default is 1 hour for now
 
-const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 2; // 2 minutes
+// How often we record activity time to daily total
+const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
 
 // Create the AIO client object.. This knows how to push data to the
 // Adafruit IO remote endpoint
@@ -56,15 +73,25 @@ Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower4");
 Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes");
 
 void setup() {
-    Particle.variable("averagePower", averagePowerForCloud);
+    pinMode(POWER_PIN, OUTPUT);
+
+    Particle.variable("averagePower", averagePower);
     Particle.variable("isActive", isActive);
     Particle.variable("activeTimeLimitHours", activeTimeLimitHours);
     Particle.variable("activeTimeInMinutes", activeTimeInMinutes);
+    Particle.variable("activePowerThreshold", activePowerThreshold);
+    Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
+    Particle.variable("activityWarning", activityWarning);
 
     Particle.function("setActiveTimeLimitHours", updateActiveTimeLimitInHours);
+    Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
     Particle.function("clearActiveTime", clearActiveTime);
+    Particle.function("setPowerOnOrOff", setPowerOnOrOff);
 
     aioClient.begin();
+
+    turnOnPower();
+    publishHouseWarning(false);
 
     // initialize serial communications at 9600 bps:
     Serial.begin(9600);
@@ -73,57 +100,24 @@ void setup() {
 void loop() {
 
     // Spend time measuring power 
-    // We're measuring AC current so we are trying to catch the peaks
-    int powerSum = 0;
-    for (int sampleIndex = 0; sampleIndex < NUMBER_OF_SAMPLES_FOR_AVERAGE; sampleIndex++) {
+    averagePower = calculateAveragePower();
+    String averagePowerForCloud = String(averagePower);
+    averagePowerFeed.send(averagePowerForCloud); 
+    log("averagePower", averagePowerForCloud);
 
-        int highestRawPowerValue = 0;
-        for (int measurementIndex = 0; measurementIndex < NUMBER_OF_MEASUREMENTS_PER_SAMPLE; measurementIndex++) {
-
-            int rawPower = abs(refValueMilliVolts - analogRead(analogInPin));
-            if (rawPower > highestRawPowerValue) {
-                highestRawPowerValue = rawPower;
-            }
-
-            delay(MEASUREMENT_INTERVAL_MILLIS);
-        }
-
-        powerSum += highestRawPowerValue;
-
-        delay(SAMPLE_INTERVAL_MILLIS);
-    }
-    int averagePower = powerSum / NUMBER_OF_SAMPLES_FOR_AVERAGE;
-
-    // Update active metrics.
-    if (averagePower > ACTIVE_POWER_THRESHOLD) {
+    // Track start of activity based on power consumption ...
+    if (averagePower > activePowerThreshold) {
         if (!isActive) {
             // begining activity .. start to track time.
             activeStartTimeMillis = millis();
         }
-
         isActive = true;
     } else {
         isActive = false;
     }
-    recordActiveTimeIfNecessary();
-    checkAndUpdateDay();
-
-    // Report results
-    activeTimeInMinutes = getTimeSpentActiveTodayMinutes();
-
-    averagePowerForCloud = String(averagePower);
-    averagePowerFeed.send(averagePowerForCloud); 
-    log("averagePower", averagePowerForCloud);
-
     log("isActive", String(isActive));
 
-    activeTimeInMinutesFeed.send(activeTimeInMinutes);
-    log("activeTimeInMinutes", String(activeTimeInMinutes));
-
-    delay(SAMPLE_INTERVAL_MILLIS);
-}
-
-void recordActiveTimeIfNecessary() {
+    // update activity time consumed so far today ...
     if (isActive) {
         int now = millis();
 
@@ -135,7 +129,54 @@ void recordActiveTimeIfNecessary() {
             activeStartTimeMillis = now;
         }
     }
+
+    activeTimeInMinutes = getTimeSpentActiveTodayMinutes();
+    activeTimeInMinutesFeed.send(activeTimeInMinutes);
+    log("activeTimeInMinutes", String(activeTimeInMinutes));
+
+    bool currentActivityWarning = (activeTimeInMinutes > (activeTimeLimitHours * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
+    if (currentActivityWarning != activityWarning) {
+        publishHouseWarning(currentActivityWarning);
+    }
+    activityWarning = currentActivityWarning;
+
+    activeTimeLimitExceeded = ((activeTimeInMinutes/60.0) > activeTimeLimitHours);
+
+    if (activeTimeLimitExceeded) {
+        turnOffPower();     
+    } else {
+        turnOnPower();     
+    }
+
+    checkAndUpdateDay();
+
+    delay(SAMPLE_INTERVAL_MILLIS);
 }
+
+int calculateAveragePower() {
+    // We're measuring AC current so we are trying to catch the peaks
+    int powerSum = 0;
+    for (int sampleIndex = 0; sampleIndex < NUMBER_OF_SAMPLES_FOR_AVERAGE; sampleIndex++) {
+
+        int highestRawPowerValue = 0;
+        for (int measurementIndex = 0; measurementIndex < NUMBER_OF_MEASUREMENTS_PER_SAMPLE; measurementIndex++) {
+
+            int rawPower = abs(refValueMilliVolts - analogRead(CURRENT_METER_PIN));
+            if (rawPower > highestRawPowerValue) {
+                highestRawPowerValue = rawPower;
+            }
+
+            delay(MEASUREMENT_INTERVAL_MILLIS);
+        }
+
+        powerSum += highestRawPowerValue;
+
+        delay(SAMPLE_INTERVAL_MILLIS);
+    }
+
+    return powerSum / NUMBER_OF_SAMPLES_FOR_AVERAGE;
+}
+
 
 int updateActiveTimeLimitInHours(String _newTimeLimitInHours) {
 
@@ -144,8 +185,16 @@ int updateActiveTimeLimitInHours(String _newTimeLimitInHours) {
     return 1;
 }
 
+int updateActivePowerThreshold(String _newActivePowerThreshold) {
+
+    activePowerThreshold = _newActivePowerThreshold.toInt(); 
+
+    return 1;
+}
+
 int clearActiveTime(String _na) {
     setTimeSpentActiveTodayMinutes(0);
+    turnOnPower();
 
     return 1;
 }
@@ -166,10 +215,33 @@ void checkAndUpdateDay() {
     if (recordedDay != today) {
         // Changing days, so reset activity time.
         setTimeSpentActiveTodayMinutes(0);
-
+        turnOnPower();
+        
         // Update day
         setDay(today);
     }
+}
+
+int setPowerOnOrOff(String onOrOff) {
+    if (onOrOff.equalsIgnoreCase("on")) {
+        turnOnPower();
+    } else {
+        turnOffPower();
+    }
+
+    return 1;
+}
+
+void publishHouseWarning(bool warningState) {
+    Particle.publish("houseWarning", String(warningState), 60, PRIVATE);
+}
+
+void turnOnPower() {
+    digitalWrite(POWER_PIN, HIGH);
+}
+
+void turnOffPower() {
+    digitalWrite(POWER_PIN, LOW);
 }
 
 // Returns -1 if day not yet set.
