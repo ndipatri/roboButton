@@ -135,12 +135,6 @@ void loop() {
     activeTimeInMinutesFeed.send(activeTimeInMinutes);
     log("activeTimeInMinutes", String(activeTimeInMinutes));
 
-    bool currentActivityWarning = (activeTimeInMinutes > ((activeTimeLimitHours*60.0) * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
-    if (currentActivityWarning != activityWarning) {
-        publishHouseWarning(currentActivityWarning);
-    }
-    activityWarning = currentActivityWarning;
-
     activeTimeLimitExceeded = ((activeTimeInMinutes/60.0) > activeTimeLimitHours);
 
     if (activeTimeLimitExceeded) {
@@ -148,6 +142,13 @@ void loop() {
     } else {
         turnOnPower();     
     }
+
+    bool currentActivityWarning = !activeTimeLimitExceeded && 
+                                  (activeTimeInMinutes > ((activeTimeLimitHours*60.0) * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
+    if (currentActivityWarning != activityWarning) {
+        publishHouseWarning(currentActivityWarning);
+    }
+    activityWarning = currentActivityWarning;
 
     checkAndUpdateDay();
 }
@@ -272,8 +273,11 @@ void setTimeSpentActiveTodayMinutes(int timeSpentActiveTodayMinutes) {
 }
 
 void publishHouseWarning(bool warningState) {
-    log("publish", "About to post houseWarning '" + String(warningState) + "'.");
-    Particle.publish("houseWarning", String(warningState), 60, PUBLIC);
+    if (warningState) {
+        Particle.publish("houseWarningOn", "", 60, PUBLIC);
+    } else {
+        Particle.publish("houseWarningOff", "", 60, PUBLIC);
+    }
 }
 
 void log(String label, String logString) {

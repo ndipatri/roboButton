@@ -1,11 +1,6 @@
 #include <neopixel.h>
 #include <Adafruit_SSD1306.h>
 
-// If set, will make this device 'compliant' to this event such that if
-// a 'true' event is published, this device will turn on, if a 'false'
-// event is published, this device will turn off.
-#define SHOULD_SUBSCRIBE_TO_HOUSE_WARNING_EVENT 1 
-
 Adafruit_SSD1306 display(D0, D1, D2, D4, D3);
 
 #define NUMFLAKES 10
@@ -53,6 +48,11 @@ bool networkConnected = false;
 
 int previousLaunchButton = LOW;
 
+// If set, will make this device 'compliant' to this event such that if
+// a 'true' event is published, this device will turn on, if a 'false'
+// event is published, this device will turn off.
+bool SHOULD_SUBSCRIBE_TO_HOUSE_WARNING_EVENT = true;
+
 // This instructs the core to not connect to the
 // Particle cloud until explicitly instructed to
 // do so from within our service loop ... This is so the device
@@ -91,7 +91,8 @@ void setup() {
     stateStringForCloud = renderStateStringForCloud(OFF_STATE_VALUE);
 
     if (SHOULD_SUBSCRIBE_TO_HOUSE_WARNING_EVENT) {
-        Particle.subscribe("houseWarning", houseWarningHandler, MY_DEVICES);
+        Particle.subscribe("houseWarningOn", houseWarningOnHandler, ALL_DEVICES);
+        Particle.subscribe("houseWarningOff", houseWarningOffHandler, ALL_DEVICES);
     }
 }
 
@@ -301,11 +302,10 @@ void updateColorStrip(int red, int green, int blue) {
     }
 }
 
-int houseWarningHandler(const char *event, const char *data) {
+void houseWarningOnHandler(const char *event, const char *data) {
+    turnOn();
+}
 
-    if (strcmp(data, "1") == 0) {
-        turnOn();
-    } else {
-        turnOff();
-    }
+void houseWarningOffHandler(const char *event, const char *data) {
+    turnOff();
 }
