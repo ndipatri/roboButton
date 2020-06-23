@@ -3,7 +3,7 @@
 //
 #include <Adafruit_IO_Client.h>
 
-#define AIO_KEY "aio_WOta68HBxFSeeDyF8ESoZM2IG9rK"       // Adafruit IO AIO Key
+#define AIO_KEY "aio_KozU08HySJm5EoyLhCOTIJS5bU2j"       // Adafruit IO AIO Key
 TCPClient client;                                        // TCP Client used by Adafruit IO library
 
 const int CURRENT_METER_PIN = A0;
@@ -69,7 +69,7 @@ const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
 Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
  
 // These will automatically generate new feeds on the account defined by AIO_KEY
-Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower4");
+Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower5");
 Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes");
 
 void setup() {
@@ -99,8 +99,9 @@ void setup() {
 
 void loop() {
 
-    // Spend time measuring power 
+    // Spend time measuring power (~ 3 minutes)
     averagePower = calculateAveragePower();
+
     String averagePowerForCloud = String(averagePower);
     averagePowerFeed.send(averagePowerForCloud); 
     log("averagePower", averagePowerForCloud);
@@ -134,7 +135,7 @@ void loop() {
     activeTimeInMinutesFeed.send(activeTimeInMinutes);
     log("activeTimeInMinutes", String(activeTimeInMinutes));
 
-    bool currentActivityWarning = (activeTimeInMinutes > (activeTimeLimitHours * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
+    bool currentActivityWarning = (activeTimeInMinutes > ((activeTimeLimitHours*60.0) * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
     if (currentActivityWarning != activityWarning) {
         publishHouseWarning(currentActivityWarning);
     }
@@ -149,8 +150,6 @@ void loop() {
     }
 
     checkAndUpdateDay();
-
-    delay(SAMPLE_INTERVAL_MILLIS);
 }
 
 int calculateAveragePower() {
@@ -194,6 +193,7 @@ int updateActivePowerThreshold(String _newActivePowerThreshold) {
 
 int clearActiveTime(String _na) {
     setTimeSpentActiveTodayMinutes(0);
+    activeTimeInMinutes = 0;
     turnOnPower();
 
     return 1;
@@ -230,10 +230,6 @@ int setPowerOnOrOff(String onOrOff) {
     }
 
     return 1;
-}
-
-void publishHouseWarning(bool warningState) {
-    Particle.publish("houseWarning", String(warningState), 60, PRIVATE);
 }
 
 void turnOnPower() {
@@ -273,6 +269,11 @@ int getTimeSpentActiveTodayMinutes() {
 
 void setTimeSpentActiveTodayMinutes(int timeSpentActiveTodayMinutes) {
     EEPROM.write(2, timeSpentActiveTodayMinutes);
+}
+
+void publishHouseWarning(bool warningState) {
+    log("publish", "About to post houseWarning '" + String(warningState) + "'.");
+    Particle.publish("houseWarning", String(warningState), 60, PUBLIC);
 }
 
 void log(String label, String logString) {
