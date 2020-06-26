@@ -35,18 +35,8 @@ const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 40;
 // How long to wait in between samples
 const int SAMPLE_INTERVAL_MILLIS = 5000;
 
-// This is imperically derived by tracking the 'averagePower' w.r.t. 
-// behavior of the device plugged into RoboPower.
-//int activePowerThreshold = 1700; // Fortnite on Xbox One
-int activePowerThreshold = 800; // fan near desk
-
 // If we are 'active', the average power is above the ACTIVE_POWER_THRESHOLD
 bool isActive = false;
-
-bool activityWarning = false;
-
-// What percent of activity limit do we set warning flag
-const int ACTIVITY_WARNING_THRESHOLD_PERCENT = 90;
 
 // Indicates if active time limit has been exceeded
 bool activeTimeLimitExceeded = false;
@@ -55,11 +45,27 @@ bool activeTimeLimitExceeded = false;
 // is spent active.
 int activeStartTimeMillis;
 
+// When warning was started for current activity
+int warningStartTimeMillis = -1;
+
+// Will be true if warningStartTimeMillis is > -1
+boolean warningForCloud = false;
+
+// indicates warning has been issued and finished for current activity
+bool warningFinished = false;
+
+// Length of warning
+int warningTimeInMinutes = 5;
+
 // For cloud representation
 int activeTimeInMinutes = 0;
 
+// Only reflects what's stored in EEPROM.  Will be overwritten every void loop
+// with stored value.
+int activePowerThresholdForCloud = -1;
+
 // At what point we decide enough time has been spent being active
-int activeTimeLimitHours = 1; // default is 1 hour for now
+int activeTimeLimitMinutes = 60; // default is 1 hour for now
 
 // How often we record activity time to daily total
 const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
@@ -77,13 +83,15 @@ void setup() {
 
     Particle.variable("averagePower", averagePower);
     Particle.variable("isActive", isActive);
-    Particle.variable("activeTimeLimitHours", activeTimeLimitHours);
+    Particle.variable("activeTimeLimitMinutes", activeTimeLimitMinutes);
+    Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
     Particle.variable("activeTimeInMinutes", activeTimeInMinutes);
-    Particle.variable("activePowerThreshold", activePowerThreshold);
+    Particle.variable("activePowerThreshold", activePowerThresholdForCloud);
     Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
-    Particle.variable("activityWarning", activityWarning);
+    Particle.variable("activityWarningIssued", warningForCloud);
 
-    Particle.function("setActiveTimeLimitHours", updateActiveTimeLimitInHours);
+    Particle.function("setActiveTimeLimitMinutes", updateActiveTimeLimitInMinutes);
+    Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
     Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
     Particle.function("clearActiveTime", clearActiveTime);
     Particle.function("setPowerOnOrOff", setPowerOnOrOff);
@@ -91,7 +99,7 @@ void setup() {
     aioClient.begin();
 
     turnOnPower();
-    publishHouseWarning(false);
+    publishWarning(false);
 
     // initialize serial communications at 9600 bps:
     Serial.begin(9600);
@@ -106,8 +114,12 @@ void loop() {
     averagePowerFeed.send(averagePowerForCloud); 
     log("averagePower", averagePowerForCloud);
 
+
     // Track start of activity based on power consumption ...
-    if (averagePower > activePowerThreshold) {
+    // (if power threshold has been defined)
+    activePowerThresholdForCloud = getActivePowerThreshold();
+    if ((activePowerThresholdForCloud > -1) && 
+        (averagePower > activePowerThresholdForCloud)) {
         if (!isActive) {
             // begining activity .. start to track time.
             activeStartTimeMillis = millis();
@@ -118,9 +130,9 @@ void loop() {
     }
     log("isActive", String(isActive));
 
+    int now = millis();
     // update activity time consumed so far today ...
     if (isActive) {
-        int now = millis();
 
         int lengthOfCurrentActivityMillis = now - activeStartTimeMillis;
         if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
@@ -135,20 +147,46 @@ void loop() {
     activeTimeInMinutesFeed.send(activeTimeInMinutes);
     log("activeTimeInMinutes", String(activeTimeInMinutes));
 
-    activeTimeLimitExceeded = ((activeTimeInMinutes/60.0) > activeTimeLimitHours);
+    activeTimeLimitExceeded = (activeTimeInMinutes > activeTimeLimitMinutes);
 
     if (activeTimeLimitExceeded) {
-        turnOffPower();     
+        if (isActive) {
+            turnOffPower();
+        } else {
+            // Even if limit is exceeded, allow low power operation that is
+            // not considered 'active'
+            turnOnPower();
+        }
     } else {
         turnOnPower();     
     }
 
-    bool currentActivityWarning = !activeTimeLimitExceeded && 
-                                  (activeTimeInMinutes > ((activeTimeLimitHours*60.0) * (ACTIVITY_WARNING_THRESHOLD_PERCENT/100.0)));
-    if (currentActivityWarning != activityWarning) {
-        publishHouseWarning(currentActivityWarning);
+    // manage warning
+    if (isActive) {
+
+        if (warningStartTimeMillis < 0) {
+            // warning not started yet for this active period 
+            warningForCloud = "false";
+
+            int whenWarningShouldStartMillis = activeStartTimeMillis + activeTimeLimitMinutes*60000 - warningTimeInMinutes*60000;
+            if (now > whenWarningShouldStartMillis) {
+                // Time for warning! 
+                publishWarning(true);
+                warningStartTimeMillis = now; 
+            }
+        } else {
+            // warning started for this active period
+            warningForCloud = "true";
+
+            if (!warningFinished &&
+                ((now - warningStartTimeMillis) > warningTimeInMinutes*60000)) {
+
+                // Warning is expired has hasn't been finished yet.
+                publishWarning(false);
+                warningFinished = true;
+            }
+        }
     }
-    activityWarning = currentActivityWarning;
 
     checkAndUpdateDay();
 }
@@ -178,16 +216,29 @@ int calculateAveragePower() {
 }
 
 
-int updateActiveTimeLimitInHours(String _newTimeLimitInHours) {
+int updateActiveTimeLimitInMinutes(String _newTimeLimitInMinutes) {
 
-    activeTimeLimitHours = _newTimeLimitInHours.toInt(); 
+    activeTimeLimitMinutes = _newTimeLimitInMinutes.toInt(); 
+
+    return 1;
+}
+
+int updateWarningTimeLimitInMinutes(String _warningTimeInMinutes) {
+
+    warningTimeInMinutes = _warningTimeInMinutes.toInt(); 
 
     return 1;
 }
 
 int updateActivePowerThreshold(String _newActivePowerThreshold) {
 
-    activePowerThreshold = _newActivePowerThreshold.toInt(); 
+    if (averagePower > 0) {
+        int threshold = (int)(averagePower * .85);
+
+        setActivePowerThreshold(threshold);
+
+        activePowerThresholdForCloud = getActivePowerThreshold();
+    }
 
     return 1;
 }
@@ -195,7 +246,11 @@ int updateActivePowerThreshold(String _newActivePowerThreshold) {
 int clearActiveTime(String _na) {
     setTimeSpentActiveTodayMinutes(0);
     activeTimeInMinutes = 0;
+    warningStartTimeMillis = -1;
+    warningFinished = false;
+    publishWarning(false);
     turnOnPower();
+    warningForCloud = "false";
 
     return 1;
 }
@@ -214,9 +269,10 @@ void checkAndUpdateDay() {
     int recordedDay = getDay();
 
     if (recordedDay != today) {
+
+        log("checkAndUpdateDay", "day change!");
         // Changing days, so reset activity time.
-        setTimeSpentActiveTodayMinutes(0);
-        turnOnPower();
+        clearActiveTime("");
         
         // Update day
         setDay(today);
@@ -241,38 +297,66 @@ void turnOffPower() {
     digitalWrite(POWER_PIN, LOW);
 }
 
-// Returns -1 if day not yet set.
-int getDay() {
-    uint8_t day;
-    EEPROM.get(1, day);
-    if(day == 0xFF) {
-        // EEPROM was empty -> initialize value
-        day = -1;
-    }
+struct Storage {
+  int version;
+  int day;
+  int timeSpentActiveTodayMinutes;
+  int activePowerThreshold;
+};
 
-    return (int)day;
+Storage getStorage() {
+    Storage storage;
+    EEPROM.get(0, storage);
+    if (storage.version != 0) {
+        // EEPROM was empty -> initialize myObj
+        Storage defaultStorage = { 0, -1, 0, -1 };
+        storage = defaultStorage;
+    }
+    
+    return storage;
 }
 
-void setDay(int day) {
-    EEPROM.write(1, day);
+void setStorage(Storage storage) {
+    EEPROM.put(0, storage);
+}
+
+// Returns -1 if  not yet set.
+int getDay() {
+    return getStorage().day;
+}
+
+void setDay(int _day) {
+    Storage storage = getStorage();
+    storage.day = _day;
+    setStorage(storage);
 }
 
 int getTimeSpentActiveTodayMinutes() {
-    uint8_t timeSpentActiveTodayMinutes;
-    EEPROM.get(2, timeSpentActiveTodayMinutes);
-    if(timeSpentActiveTodayMinutes == 0xFF) {
-        // EEPROM was empty -> initialize value
-        timeSpentActiveTodayMinutes = 0;
-    }
-
-    return (int)timeSpentActiveTodayMinutes;
+    return getStorage().timeSpentActiveTodayMinutes;
 }
 
-void setTimeSpentActiveTodayMinutes(int timeSpentActiveTodayMinutes) {
-    EEPROM.write(2, timeSpentActiveTodayMinutes);
+void setTimeSpentActiveTodayMinutes(int _timeSpentActiveTodayMinutes) {
+    Storage storage = getStorage();
+    storage.timeSpentActiveTodayMinutes = _timeSpentActiveTodayMinutes;
+    setStorage(storage);
 }
 
-void publishHouseWarning(bool warningState) {
+// This is imperically derived by tracking the 'averagePower' w.r.t. 
+// behavior of the device plugged into RoboPower.
+// 1700; // Fortnite on Xbox One
+// 800; // fan near desk
+// Returns -1 if day not yet set.
+int getActivePowerThreshold() {
+    return getStorage().activePowerThreshold;
+}
+
+void setActivePowerThreshold(int _activePowerThreshold) {
+    Storage storage = getStorage();
+    storage.activePowerThreshold = _activePowerThreshold;
+    setStorage(storage);
+}
+
+void publishWarning(bool warningState) {
     if (warningState) {
         Particle.publish("houseWarningOn", "", 60, PUBLIC);
     } else {
