@@ -3,7 +3,10 @@
 //
 #include <Adafruit_IO_Client.h>
 
-#define AIO_KEY "aio_KozU08HySJm5EoyLhCOTIJS5bU2j"       // Adafruit IO AIO Key
+// This can be retrieved from https://io.adafruit.com/ndipatri/profile
+// (or if you aren't ndipatri, you can create an account for free)
+#define AIO_KEY "XXX"       // Adafruit IO AIO Key
+
 TCPClient client;                                        // TCP Client used by Adafruit IO library
 
 const int CURRENT_METER_PIN = A0;
