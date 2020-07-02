@@ -41,42 +41,48 @@ bool isActive = false;
 // Indicates if active time limit has been exceeded
 bool activeTimeLimitExceeded = false;
 
+// For cloud representation
+int activeTimeInMinutes = 0;
+
 // When current active state was started.  We track this so we can accumulate how much time
 // is spent active.
-int activeStartTimeMillis;
+int activeIntervalStartTimeMillis;
 
 // When warning was started for current activity
 int warningStartTimeMillis = -1;
 
 // Will be true if warningStartTimeMillis is > -1
-boolean warningForCloud = false;
+bool warningForCloud = false;
 
 // indicates warning has been issued and finished for current activity
 bool warningFinished = false;
 
 // Length of warning
-int warningTimeInMinutes = 5;
-
-// For cloud representation
-int activeTimeInMinutes = 0;
+int warningTimeInMinutes = 10;
 
 // Only reflects what's stored in EEPROM.  Will be overwritten every void loop
 // with stored value.
 int activePowerThresholdForCloud = -1;
 
 // At what point we decide enough time has been spent being active
-int activeTimeLimitMinutes = 60; // default is 1 hour for now
+int activeTimeLimitMinutes = 75; // default is 1 hour and 15 minutes for now
 
 // How often we record activity time to daily total
 const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
+
+// Keeps track of the last time we synchronized our wall clock with
+// the server
+int lastClockSyncMillis = 0;
 
 // Create the AIO client object.. This knows how to push data to the
 // Adafruit IO remote endpoint
 Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
  
 // These will automatically generate new feeds on the account defined by AIO_KEY
-Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower5");
-Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes");
+// https://io.adafruit.com/ndipatri/feeds/averagepower6
+Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower6");
+// https://io.adafruit.com/ndipatri/feeds/activeTimeInMinutes2
+Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes2");
 
 void setup() {
     pinMode(POWER_PIN, OUTPUT);
@@ -89,9 +95,9 @@ void setup() {
     Particle.variable("activePowerThreshold", activePowerThresholdForCloud);
     Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
     Particle.variable("activityWarningIssued", warningForCloud);
+    Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
 
     Particle.function("setActiveTimeLimitMinutes", updateActiveTimeLimitInMinutes);
-    Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
     Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
     Particle.function("clearActiveTime", clearActiveTime);
     Particle.function("setPowerOnOrOff", setPowerOnOrOff);
@@ -100,6 +106,11 @@ void setup() {
 
     turnOnPower();
     publishWarning(false);
+
+    // NJD TODO - If this were to move elsewhere, we could support something more
+    // dynamic.. but this is ok for now.
+    // Set time zone to Eastern USA daylight saving time
+    Time.zone(-4);
 
     // initialize serial communications at 9600 bps:
     Serial.begin(9600);
@@ -111,9 +122,9 @@ void loop() {
     averagePower = calculateAveragePower();
 
     String averagePowerForCloud = String(averagePower);
-    averagePowerFeed.send(averagePowerForCloud); 
-    log("averagePower", averagePowerForCloud);
+    //averagePowerFeed.send(averagePowerForCloud); 
 
+    int now = millis();
 
     // Track start of activity based on power consumption ...
     // (if power threshold has been defined)
@@ -122,7 +133,7 @@ void loop() {
         (averagePower > activePowerThresholdForCloud)) {
         if (!isActive) {
             // begining activity .. start to track time.
-            activeStartTimeMillis = millis();
+            activeIntervalStartTimeMillis = now;
         }
         isActive = true;
     } else {
@@ -130,34 +141,36 @@ void loop() {
     }
     log("isActive", String(isActive));
 
-    int now = millis();
     // update activity time consumed so far today ...
     if (isActive) {
 
-        int lengthOfCurrentActivityMillis = now - activeStartTimeMillis;
+        int lengthOfCurrentActivityMillis = now - activeIntervalStartTimeMillis;
         if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
             addToActiveTime(lengthOfCurrentActivityMillis/60000);
 
             // we've recorded this time, so restart counter
-            activeStartTimeMillis = now;
+            activeIntervalStartTimeMillis = now;
         }
     }
 
     activeTimeInMinutes = getTimeSpentActiveTodayMinutes();
-    activeTimeInMinutesFeed.send(activeTimeInMinutes);
-    log("activeTimeInMinutes", String(activeTimeInMinutes));
+    //activeTimeInMinutesFeed.send(activeTimeInMinutes);
 
     activeTimeLimitExceeded = (activeTimeInMinutes > activeTimeLimitMinutes);
 
     if (activeTimeLimitExceeded) {
         if (isActive) {
+            log("activeTime", "Time exceeded-" + String(activeTimeInMinutes) + "- Turning off");
+            stopWarning(); // just in case a warning is in progress
             turnOffPower();
         } else {
             // Even if limit is exceeded, allow low power operation that is
             // not considered 'active'
+            log("activeTime", "Sampling power");
             turnOnPower();
         }
     } else {
+        log("activeTime", String(activeTimeInMinutes));
         turnOnPower();     
     }
 
@@ -166,29 +179,65 @@ void loop() {
 
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
-            warningForCloud = "false";
+            warningForCloud = false;
 
-            int whenWarningShouldStartMillis = activeStartTimeMillis + activeTimeLimitMinutes*60000 - warningTimeInMinutes*60000;
-            if (now > whenWarningShouldStartMillis) {
+            int timeRemainingUntilWarningMinutes = activeTimeLimitMinutes - activeTimeInMinutes - warningTimeInMinutes;
+            if (timeRemainingUntilWarningMinutes <= 0) {
                 // Time for warning! 
-                publishWarning(true);
-                warningStartTimeMillis = now; 
+                startWarning();
             }
         } else {
             // warning started for this active period
-            warningForCloud = "true";
+            warningForCloud = true;
 
             if (!warningFinished &&
                 ((now - warningStartTimeMillis) > warningTimeInMinutes*60000)) {
 
                 // Warning is expired has hasn't been finished yet.
-                publishWarning(false);
-                warningFinished = true;
+                stopWarning();
             }
         }
     }
 
-    checkAndUpdateDay();
+    // check day
+    int today = Time.day(); 
+    int recordedDay = getDay();
+    log("checkDay", "(" + String(recordedDay) + "-" + String(today) + ")");
+
+    if (today != recordedDay) {
+
+        delay(250);
+        log("checkDay", "day change") ;
+
+        // Changing days, so reset activity time.
+        clearActiveTime("");
+        
+        // Update day
+        setDay(today);
+    }
+
+    // manage wall clock.. since this device runs constantly, its clock can
+    // drift.
+    log("timeCheck", "time is " + Time.timeStr());
+    if (now - lastClockSyncMillis > 1000 * 60 * 60 * 24) {
+        // Request time synchronization from the Particle Device Cloud
+        Particle.syncTime();
+        lastClockSyncMillis = now;
+    }
+
+    delay(250);
+}
+
+void startWarning() {
+    publishWarning(true);
+    warningForCloud = true;
+    warningStartTimeMillis = millis(); 
+}
+
+void stopWarning() {
+    publishWarning(false);
+    warningForCloud = false;
+    warningFinished = true;
 }
 
 int calculateAveragePower() {
@@ -244,13 +293,22 @@ int updateActivePowerThreshold(String _newActivePowerThreshold) {
 }
 
 int clearActiveTime(String _na) {
+
+    log("reset", "activeTime") ;
+
     setTimeSpentActiveTodayMinutes(0);
+    isActive = false;
+
+    // Some of these variables will be updated in the next loop but
+    // we don't want to wait that long
     activeTimeInMinutes = 0;
-    warningStartTimeMillis = -1;
-    warningFinished = false;
-    publishWarning(false);
+    activeTimeLimitExceeded = false;
     turnOnPower();
-    warningForCloud = "false";
+
+    publishWarning(false);
+    warningStartTimeMillis = -1;
+    warningForCloud = false;
+    warningFinished = true;
 
     return 1;
 }
@@ -261,22 +319,6 @@ void addToActiveTime(int lengthOfCurrentActivityMinutes) {
     timeSpentActiveTodayMinutes += lengthOfCurrentActivityMinutes;
 
     setTimeSpentActiveTodayMinutes(timeSpentActiveTodayMinutes);
-}
-
-void checkAndUpdateDay() {
-    int today = Time.day();
-
-    int recordedDay = getDay();
-
-    if (recordedDay != today) {
-
-        log("checkAndUpdateDay", "day change!");
-        // Changing days, so reset activity time.
-        clearActiveTime("");
-        
-        // Update day
-        setDay(today);
-    }
 }
 
 int setPowerOnOrOff(String onOrOff) {
@@ -290,11 +332,15 @@ int setPowerOnOrOff(String onOrOff) {
 }
 
 void turnOnPower() {
-    digitalWrite(POWER_PIN, HIGH);
+    if (digitalRead(POWER_PIN) == LOW) {
+        digitalWrite(POWER_PIN, HIGH);
+    }
 }
 
 void turnOffPower() {
-    digitalWrite(POWER_PIN, LOW);
+    if (digitalRead(POWER_PIN) == HIGH) {
+        digitalWrite(POWER_PIN, LOW);
+    }
 }
 
 struct Storage {
