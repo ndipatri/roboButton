@@ -54,12 +54,6 @@ int activeIntervalStartTimeMillis;
 // When warning was started for current activity
 int warningStartTimeMillis = -1;
 
-// Will be true if warningStartTimeMillis is > -1
-bool warningForCloud = false;
-
-// indicates warning has been issued and finished for current activity
-bool warningFinished = false;
-
 // Length of warning
 int warningTimeInMinutes = 10;
 
@@ -97,7 +91,7 @@ void setup() {
     Particle.variable("activeTimeInMinutes", activeTimeInMinutes);
     Particle.variable("activePowerThreshold", activePowerThresholdForCloud);
     Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
-    Particle.variable("activityWarningIssued", warningForCloud);
+    Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
     Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
 
     Particle.function("setActiveTimeLimitMinutes", updateActiveTimeLimitInMinutes);
@@ -180,24 +174,16 @@ void loop() {
     // manage warning
     if (isActive) {
 
+        // we don't need to worry about stopping warning as it's stopped when the 
+        // active period expires elsewhere
+
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
-            warningForCloud = false;
 
-            int timeRemainingUntilWarningMinutes = activeTimeLimitMinutes - activeTimeInMinutes - warningTimeInMinutes;
-            if (timeRemainingUntilWarningMinutes <= 0) {
+            if (getTimeRemainingUntilWarningMinutes() <= 0) {
                 // Time for warning! 
+                warningStartTimeMillis = millis(); 
                 startWarning();
-            }
-        } else {
-            // warning started for this active period
-            warningForCloud = true;
-
-            if (!warningFinished &&
-                ((now - warningStartTimeMillis) > warningTimeInMinutes*60000)) {
-
-                // Warning is expired has hasn't been finished yet.
-                stopWarning();
             }
         }
     }
@@ -231,16 +217,16 @@ void loop() {
     delay(250);
 }
 
+int getTimeRemainingUntilWarningMinutes() {
+    return activeTimeLimitMinutes - activeTimeInMinutes - warningTimeInMinutes;
+}
+
 void startWarning() {
     publishWarning(true);
-    warningForCloud = true;
-    warningStartTimeMillis = millis(); 
 }
 
 void stopWarning() {
     publishWarning(false);
-    warningForCloud = false;
-    warningFinished = true;
 }
 
 int calculateAveragePower() {
@@ -272,12 +258,30 @@ int updateActiveTimeLimitInMinutes(String _newTimeLimitInMinutes) {
 
     activeTimeLimitMinutes = _newTimeLimitInMinutes.toInt(); 
 
+    // Check and see if this invalidates current warning..
+    invalidAndResetWarningIfNecessary();
+
     return 1;
+}
+
+void invalidAndResetWarningIfNecessary() {
+    // Check and see if this invalidates current warning..
+    if (warningStartTimeMillis < 0)  {
+        // warning is currently on
+        if (getTimeRemainingUntilWarningMinutes() > 0) {
+            // but it's been made invalid with new active time limit...
+            stopWarning();
+            warningStartTimeMillis = -1; // so a new warning can happen later.
+        }
+    }
 }
 
 int updateWarningTimeLimitInMinutes(String _warningTimeInMinutes) {
 
     warningTimeInMinutes = _warningTimeInMinutes.toInt(); 
+
+    // Check and see if this invalidates current warning..
+    invalidAndResetWarningIfNecessary();
 
     return 1;
 }
@@ -310,8 +314,6 @@ int clearActiveTime(String _na) {
 
     publishWarning(false);
     warningStartTimeMillis = -1;
-    warningForCloud = false;
-    warningFinished = true;
 
     return 1;
 }
