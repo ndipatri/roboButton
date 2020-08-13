@@ -92,8 +92,8 @@ void setup() {
     Particle.variable("activePowerThreshold", activePowerThresholdForCloud);
     Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
+    
     Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
-
     Particle.function("setActiveTimeLimitMinutes", updateActiveTimeLimitInMinutes);
     Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
     Particle.function("clearActiveTime", clearActiveTime);
@@ -186,6 +186,8 @@ void loop() {
                 startWarning();
             }
         }
+    } else {
+        invalidAndResetWarningIfNecessary(); 
     }
 
     // check day
@@ -266,7 +268,7 @@ int updateActiveTimeLimitInMinutes(String _newTimeLimitInMinutes) {
 
 void invalidAndResetWarningIfNecessary() {
     // Check and see if this invalidates current warning..
-    if (warningStartTimeMillis < 0)  {
+    if (warningStartTimeMillis != -1)  {
         // warning is currently on
         if (getTimeRemainingUntilWarningMinutes() > 0) {
             // but it's been made invalid with new active time limit...
