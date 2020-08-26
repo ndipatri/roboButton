@@ -32,3 +32,4 @@ boxButton.cpp
 arduino/particle/workbench/roboPower/lib
 roboPower.cpp
 app-live-release.aab
+arduino/particle/workbench/demoButton/lib

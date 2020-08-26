@@ -11,6 +11,7 @@ TCPClient client;                                        // TCP Client used by A
 
 const int CURRENT_METER_PIN = A0;
 const int POWER_PIN = D7;
+const int AUX_PIN = D0;
 
 // We're measuring alternating current, this value references the 
 // center point for power measurements.  This is in millivolts and it's
@@ -83,6 +84,7 @@ Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinute
 
 void setup() {
     pinMode(POWER_PIN, OUTPUT);
+    pinMode(AUX_PIN, OUTPUT);
 
     Particle.variable("averagePower", averagePower);
     Particle.variable("isActive", isActive);
@@ -98,11 +100,12 @@ void setup() {
     Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
     Particle.function("clearActiveTime", clearActiveTime);
     Particle.function("setPowerOnOrOff", setPowerOnOrOff);
+    Particle.function("setAuxOnOrOff", setAuxOnOrOff);
 
     aioClient.begin();
 
     turnOnPower();
-    publishWarning(false);
+    stopWarning();
 
     // NJD TODO - If this were to move elsewhere, we could support something more
     // dynamic.. but this is ok for now.
@@ -225,10 +228,12 @@ int getTimeRemainingUntilWarningMinutes() {
 
 void startWarning() {
     publishWarning(true);
+    turnOnAux();
 }
 
 void stopWarning() {
     publishWarning(false);
+    turnOffAux();
 }
 
 int calculateAveragePower() {
@@ -338,15 +343,38 @@ int setPowerOnOrOff(String onOrOff) {
     return 1;
 }
 
+int setAuxOnOrOff(String onOrOff) {
+    if (onOrOff.equalsIgnoreCase("on")) {
+        turnOnAux();
+    } else {
+        turnOffAux();
+    }
+
+    return 1;
+}
+
 void turnOnPower() {
     if (digitalRead(POWER_PIN) == LOW) {
         digitalWrite(POWER_PIN, HIGH);
     }
 }
 
+void turnOnAux() {
+    if (digitalRead(AUX_PIN) == LOW) {
+        digitalWrite(AUX_PIN, HIGH);
+    }
+}
+
+
 void turnOffPower() {
     if (digitalRead(POWER_PIN) == HIGH) {
         digitalWrite(POWER_PIN, LOW);
+    }
+}
+
+void turnOffAux() {
+    if (digitalRead(AUX_PIN) == HIGH) {
+        digitalWrite(AUX_PIN, LOW);
     }
 }
 
