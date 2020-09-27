@@ -2,7 +2,7 @@
 
 // This can be retrieved from https://io.adafruit.com/ndipatri/profile
 // (or if you aren't ndipatri, you can create an account for free)
-#define AIO_KEY "aio_zJwy65KBVOXTi9S2Mwf5ixihOuJ4"  // Adafruit IO AIO Key
+#define AIO_KEY "aio_KeSa40sVI38VeHOIqRgZDyKX1bTN"  // Adafruit IO AIO Key
 
 TCPClient client; // TCP Client used by Adafruit IO library
 
