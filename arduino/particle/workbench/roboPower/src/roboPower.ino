@@ -20,9 +20,17 @@ const int AUX_PIN = D0;
 // This is necessary to taking a proper power measurement 
 float refValueMilliVolts = 2500;
 
-// This is the most important thing :-)  This is the average power currently 
+// This is the average power currently 
 // being consumed by the attached device over a period of time defined by
 // by NUMBER_OF_SAMPLES_FOR_AVERAGE and SAMPLE_INTERVAL_MILLIS
+//
+// Originally, it was thought this could be used to distinguish how the device was 
+// used (e.g. Fortnite on XBox vs. television via XBox), but this proved not to be
+// always reliable (e.g. XBox doign work in background used lots of CPU when the UI
+// was not being used.
+//
+// Now average power is just used to determine when the XBox or whatever is using ANY 
+// power.. If not, we make sure the warning system is turned off.
 int averagePower = 0;
 
 // We use a number of 'measurements' taken over a short period of time (milliseconds) to render sample.
@@ -39,18 +47,22 @@ const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 40;
 // How long to wait in between samples
 const int SAMPLE_INTERVAL_MILLIS = 5000;
 
-// If we are 'active', the average power is above the ACTIVE_POWER_THRESHOLD
-bool isActive = false;
+// If we are 'on', the average power is above the ACTIVE_POWER_THRESHOLD
+bool isConsumingPower = false;
+
+// If false, we ALWAYS keep power on and don't emit warnings. This is a way to completely 
+// disable roboPower!
+bool enabled = true;
 
 // Indicates if active time limit has been exceeded
-bool activeTimeLimitExceeded = false;
+bool onTimeLimitExceeded = false;
 
 // For cloud representation
-int activeTimeInMinutes = 0;
+int onTimeInMinutes = 0;
 
 // When current active state was started.  We track this so we can accumulate how much time
 // is spent active.
-int activeIntervalStartTimeMillis;
+int onIntervalStartTimeMillis;
 
 // When warning was started for current activity
 int warningStartTimeMillis = -1;
@@ -63,7 +75,7 @@ int warningTimeInMinutes = 10;
 int activePowerThresholdForCloud = -1;
 
 // At what point we decide enough time has been spent being active
-int activeTimeLimitMinutes = 75; // default is 1 hour and 15 minutes for now
+int onTimeLimitMinutes = 75; // default is 1 hour and 15 minutes for now
 
 // How often we record activity time to daily total
 const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
@@ -79,28 +91,30 @@ Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
 // These will automatically generate new feeds on the account defined by AIO_KEY
 // https://io.adafruit.com/ndipatri/feeds/averagepower6
 Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower6");
-// https://io.adafruit.com/ndipatri/feeds/activeTimeInMinutes2
-Adafruit_IO_Feed activeTimeInMinutesFeed = aioClient.getFeed("activeTimeInMinutes2");
+// https://io.adafruit.com/ndipatri/feeds/onTimeInMinutes2
+Adafruit_IO_Feed onTimeInMinutesFeed = aioClient.getFeed("onTimeInMinutes2");
 
 void setup() {
     pinMode(POWER_PIN, OUTPUT);
     pinMode(AUX_PIN, OUTPUT);
 
     Particle.variable("averagePower", averagePower);
-    Particle.variable("isActive", isActive);
-    Particle.variable("activeTimeLimitMinutes", activeTimeLimitMinutes);
+    Particle.variable("isConsumingPower", isConsumingPower);
+    Particle.variable("roboPowerEnabled", enabled);
+    Particle.variable("onTimeLimitMinutes", onTimeLimitMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
-    Particle.variable("activeTimeInMinutes", activeTimeInMinutes);
+    Particle.variable("onTimeInMinutes", onTimeInMinutes);
     Particle.variable("activePowerThreshold", activePowerThresholdForCloud);
-    Particle.variable("activeTimeLimitExceeded", activeTimeLimitExceeded);
+    Particle.variable("onTimeLimitExceeded", onTimeLimitExceeded);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
     
     Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
-    Particle.function("setActiveTimeLimitMinutes", updateActiveTimeLimitInMinutes);
-    Particle.function("setActivePowerThreshold", updateActivePowerThreshold);
-    Particle.function("clearActiveTime", clearActiveTime);
+    Particle.function("updateTimeLimitMinutesAndReset", updateTimeLimitMinutesAndReset);
+    Particle.function("setActivePowerThreshold", setActivePowerThresholdString);
     Particle.function("setPowerOnOrOff", setPowerOnOrOff);
     Particle.function("setAuxOnOrOff", setAuxOnOrOff);
+    Particle.function("enableRoboPower", enableRoboPower);
+    Particle.function("disableRoboPowerAndTurnOn", disableRoboPowerAndTurnOn);
 
     aioClient.begin();
 
@@ -118,6 +132,16 @@ void setup() {
 
 void loop() {
 
+    if (!enabled) {
+
+        turnOffAux();
+        turnOnPower();
+
+        delay(1000);
+
+        return;
+    }
+
     // Spend time measuring power (~ 3 minutes)
     averagePower = calculateAveragePower();
 
@@ -131,66 +155,52 @@ void loop() {
     activePowerThresholdForCloud = getActivePowerThreshold();
     if ((activePowerThresholdForCloud > -1) && 
         (averagePower > activePowerThresholdForCloud)) {
-        if (!isActive) {
+        if (!isConsumingPower) {
             // begining activity .. start to track time.
-            activeIntervalStartTimeMillis = now;
+            onIntervalStartTimeMillis = now;
         }
-        isActive = true;
+        isConsumingPower = true;
     } else {
-        isActive = false;
+        isConsumingPower = false;
     }
-    log("isActive", String(isActive));
+    log("isConsumingPower", String(isConsumingPower));
 
     // update activity time consumed so far today ...
-    if (isActive) {
-
-        int lengthOfCurrentActivityMillis = now - activeIntervalStartTimeMillis;
+    if (isConsumingPower) {
+        int lengthOfCurrentActivityMillis = now - onIntervalStartTimeMillis;
         if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
-            addToActiveTime(lengthOfCurrentActivityMillis/60000);
+            addToOnTime(lengthOfCurrentActivityMillis/60000);
 
             // we've recorded this time, so restart counter
-            activeIntervalStartTimeMillis = now;
+            onIntervalStartTimeMillis = now;
         }
     }
+    onTimeInMinutes = getTimeSpentOnMinutes();
 
-    activeTimeInMinutes = getTimeSpentActiveTodayMinutes();
-    //activeTimeInMinutesFeed.send(activeTimeInMinutes);
+    onTimeLimitExceeded = (onTimeInMinutes > onTimeLimitMinutes);
 
-    activeTimeLimitExceeded = (activeTimeInMinutes > activeTimeLimitMinutes);
+    if (onTimeLimitExceeded) {
+        log("onTime", "Time exceeded-" + String(onTimeInMinutes) + "- Turning off");
 
-    if (activeTimeLimitExceeded) {
-        if (isActive) {
-            log("activeTime", "Time exceeded-" + String(activeTimeInMinutes) + "- Turning off");
-            stopWarning(); // just in case a warning is in progress
-            turnOffPower();
-        } else {
-            // Even if limit is exceeded, allow low power operation that is
-            // not considered 'active'
-            log("activeTime", "Sampling power");
-            turnOnPower();
-        }
+        stopWarning(); // just in case a warning is in progress
+        turnOffPower();
     } else {
-        log("activeTime", String(activeTimeInMinutes));
+        log("onTime", String(onTimeInMinutes));
         turnOnPower();     
     }
 
     // manage warning
-    if (isActive) {
-
-        // we don't need to worry about stopping warning as it's stopped when the 
-        // active period expires elsewhere
-
+    if (isConsumingPower) {
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
 
             if (getTimeRemainingUntilWarningMinutes() <= 0) {
                 // Time for warning! 
-                warningStartTimeMillis = millis(); 
                 startWarning();
             }
         }
     } else {
-        invalidAndResetWarningIfNecessary(); 
+        stopWarning();
     }
 
     // check day
@@ -203,9 +213,6 @@ void loop() {
         delay(250);
         log("checkDay", "day change") ;
 
-        // Changing days, so reset activity time.
-        clearActiveTime("");
-        
         // Update day
         setDay(today);
     }
@@ -219,14 +226,15 @@ void loop() {
         lastClockSyncMillis = now;
     }
 
-    delay(250);
+    delay(1000);
 }
 
 int getTimeRemainingUntilWarningMinutes() {
-    return activeTimeLimitMinutes - activeTimeInMinutes - warningTimeInMinutes;
+    return onTimeLimitMinutes - onTimeInMinutes - warningTimeInMinutes;
 }
 
 void startWarning() {
+    warningStartTimeMillis = millis(); 
     publishWarning(true);
     turnOnAux();
 }
@@ -260,77 +268,48 @@ int calculateAveragePower() {
     return powerSum / NUMBER_OF_SAMPLES_FOR_AVERAGE;
 }
 
+int updateTimeLimitMinutesAndReset(String _newTimeLimitInMinutes) {
 
-int updateActiveTimeLimitInMinutes(String _newTimeLimitInMinutes) {
+    log("reset", "onTime") ;
 
-    activeTimeLimitMinutes = _newTimeLimitInMinutes.toInt(); 
+    // Re-enable warnings
+    warningStartTimeMillis = -1;
 
-    // Check and see if this invalidates current warning..
-    invalidAndResetWarningIfNecessary();
+    onTimeLimitMinutes = _newTimeLimitInMinutes.toInt(); 
+    setTimeSpentOnMinutes(0);
+    turnOnPower();
+    stopWarning();  
+
+    // Some of these variables will be updated in the next loop but
+    // we don't want to wait that long
+    onTimeInMinutes = 0;
+    onTimeLimitExceeded = false;
 
     return 1;
-}
-
-void invalidAndResetWarningIfNecessary() {
-    // Check and see if this invalidates current warning..
-    if (warningStartTimeMillis != -1)  {
-        // warning is currently on
-        if (getTimeRemainingUntilWarningMinutes() > 0) {
-            // but it's been made invalid with new active time limit...
-            stopWarning();
-            warningStartTimeMillis = -1; // so a new warning can happen later.
-        }
-    }
 }
 
 int updateWarningTimeLimitInMinutes(String _warningTimeInMinutes) {
 
     warningTimeInMinutes = _warningTimeInMinutes.toInt(); 
 
-    // Check and see if this invalidates current warning..
-    invalidAndResetWarningIfNecessary();
+    return 1;
+}
+
+int setActivePowerThresholdString(String _newActivePowerThreshold) {
+
+    setActivePowerThreshold(_newActivePowerThreshold.toInt());
+
+    activePowerThresholdForCloud = getActivePowerThreshold();
 
     return 1;
 }
 
-int updateActivePowerThreshold(String _newActivePowerThreshold) {
+void addToOnTime(int lengthOfCurrentActivityMinutes) {
+    int timeSpentOnMinutes = getTimeSpentOnMinutes();
 
-    if (averagePower > 0) {
-        int threshold = (int)(averagePower * .85);
+    timeSpentOnMinutes += lengthOfCurrentActivityMinutes;
 
-        setActivePowerThreshold(threshold);
-
-        activePowerThresholdForCloud = getActivePowerThreshold();
-    }
-
-    return 1;
-}
-
-int clearActiveTime(String _na) {
-
-    log("reset", "activeTime") ;
-
-    setTimeSpentActiveTodayMinutes(0);
-    isActive = false;
-
-    // Some of these variables will be updated in the next loop but
-    // we don't want to wait that long
-    activeTimeInMinutes = 0;
-    activeTimeLimitExceeded = false;
-    turnOnPower();
-
-    publishWarning(false);
-    warningStartTimeMillis = -1;
-
-    return 1;
-}
-
-void addToActiveTime(int lengthOfCurrentActivityMinutes) {
-    int timeSpentActiveTodayMinutes = getTimeSpentActiveTodayMinutes();
-
-    timeSpentActiveTodayMinutes += lengthOfCurrentActivityMinutes;
-
-    setTimeSpentActiveTodayMinutes(timeSpentActiveTodayMinutes);
+    setTimeSpentOnMinutes(timeSpentOnMinutes);
 }
 
 int setPowerOnOrOff(String onOrOff) {
@@ -349,6 +328,19 @@ int setAuxOnOrOff(String onOrOff) {
     } else {
         turnOffAux();
     }
+
+    return 1;
+}
+
+int enableRoboPower(String _na) {
+    enabled = true;
+
+    return 1;
+}
+
+int disableRoboPowerAndTurnOn(String _na) {
+
+    enabled = false;
 
     return 1;
 }
@@ -381,7 +373,7 @@ void turnOffAux() {
 struct Storage {
   int version;
   int day;
-  int timeSpentActiveTodayMinutes;
+  int timeSpentOnMinutes;
   int activePowerThreshold;
 };
 
@@ -412,13 +404,13 @@ void setDay(int _day) {
     setStorage(storage);
 }
 
-int getTimeSpentActiveTodayMinutes() {
-    return getStorage().timeSpentActiveTodayMinutes;
+int getTimeSpentOnMinutes() {
+    return getStorage().timeSpentOnMinutes;
 }
 
-void setTimeSpentActiveTodayMinutes(int _timeSpentActiveTodayMinutes) {
+void setTimeSpentOnMinutes(int _timeSpentOnMinutes) {
     Storage storage = getStorage();
-    storage.timeSpentActiveTodayMinutes = _timeSpentActiveTodayMinutes;
+    storage.timeSpentOnMinutes = _timeSpentOnMinutes;
     setStorage(storage);
 }
 
