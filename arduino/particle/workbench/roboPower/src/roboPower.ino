@@ -50,10 +50,6 @@ const int SAMPLE_INTERVAL_MILLIS = 5000;
 // If we are 'on', the average power is above the ACTIVE_POWER_THRESHOLD
 bool isConsumingPower = false;
 
-// If false, we ALWAYS keep power on and don't emit warnings. This is a way to completely 
-// disable roboPower!
-bool enabled = true;
-
 // Indicates if active time limit has been exceeded
 bool onTimeLimitExceeded = false;
 
@@ -73,6 +69,10 @@ int warningTimeInMinutes = 10;
 // Only reflects what's stored in EEPROM.  Will be overwritten every void loop
 // with stored value.
 int activePowerThresholdForCloud = -1;
+
+// Only reflects what's stored in EEPROM.  Will be overwritten every void loop
+// with stored value.
+bool enabledForCloud = true;
 
 // At what point we decide enough time has been spent being active
 int onTimeLimitMinutes = 75; // default is 1 hour and 15 minutes for now
@@ -100,7 +100,7 @@ void setup() {
 
     Particle.variable("averagePower", averagePower);
     Particle.variable("isConsumingPower", isConsumingPower);
-    Particle.variable("roboPowerEnabled", enabled);
+    Particle.variable("roboPowerEnabled", enabledForCloud);
     Particle.variable("onTimeLimitMinutes", onTimeLimitMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
     Particle.variable("onTimeInMinutes", onTimeInMinutes);
@@ -132,7 +132,10 @@ void setup() {
 
 void loop() {
 
-    if (!enabled) {
+    // If false, we ALWAYS keep power on and don't emit warnings. This is a way to completely 
+    // disable roboPower!
+    enabledForCloud = getEnabled();
+    if (!enabledForCloud) {
 
         turnOffAux();
         turnOnPower();
@@ -271,6 +274,8 @@ int calculateAveragePower() {
 int updateTimeLimitMinutesAndReset(String _newTimeLimitInMinutes) {
 
     log("reset", "onTime") ;
+    
+    setEnabled(true);
 
     // Re-enable warnings
     warningStartTimeMillis = -1;
@@ -333,14 +338,18 @@ int setAuxOnOrOff(String onOrOff) {
 }
 
 int enableRoboPower(String _na) {
-    enabled = true;
+    setEnabled(true);
 
     return 1;
 }
 
 int disableRoboPowerAndTurnOn(String _na) {
 
-    enabled = false;
+    // just in case.
+    stopWarning();  
+    turnOnPower();
+
+    setEnabled(false);
 
     return 1;
 }
@@ -375,6 +384,7 @@ struct Storage {
   int day;
   int timeSpentOnMinutes;
   int activePowerThreshold;
+  bool enabled;
 };
 
 Storage getStorage() {
@@ -382,7 +392,7 @@ Storage getStorage() {
     EEPROM.get(0, storage);
     if (storage.version != 0) {
         // EEPROM was empty -> initialize myObj
-        Storage defaultStorage = { 0, -1, 0, -1 };
+        Storage defaultStorage = { 0, -1, 0, -1, true};
         storage = defaultStorage;
     }
     
@@ -426,6 +436,16 @@ int getActivePowerThreshold() {
 void setActivePowerThreshold(int _activePowerThreshold) {
     Storage storage = getStorage();
     storage.activePowerThreshold = _activePowerThreshold;
+    setStorage(storage);
+}
+
+bool getEnabled() {
+    return getStorage().enabled;
+}
+
+void setEnabled(bool _enabled) {
+    Storage storage = getStorage();
+    storage.enabled = _enabled;
     setStorage(storage);
 }
 

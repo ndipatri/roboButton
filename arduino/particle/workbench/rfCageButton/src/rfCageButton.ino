@@ -6,7 +6,8 @@ int LIGHT_PIN = D7;
 int PICTURE_SERVO_PIN = D0;
 int CAMERA_SERVO_PIN = D1;
 
-int cameraAnimateInts[] = {65, 80, 100, 120, 140, 120, 100, 80, 65};
+//int cameraAnimateInts[] = {60, 80, 100, 120, 150, 120, 100, 80, 60, 80, 100, 120, 150, 120};
+int cameraAnimateInts[] = {140, 120, 100, 80, 90, 100, 120, 140, 100, 90, 80};
 
 void setup() {
     Serial.begin(9600);
@@ -61,16 +62,18 @@ int show(String type) {
         rotateToPerson();
     }
 
+    delay(1000);
+
     switchLight("on");
 
     delay(1000);
 
-    for (int index = 0; index < 9; index = index + 1) {
+    for (int index = 0; index < 11; index = index + 1) {
         cameraServo.write(cameraAnimateInts[index]);
         delay(1000); 
     }
 
-    delay(2000);
+    delay(1000);
 
     switchLight("off");
 
