@@ -35,3 +35,5 @@ app-live-release.aab
 arduino/particle/workbench/demoButton/lib
 demoButton.cpp
 rfCageButton.cpp
+arduino/particle/workbench/tennisEye/lib
+tennisEye.cpp
