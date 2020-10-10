@@ -43,7 +43,7 @@ void loop() {
 
     // stay awake until we hear motion or we reach MOTION_POLL_DURATION_MINUTES
     bool isMotionDetectedNow = false;
-    while(!isMotionDetected && ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
+    while(!isMotionDetectedNow && ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
 
         isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
 
