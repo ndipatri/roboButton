@@ -37,3 +37,5 @@ demoButton.cpp
 rfCageButton.cpp
 arduino/particle/workbench/tennisEye/lib
 tennisEye.cpp
+.cortex-debug.peripherals.state.json
+arduino/particle/workbench/tennisEye/.vscode

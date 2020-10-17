@@ -53,9 +53,6 @@ bool isConsumingPower = false;
 // Indicates if active time limit has been exceeded
 bool onTimeLimitExceeded = false;
 
-// For cloud representation
-int onTimeInMinutes = 0;
-
 // When current active state was started.  We track this so we can accumulate how much time
 // is spent active.
 int onIntervalStartTimeMillis;
@@ -92,7 +89,7 @@ void setup() {
     Particle.variable("roboPowerEnabled", getEnabled);
     Particle.variable("onTimeLimitMinutes", getOnTimeLimitMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
-    Particle.variable("onTimeInMinutes", onTimeInMinutes);
+    Particle.variable("onTimeInMinutes", getTimeSpentOnMinutes);
     Particle.variable("activePowerThreshold", getActivePowerThreshold);
     Particle.variable("onTimeLimitExceeded", onTimeLimitExceeded);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
@@ -166,11 +163,11 @@ void loop() {
             onIntervalStartTimeMillis = now;
         }
     }
-    onTimeInMinutes = getTimeSpentOnMinutes();
+    int onTimeInMinutes = getTimeSpentOnMinutes();
 
     onTimeLimitExceeded = (onTimeInMinutes > getOnTimeLimitMinutes());
 
-    if (onTimeLimitExceeded) {
+    if (getEnabled() && onTimeLimitExceeded) {
         log("onTime", "Time exceeded-" + String(onTimeInMinutes) + "- Turning off");
 
         stopWarning(); // just in case a warning is in progress
@@ -185,7 +182,7 @@ void loop() {
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
 
-            if (getTimeRemainingUntilWarningMinutes() <= 0) {
+            if (getEnabled() && getTimeRemainingUntilWarningMinutes() <= 0) {
                 // Time for warning! 
                 startWarning();
             }
@@ -222,7 +219,7 @@ void loop() {
 }
 
 int getTimeRemainingUntilWarningMinutes() {
-    return getOnTimeLimitMinutes() - onTimeInMinutes - warningTimeInMinutes;
+    return getOnTimeLimitMinutes() - getTimeSpentOnMinutes() - warningTimeInMinutes;
 }
 
 void startWarning() {
@@ -287,7 +284,6 @@ int enableRoboPowerWithTimeLimit(String _newTimeLimitInMinutes) {
 
     // Some of these variables will be updated in the next loop but
     // we don't want to wait that long
-    onTimeInMinutes = 0;
     onTimeLimitExceeded = false;
 
     return 1;
@@ -394,7 +390,7 @@ Storage getStorage() {
     EEPROM.get(0, storage);
     if (storage.version != 0) {
         // EEPROM was empty -> initialize myObj
-        Storage defaultStorage = { 0, -1, 0, -1, 0, 75, true};
+        Storage defaultStorage = { 0, -1, 0, -1, 0, 75, false};
         storage = defaultStorage;
     }
     
