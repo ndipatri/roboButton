@@ -15,7 +15,7 @@ LIS3DHI2C tamperMeter(Wire, 0, WKP);
 // If you check in this code WITH this KEY defined, it will be detected by IO.Adafruit
 // and the WILL DISABLE THIS KEY!!!  So please delete value below before checking in!
 // ***************** !!!!!!!!!!!!!! **********
-#define AIO_KEY "aio_xMyt12LDWQkidHBMwYeY88RHi8qL" // Adafruit IO AIO Key
+#define AIO_KEY "aio_JoMr00kdMmHmijFHpAGHHI1tdMvA" // Adafruit IO AIO Key
 // ***************** !!!!!!!!!!!!!! **********
 
 TCPClient client; // TCP Client used by Adafruit IO library
@@ -87,7 +87,9 @@ void loop() {
     // stay awake until we hear motion or we reach MOTION_POLL_DURATION_MINUTES
     bool isMotionDetectedNow = false;
     bool isTamperDetectedNow = false;
-    while(!isMotionDetectedNow && ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
+    while(!isTamperDetectedNow &&
+          !isMotionDetectedNow && 
+          ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
 
         isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
         if (isMotionDetectedNow) {
@@ -103,19 +105,21 @@ void loop() {
             if (PLATFORM_ARGON) {
                 Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
             }
-            // more important than continuing to listen for motion
-            break;
         }
 
         // when triggered, motion sensor only indicates for 3 seconds...
         delay(500);
     }
 
+    isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
     if (isMotionDetected != isMotionDetectedNow) {
         coopertownOccupiedFeed.send(isMotionDetectedNow); 
     }
     isMotionDetected = isMotionDetectedNow;
 
+    // We wait for a moment then check again because likely anybody tampering 
+    // would have first triggered motion detector
+    isTamperDetectedNow = checkForTamper();
     if (isTamperDetected != isTamperDetectedNow) {
         coopertownTamperFeed.send(isTamperDetectedNow); 
     }
