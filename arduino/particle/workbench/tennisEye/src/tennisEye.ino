@@ -2,6 +2,7 @@
 #include "adafruit-ina219.h"
 #include "LIS3DH.h"
 
+
 // The current meter we will use to determine when battery needs to be
 // recharged.
 Adafruit_INA219 powerMeter;
@@ -15,7 +16,7 @@ LIS3DHI2C tamperMeter(Wire, 0, WKP);
 // If you check in this code WITH this KEY defined, it will be detected by IO.Adafruit
 // and the WILL DISABLE THIS KEY!!!  So please delete value below before checking in!
 // ***************** !!!!!!!!!!!!!! **********
-#define AIO_KEY "aio_JoMr00kdMmHmijFHpAGHHI1tdMvA" // Adafruit IO AIO Key
+#define AIO_KEY "aio_Vwqn67tzCz3SCfqSdK9A10iZ6v7d" // Adafruit IO AIO Key
 // ***************** !!!!!!!!!!!!!! **********
 
 TCPClient client; // TCP Client used by Adafruit IO library
@@ -36,12 +37,14 @@ int MOTION_SENSOR_INPUT_PIN = D6;
 // We want to indicate when we are actively listening to sensor input
 int MOTION_LISTENING_LED_OUTPUT_PIN = D7; 
 
+// If a monitored value is triggered we latch it for this time period so
+// external monitors have time to capture it
+long TRIGGER_SUSTAIN_INTERVAL_MILLIS = 10000;
+
+long lastTamperTimeMillis = -1L;
 long lastMotionTimeMillis = -1L;
 
-long MOTION_POLL_DURATION_MINUTES = 1;
-
-bool isMotionDetected = false;
-bool isTamperDetected = false;
+long MOTION_POLL_DURATION_MINUTES = 3;
 
 void setup() {
 
@@ -62,9 +65,8 @@ void setup() {
     pinMode(MOTION_SENSOR_INPUT_PIN, INPUT_PULLUP);
     pinMode(MOTION_LISTENING_LED_OUTPUT_PIN, OUTPUT);
 
-    isMotionDetected = (digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW); 
-    coopertownOccupiedFeed.send(isMotionDetected); 
-    coopertownTamperFeed.send(isTamperDetected); 
+    resetTamper();
+    resetMotion();
 }
 
 void loop() {
@@ -84,12 +86,26 @@ void loop() {
 
     long startTime = millis();
 
-    // stay awake until we hear motion or we reach MOTION_POLL_DURATION_MINUTES
+    // stay awake until we hear motion/tamper or we reach MOTION_POLL_DURATION_MINUTES
     bool isMotionDetectedNow = false;
     bool isTamperDetectedNow = false;
     while(!isTamperDetectedNow &&
           !isMotionDetectedNow && 
           ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
+
+        isTamperDetectedNow = checkForTamper();
+        if (isTamperDetectedNow) {
+            if (PLATFORM_ARGON) {
+                Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
+            }
+
+            if (!isTamperDetected()) {
+                // We only want to sent positive edge to feed. 
+                coopertownTamperFeed.send(true); 
+            }
+
+            lastTamperTimeMillis = millis();
+        }
 
         isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
         if (isMotionDetectedNow) {
@@ -97,46 +113,74 @@ void loop() {
                 Particle.publish("activityReport", "motionDetected", 60, PUBLIC);
             }
 
-            lastMotionTimeMillis = millis();
-        }
-
-        isTamperDetectedNow = checkForTamper();
-        if (isTamperDetectedNow) {
-            if (PLATFORM_ARGON) {
-                Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
+            if (!isMotionDetected()) {
+                // We only want to sent positive edge to feed. 
+                coopertownOccupiedFeed.send(true); 
             }
+
+            lastMotionTimeMillis = millis();
         }
 
         // when triggered, motion sensor only indicates for 3 seconds...
         delay(500);
     }
 
-    isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
-    if (isMotionDetected != isMotionDetectedNow) {
-        coopertownOccupiedFeed.send(isMotionDetectedNow); 
-    }
-    isMotionDetected = isMotionDetectedNow;
+    // See if we need to clear our latches...
+    if (isTamperDetected() && 
+        (millis() - lastTamperTimeMillis) > TRIGGER_SUSTAIN_INTERVAL_MILLIS) {
 
-    // We wait for a moment then check again because likely anybody tampering 
-    // would have first triggered motion detector
-    isTamperDetectedNow = checkForTamper();
-    if (isTamperDetected != isTamperDetectedNow) {
-        coopertownTamperFeed.send(isTamperDetectedNow); 
+        // It's been long enough, we can clear out this trigger    
+        resetTamper();
     }
-    isTamperDetected = isTamperDetectedNow;
+
+    if (isMotionDetected() && 
+        (millis() - lastMotionTimeMillis) > TRIGGER_SUSTAIN_INTERVAL_MILLIS) {
+
+        // It's been long enough, we can clear out this trigger    
+        resetMotion();
+    }
 
     digitalWrite(MOTION_LISTENING_LED_OUTPUT_PIN, LOW);
 
     checkBattery();
 
-    // see https://docs.particle.io/reference/device-os/firmware/boron/#sleep
-    SystemSleepConfiguration config;
-    config
-        .mode(SystemSleepMode::STOP)
-        .network(NETWORK_INTERFACE_CELLULAR)
-        .flag(SystemSleepFlag::WAIT_CLOUD)
-        .duration(2min);
-    System.sleep(config);
+    if (PLATFORM_ARGON) {
+        delay(20000);
+    } else {
+        // assume this is Boron.. PLATFORM_BORON didn't seem to work properly
+        // see https://docs.particle.io/reference/device-os/firmware/boron/#sleep
+        SystemSleepConfiguration config;
+        config
+            .mode(SystemSleepMode::STOP)
+            .network(NETWORK_INTERFACE_CELLULAR)
+            .flag(SystemSleepFlag::WAIT_CLOUD)
+            .duration(2min);
+        System.sleep(config);
+    }
+}
+
+void resetTamper() {
+    lastTamperTimeMillis = -1L;
+    coopertownTamperFeed.send(false); 
+    if (PLATFORM_ARGON) {
+        Particle.publish("activityReport", "tamperReset", 60, PUBLIC);
+    }
+}
+
+void resetMotion() {
+    lastMotionTimeMillis = -1L;
+    coopertownOccupiedFeed.send(false); 
+    if (PLATFORM_ARGON) {
+        Particle.publish("activityReport", "motionReset", 60, PUBLIC);
+    }
+}
+
+bool isTamperDetected() {
+    return lastTamperTimeMillis > 0;
+}
+
+bool isMotionDetected() {
+    return lastMotionTimeMillis > 0;
 }
 
 int minutesSinceLastMotion() {
@@ -158,11 +202,13 @@ bool checkForTamper() {
     LIS3DHSample sample;
     if (tamperMeter.getSample(sample)) {
         int CALIBRATION_VALUE = 17000;
-        int MOTION_THRESHOLD = 1500;
+        int MOTION_THRESHOLD = 3000;
 
-        int motionValue = abs(sample.x + sample.y + sample.z - CALIBRATION_VALUE);
+        int motionSum = abs(sample.x + sample.y + sample.z);
+        int motionValue = motionSum - CALIBRATION_VALUE;
         tampered = motionValue > MOTION_THRESHOLD;
 
+        //Serial.printlnf("tamperMeterRaw: Sum=%d, Value=%d", motionSum, motionValue);
         Serial.printlnf("tamperMeter: %s", tampered ? "motion" : "stationary" );
     } else {
         Serial.println("no sample");
