@@ -274,6 +274,8 @@ int enableRoboPowerWithTimeLimit(String _newTimeLimitInMinutes) {
 
     setEnabled(true);
 
+    isConsumingPower = false;
+
     // Re-enable warnings
     warningStartTimeMillis = -1;
 
