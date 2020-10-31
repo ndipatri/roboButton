@@ -45,6 +45,7 @@ long lastTamperTimeMillis = -1L;
 long lastMotionTimeMillis = -1L;
 
 long MOTION_POLL_DURATION_MINUTES = 3;
+long TAMPER_POLL_DURATION_MINUTES = 1;
 
 void setup() {
 
@@ -94,35 +95,25 @@ void loop() {
           ((millis() - startTime) < (MOTION_POLL_DURATION_MINUTES*60000))) {
 
         isTamperDetectedNow = checkForTamper();
-        if (isTamperDetectedNow) {
-            if (PLATFORM_ARGON) {
-                Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
-            }
 
-            if (!isTamperDetected()) {
-                // We only want to sent positive edge to feed. 
-                coopertownTamperFeed.send(true); 
-            }
-
-            lastTamperTimeMillis = millis();
-        }
-
-        isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
-        if (isMotionDetectedNow) {
-            if (PLATFORM_ARGON) {
-                Particle.publish("activityReport", "motionDetected", 60, PUBLIC);
-            }
-
-            if (!isMotionDetected()) {
-                // We only want to sent positive edge to feed. 
-                coopertownOccupiedFeed.send(true); 
-            }
-
-            lastMotionTimeMillis = millis();
-        }
+        isMotionDetectedNow = checkForMotion();
 
         // when triggered, motion sensor only indicates for 3 seconds...
+        // so our poll interval has to be at least twice as fast (Nyquist Interval!)
         delay(500);
+    }
+    
+    if (isMotionDetectedNow) {
+
+        // We need to make sure our motion wasn't triggered due to a tamper.
+        startTime = millis();
+        bool isTamperDetectedNow = false;
+        while(!isTamperDetectedNow &&
+              ((millis() - startTime) < (TAMPER_POLL_DURATION_MINUTES*60000))) {
+
+            isTamperDetectedNow = checkForTamper();
+            delay(500);
+        }
     }
 
     // See if we need to clear our latches...
@@ -157,6 +148,43 @@ void loop() {
             .duration(2min);
         System.sleep(config);
     }
+}
+
+bool checkForTamper() {
+    bool isTamperDetectedNow = measureForTamper();
+    if (isTamperDetectedNow) {
+        if (PLATFORM_ARGON) {
+            Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
+        }
+
+        if (!isTamperDetected()) {
+            // We only want to send positive edge to feed. 
+            coopertownTamperFeed.send(true); 
+        }
+
+        lastTamperTimeMillis = millis();
+    }
+
+    return isTamperDetectedNow;
+}
+
+bool checkForMotion() {
+
+    bool isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
+    if (isMotionDetectedNow) {
+        if (PLATFORM_ARGON) {
+            Particle.publish("activityReport", "motionDetected", 60, PUBLIC);
+        }
+
+        if (!isMotionDetected()) {
+            // We only want to send positive edge to feed. 
+            coopertownOccupiedFeed.send(true); 
+        }
+
+        lastMotionTimeMillis = millis();
+    }
+
+    return isMotionDetectedNow;
 }
 
 void resetTamper() {
@@ -195,7 +223,7 @@ void checkBattery() {
     coopertownVoltageFeed.send(loadvoltage); 
 }
 
-bool checkForTamper() {
+bool measureForTamper() {
 
     bool tampered = false;
 
