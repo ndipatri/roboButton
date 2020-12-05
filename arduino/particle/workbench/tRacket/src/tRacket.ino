@@ -16,7 +16,7 @@ LIS3DHI2C tamperMeter(Wire, 0, WKP);
 // If you check in this code WITH this KEY defined, it will be detected by IO.Adafruit
 // and the WILL DISABLE THIS KEY!!!  So please delete value below before checking in!
 // ***************** !!!!!!!!!!!!!! **********
-#define AIO_KEY "aio_Vwqn67tzCz3SCfqSdK9A10iZ6v7d" // Adafruit IO AIO Key
+#define AIO_KEY "XXX" // Adafruit IO AIO Key
 // ***************** !!!!!!!!!!!!!! **********
 
 TCPClient client; // TCP Client used by Adafruit IO library
@@ -29,13 +29,18 @@ Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
 // https://io.adafruit.com/ndipatri/feeds/coopertownOccupiedT1
 Adafruit_IO_Feed coopertownOccupiedFeed = aioClient.getFeed("coopertownOccupiedT1");
 Adafruit_IO_Feed coopertownTamperFeed = aioClient.getFeed("coopertownTamperT1");
-Adafruit_IO_Feed coopertownVoltageFeed = aioClient.getFeed("coopertownVoltageT1");
+Adafruit_IO_Feed coopertownRechargeFeed = aioClient.getFeed("coopertownRechargeT1");
 
 // The sensor is configured NC (normally closed)
 int MOTION_SENSOR_INPUT_PIN = D6; 
 
 // We want to indicate when we are actively listening to sensor input
 int MOTION_LISTENING_LED_OUTPUT_PIN = D7; 
+
+// At this voltage, the battery should be recharged.
+float BATTERY_CHARGE_THRESHOLD_VOLTS = 12.2;
+bool batteryNeedsCharging = false;
+double batteryVoltageLevel = 0.0;
 
 // If a monitored value is triggered we latch it for this time period so
 // external monitors have time to capture it
@@ -62,12 +67,14 @@ void setup() {
     powerMeter.setCalibration_16V_400mA();
 
     Particle.variable("minutesSinceLastMotion", minutesSinceLastMotion);
+    Particle.variable("batteryVoltageLevel", batteryVoltageLevel);
 
     pinMode(MOTION_SENSOR_INPUT_PIN, INPUT_PULLUP);
     pinMode(MOTION_LISTENING_LED_OUTPUT_PIN, OUTPUT);
 
     resetTamper();
     resetMotion();
+    checkBattery(true);
 }
 
 void loop() {
@@ -133,7 +140,7 @@ void loop() {
 
     digitalWrite(MOTION_LISTENING_LED_OUTPUT_PIN, LOW);
 
-    checkBattery();
+    checkBattery(false);
 
     if (PLATFORM_ARGON) {
         delay(20000);
@@ -215,12 +222,21 @@ int minutesSinceLastMotion() {
     return (int)((millis() - lastMotionTimeMillis)/60000L);
 }
 
-void checkBattery() {
+void checkBattery(bool force) {
     float shuntvoltage = powerMeter.getShuntVoltage_mV();
     float busvoltage = powerMeter.getBusVoltage_V();
-    float loadvoltage = busvoltage + (shuntvoltage / 1000);
+    batteryVoltageLevel = busvoltage + (shuntvoltage / 1000);
 
-    coopertownVoltageFeed.send(loadvoltage); 
+    bool batteryNeedsChargingNow = false;
+    if (batteryVoltageLevel <= BATTERY_CHARGE_THRESHOLD_VOLTS) {
+        batteryNeedsChargingNow = true;
+    }
+
+    if (force || (batteryNeedsChargingNow != batteryNeedsCharging)) {
+        batteryNeedsCharging = batteryNeedsChargingNow;
+
+        coopertownRechargeFeed.send(batteryNeedsCharging ? "RECHARGE" : "GOOD"); 
+    }
 }
 
 bool measureForTamper() {

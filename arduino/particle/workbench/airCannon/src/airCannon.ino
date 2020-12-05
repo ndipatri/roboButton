@@ -33,7 +33,7 @@ String OFF_STATE_VALUE = "off";
 
 // Next display clear time. All messages are displayed only 
 // momentarily and we can't block while doing so.
-int nextDisplayClearTime = -1;
+long nextDisplayClearTime = -1;
 int DEFAULT_TEMPORARY_DISPLAY_TIME_MILLIS = 4000;
 
 // The position of the 'active' button.  It is assumed INC and DEC
@@ -81,7 +81,9 @@ Adafruit_NeoPixel colorStrip = Adafruit_NeoPixel(8, PIXEL_PIN, WS2812B);
 // Particle cloud until explicitly instructed to
 // do so from within our service loop ... This is so the device
 // has the ability to operate offline.
-SYSTEM_MODE(MANUAL);
+#if (PLATFORM_ID == PLATFORM_ARGON)
+    SYSTEM_MODE(MANUAL);
+#endif
 
 bool firstLoop = true;
 
@@ -102,7 +104,10 @@ void setup() {
     display.display();
 
     pinMode(LAUNCH_RELAY, OUTPUT);
+    digitalWrite(LAUNCH_RELAY, LOW);
+
     pinMode(PUMP_RELAY, OUTPUT);
+    digitalWrite(PUMP_RELAY, LOW);
 
     pinMode(INC_BUTTON, INPUT_PULLDOWN);
     pinMode(DEC_BUTTON, INPUT_PULLDOWN);
@@ -403,48 +408,61 @@ void displayIdleText() {
 }
 
 void displayConnectedNetwork() {
-    if (shouldConnectToParticleCloud) {
-        String wifiSSID = WiFi.SSID();
-        displayText("Net SSID:\n" + wifiSSID.substring(0, 20));
-    } else {
-        displayText("WiFi\ndisabled.");
-    }
+
+    #if (PLATFORM_ID == PLATFORM_ARGON)
+        if (shouldConnectToParticleCloud) {
+            String wifiSSID = WiFi.SSID();
+            displayText("Net SSID:\n" + wifiSSID.substring(0, 20));
+        } else {
+            displayText("WiFi\ndisabled.");
+        }
+
+    #elif (PLATFORM_ID == PLATFORM_BORON)
+        CellularSignal sig = Cellular.RSSI();
+        displayText("RSSI:\n" + String(sig.getStrength()));
+    #endif
 }
 
 // @return false if program loop should exit
 void connectToParticleCloud() {
 
-    if (!WiFi.hasCredentials()) {
-        displayText("Please Setup WiFi");
-        delay(200);
+    // Ignored if on Boron
 
-        return;
-    } else if (WiFi.connecting()) {
-        displayText("Connecting\n...");
+    #if (PLATFORM_ID == PLATFORM_ARGON)
 
-        updateColorStrip(50, 50, 0); // yellow
-        delay(200);
+        if (!WiFi.hasCredentials()) {
+            displayText("Please Setup WiFi");
+            delay(200);
 
-        return;
-    }
+            return;
+        } else if (WiFi.connecting()) {
+            displayText("Connecting\n...");
 
-    if (!Particle.connected()) {
-        // notice here we block all operation of the button
-        // until we get a connection to Particle cloud...
-        Particle.connect(); 
-        delay(200);
+            updateColorStrip(50, 50, 0); // yellow
+            delay(200);
 
-        publishParticleLog("connected to cloud");
-    } else {
-        if (!networkConnected) {
-            displayText("Connected.");
-            updateColorStrip(0, 50, 0); // green
-            networkConnected = true;
+            return;
         }
-    }
 
-    // resume service loop
-    Particle.process();
+        if (!Particle.connected()) {
+            // notice here we block all operation of the button
+            // until we get a connection to Particle cloud...
+            Particle.connect(); 
+            delay(200);
+
+            publishParticleLog("connected to cloud");
+        } else {
+            if (!networkConnected) {
+                displayText("Connected.");
+                updateColorStrip(0, 50, 0); // green
+                networkConnected = true;
+            }
+        }
+
+        // resume service loop
+        Particle.process();
+    #endif
+
 }
 
 bool isDisplayBusy() {
@@ -452,7 +470,7 @@ bool isDisplayBusy() {
 }
 
 void updateDisplayIfNecessary() {
-    if (nextDisplayClearTime > 0 && nextDisplayClearTime < millis()) {
+    if (nextDisplayClearTime > 0 && nextDisplayClearTime < ((int)millis())) {
         display.clearDisplay();
         display.display();
         nextDisplayClearTime = -1;
@@ -477,12 +495,14 @@ void displayText(String text) {
 }
 
 void publishParticleLog(String log) {
-    Particle.publish("rbState",
-                     "rbLog::" + log,
-                     60,
-                     PUBLIC);
+    #if (PLATFORM_ID != PLATFORM_BORON)
+        Particle.publish("rbState",
+                         "rbLog::" + log,
+                         60,
+                         PUBLIC);
 
-    INFO(log);
+        INFO(log);
+    #endif
 }
 
 void publishStateUpdateEvent(String state) {

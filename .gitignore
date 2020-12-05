@@ -35,7 +35,9 @@ app-live-release.aab
 arduino/particle/workbench/demoButton/lib
 demoButton.cpp
 rfCageButton.cpp
-arduino/particle/workbench/tennisEye/lib
+arduino/particle/workbench/tRacket/lib
 tennisEye.cpp
 .cortex-debug.peripherals.state.json
-arduino/particle/workbench/tennisEye/.vscode
+arduino/particle/workbench/tRacket/.vscode
+tRacket.cpp
+redSiren.cpp
