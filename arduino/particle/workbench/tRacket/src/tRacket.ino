@@ -1,7 +1,10 @@
 #include <Adafruit_IO_Client.h>
 #include "adafruit-ina219.h"
 #include "LIS3DH.h"
+#include "google-maps-device-locator.h"
 
+// see https://github.com/particle-iot/google-maps-device-locator#firmware-library-api
+GoogleMapsDeviceLocator googleMapsLocator;
 
 // The current meter we will use to determine when battery needs to be
 // recharged.
@@ -16,7 +19,7 @@ LIS3DHI2C tamperMeter(Wire, 0, WKP);
 // If you check in this code WITH this KEY defined, it will be detected by IO.Adafruit
 // and the WILL DISABLE THIS KEY!!!  So please delete value below before checking in!
 // ***************** !!!!!!!!!!!!!! **********
-#define AIO_KEY "XXX" // Adafruit IO AIO Key
+#define AIO_KEY "aio_veFI12ZLFiXpgbvoZOBeHUw4dJRu" // Adafruit IO AIO Key
 // ***************** !!!!!!!!!!!!!! **********
 
 TCPClient client; // TCP Client used by Adafruit IO library
@@ -30,6 +33,7 @@ Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
 Adafruit_IO_Feed coopertownOccupiedFeed = aioClient.getFeed("coopertownOccupiedT1");
 Adafruit_IO_Feed coopertownTamperFeed = aioClient.getFeed("coopertownTamperT1");
 Adafruit_IO_Feed coopertownRechargeFeed = aioClient.getFeed("coopertownRechargeT1");
+Adafruit_IO_Feed coopertownLocationFeed = aioClient.getFeed("coopertownLocationT1");
 
 // The sensor is configured NC (normally closed)
 int MOTION_SENSOR_INPUT_PIN = D6; 
@@ -56,6 +60,9 @@ void setup() {
 
     Serial.begin(115200);
 
+    // This device is stationary.
+    googleMapsLocator.withSubscribe(locationCallback).withLocateOnce();
+
     // For accelerometer
 	Wire.setSpeed(CLOCK_SPEED_100KHZ);
 	Wire.begin();
@@ -77,16 +84,22 @@ void setup() {
     checkBattery(true);
 }
 
+void locationCallback(float lat, float lon, float accuracy) {
+    coopertownLocationFeed.send("Location acquired: " + String(lat) + ", " + String(lon));
+}
+
 void loop() {
 
-    if (!PLATFORM_ARGON && !PLATFORM_BORON) {
+    googleMapsLocator.loop();
+
+    if (PLATFORM_ID != PLATFORM_ARGON && PLATFORM_ID != PLATFORM_BORON) {
         Particle.publish("TERMINAL", "Must be run on Argon or Boron", 60, PUBLIC);
 
         delay(60000);
         return;
     }
 
-    if (PLATFORM_ARGON) {
+    if (PLATFORM_ID == PLATFORM_ARGON) {
         Particle.publish("activityReport", "awake", 60, PUBLIC);
     }
 
@@ -142,7 +155,7 @@ void loop() {
 
     checkBattery(false);
 
-    if (PLATFORM_ARGON) {
+    if (PLATFORM_ID == PLATFORM_ARGON) {
         delay(20000);
     } else {
         // assume this is Boron.. PLATFORM_BORON didn't seem to work properly
@@ -160,7 +173,7 @@ void loop() {
 bool checkForTamper() {
     bool isTamperDetectedNow = measureForTamper();
     if (isTamperDetectedNow) {
-        if (PLATFORM_ARGON) {
+        if (PLATFORM_ID == PLATFORM_ARGON) {
             Particle.publish("activityReport", "tamperDetected", 60, PUBLIC);
         }
 
@@ -179,7 +192,7 @@ bool checkForMotion() {
 
     bool isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
     if (isMotionDetectedNow) {
-        if (PLATFORM_ARGON) {
+        if (PLATFORM_ID == PLATFORM_ARGON) {
             Particle.publish("activityReport", "motionDetected", 60, PUBLIC);
         }
 
@@ -197,7 +210,7 @@ bool checkForMotion() {
 void resetTamper() {
     lastTamperTimeMillis = -1L;
     coopertownTamperFeed.send(false); 
-    if (PLATFORM_ARGON) {
+    if (PLATFORM_ID == PLATFORM_ARGON) {
         Particle.publish("activityReport", "tamperReset", 60, PUBLIC);
     }
 }
@@ -205,7 +218,7 @@ void resetTamper() {
 void resetMotion() {
     lastMotionTimeMillis = -1L;
     coopertownOccupiedFeed.send(false); 
-    if (PLATFORM_ARGON) {
+    if (PLATFORM_ID == PLATFORM_ARGON) {
         Particle.publish("activityReport", "motionReset", 60, PUBLIC);
     }
 }
