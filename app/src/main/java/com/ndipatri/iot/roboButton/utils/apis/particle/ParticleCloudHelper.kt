@@ -1,6 +1,5 @@
 package com.ndipatri.iot.roboButton.utils.apis.particle
 
-//import io.particle.android.sdk.cloud.exceptions.ParticleCloudException
 import android.content.Context
 import android.content.Intent
 import android.os.Handler

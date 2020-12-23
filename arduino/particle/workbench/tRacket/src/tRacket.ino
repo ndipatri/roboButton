@@ -2,6 +2,13 @@
 #include "adafruit-ina219.h"
 #include "LIS3DH.h"
 #include "google-maps-device-locator.h"
+#include <TinyGPS++/TinyGPS++.h>
+
+// GPS
+SYSTEM_THREAD(ENABLED);
+TinyGPSPlus gps;
+// We only find one GPS fix during startup and then we shut down the GPS module.
+bool foundAndReportedGPSFix = false;
 
 // see https://github.com/particle-iot/google-maps-device-locator#firmware-library-api
 GoogleMapsDeviceLocator googleMapsLocator;
@@ -34,9 +41,13 @@ Adafruit_IO_Feed coopertownOccupiedFeed = aioClient.getFeed("coopertownOccupiedT
 Adafruit_IO_Feed coopertownTamperFeed = aioClient.getFeed("coopertownTamperT1");
 Adafruit_IO_Feed coopertownRechargeFeed = aioClient.getFeed("coopertownRechargeT1");
 Adafruit_IO_Feed coopertownLocationFeed = aioClient.getFeed("coopertownLocationT1");
+Adafruit_IO_Feed coopertownLatLongFeed = aioClient.getFeed("coopertownLatLongT1");
+
+// Chip enabl for GPS module.
+int GPS_MODULE_ENABLE_OUTPUT_PIN = D6; 
 
 // The sensor is configured NC (normally closed)
-int MOTION_SENSOR_INPUT_PIN = D6; 
+int MOTION_SENSOR_DETECTED_INPUT_PIN = D8; 
 
 // We want to indicate when we are actively listening to sensor input
 int MOTION_LISTENING_LED_OUTPUT_PIN = D7; 
@@ -52,6 +63,7 @@ long TRIGGER_SUSTAIN_INTERVAL_MILLIS = 10000;
 
 long lastTamperTimeMillis = -1L;
 long lastMotionTimeMillis = -1L;
+int lastTamperSample = 0;
 
 long MOTION_POLL_DURATION_MINUTES = 3;
 long TAMPER_POLL_DURATION_MINUTES = 1;
@@ -59,6 +71,13 @@ long TAMPER_POLL_DURATION_MINUTES = 1;
 void setup() {
 
     Serial.begin(115200);
+
+    // The Adafruit GPS module is connected to Serial1 and D6
+    Serial1.begin(9600);
+
+    // Settings D6 LOW powers up the GPS module
+    pinMode(GPS_MODULE_ENABLE_OUTPUT_PIN, OUTPUT);
+    digitalWrite(GPS_MODULE_ENABLE_OUTPUT_PIN, LOW);
 
     // This device is stationary.
     googleMapsLocator.withSubscribe(locationCallback).withLocateOnce();
@@ -76,7 +95,7 @@ void setup() {
     Particle.variable("minutesSinceLastMotion", minutesSinceLastMotion);
     Particle.variable("batteryVoltageLevel", batteryVoltageLevel);
 
-    pinMode(MOTION_SENSOR_INPUT_PIN, INPUT_PULLUP);
+    pinMode(MOTION_SENSOR_DETECTED_INPUT_PIN, INPUT_PULLUP);
     pinMode(MOTION_LISTENING_LED_OUTPUT_PIN, OUTPUT);
 
     resetTamper();
@@ -89,6 +108,8 @@ void locationCallback(float lat, float lon, float accuracy) {
 }
 
 void loop() {
+
+    checkForAndPublishGPSFix();
 
     googleMapsLocator.loop();
 
@@ -165,8 +186,30 @@ void loop() {
             .mode(SystemSleepMode::STOP)
             .network(NETWORK_INTERFACE_CELLULAR)
             .flag(SystemSleepFlag::WAIT_CLOUD)
-            .duration(2min);
+            .duration(5min);
         System.sleep(config);
+    }
+}
+
+void checkForAndPublishGPSFix() {
+    if (!foundAndReportedGPSFix) {
+
+        // check for available data from GPS module
+        while (Serial1.available() > 0) {
+            if (gps.encode(Serial1.read())) {
+
+                // Valid data received from GPS module ...    
+                if (gps.location.isValid()) {
+
+                    Particle.publish("gpsUpdate", "lat:" + String(gps.location.lat()) + ", lon:" + String(gps.location.lng()), 60, PUBLIC);
+                    //coopertownLatLongFeed.send(String(millis()), String(gps.location.lat()), String(gps.location.lng());
+                    foundAndReportedGPSFix = true;
+
+                    // Turn off GPS module
+                    digitalWrite(GPS_MODULE_ENABLE_OUTPUT_PIN, HIGH);
+                }
+            }
+        }
     }
 }
 
@@ -190,7 +233,7 @@ bool checkForTamper() {
 
 bool checkForMotion() {
 
-    bool isMotionDetectedNow = digitalRead(MOTION_SENSOR_INPUT_PIN) == LOW;
+    bool isMotionDetectedNow = digitalRead(MOTION_SENSOR_DETECTED_INPUT_PIN) == LOW;
     if (isMotionDetectedNow) {
         if (PLATFORM_ID == PLATFORM_ARGON) {
             Particle.publish("activityReport", "motionDetected", 60, PUBLIC);
@@ -258,15 +301,20 @@ bool measureForTamper() {
 
     LIS3DHSample sample;
     if (tamperMeter.getSample(sample)) {
-        int CALIBRATION_VALUE = 17000;
-        int MOTION_THRESHOLD = 3000;
 
-        int motionSum = abs(sample.x + sample.y + sample.z);
-        int motionValue = motionSum - CALIBRATION_VALUE;
-        tampered = motionValue > MOTION_THRESHOLD;
+        int tamperSample = abs(sample.x + sample.y + sample.z);
 
-        //Serial.printlnf("tamperMeterRaw: Sum=%d, Value=%d", motionSum, motionValue);
-        Serial.printlnf("tamperMeter: %s", tampered ? "motion" : "stationary" );
+        if (lastTamperSample > 0) {
+            int tamperChange = (abs(tamperSample - lastTamperSample)/(float)lastTamperSample)*100.0;
+
+            if (PLATFORM_ID == PLATFORM_ARGON) {
+                //Particle.publish("tamperSample", "tamperChange=" + String(tamperChange), 60, PUBLIC);
+            }
+
+            tampered = tamperChange > 20; // change percent
+        }
+
+        lastTamperSample = tamperSample;
     } else {
         Serial.println("no sample");
     }
