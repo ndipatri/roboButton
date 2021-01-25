@@ -383,9 +383,9 @@ struct Storage {
 Storage getStorage() {
     Storage storage;
     EEPROM.get(0, storage);
-    if (storage.version != 5) {
+    if (storage.version != 6) {
         // EEPROM was empty -> initialize myObj
-        Storage defaultStorage = { 5, -1, 0, 0, 0, true};
+        Storage defaultStorage = { 6, -1, 1000, 0, 0, true};
         storage = defaultStorage;
     }
     
