@@ -4,10 +4,9 @@
 #include <Adafruit_IO_Client.h>
 
 // This can be retrieved from https://io.adafruit.com/ndipatri/profile
-// (or if you aren't ndipatri, you can create an account for free)
 #define AIO_KEY "XXX"       // Adafruit IO AIO Key
 
-TCPClient client;                                        // TCP Client used by Adafruit IO library
+TCPClient client; // TCP Client used by Adafruit IO library
 
 const int CURRENT_METER_PIN = A0;
 const int POWER_PIN = D7;
@@ -29,7 +28,7 @@ float refValueMilliVolts = 2500;
 // always reliable (e.g. XBox doign work in background used lots of CPU when the UI
 // was not being used.
 //
-// Now average power is just used to determine when the XBox or whatever is using ANY 
+// Now average power is just used to determine when the XBox is being used. 
 // power.. If not, we make sure the warning system is turned off.
 int averagePower = 0;
 
@@ -87,15 +86,15 @@ void setup() {
     Particle.variable("averagePower", averagePower);
     Particle.variable("isConsumingPower", isConsumingPower);
     Particle.variable("roboPowerEnabled", getEnabled);
-    Particle.variable("onTimeLimitMinutes", getOnTimeLimitMinutes);
+    Particle.variable("dailyUsageTotalInMinutes", getDailyUsageTotalInMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
-    Particle.variable("onTimeInMinutes", getTimeSpentOnMinutes);
     Particle.variable("activePowerThreshold", getActivePowerThreshold);
     Particle.variable("onTimeLimitExceeded", onTimeLimitExceeded);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
     Particle.variable("dailyAllowanceTotalInMinutes", getDailyAllowanceMinutes);
     
-    Particle.function("enableRoboPowerWithTimeLimit", enableRoboPowerWithTimeLimit);
+    Particle.function("addMinutesToDailyAllowance", addMinutesToDailyAllowance);
+    Particle.function("setDailyAllowanceMinutes", setDailyAllowanceMinutes);
     Particle.function("disableRoboPowerAndTurnPowerOn", disableRoboPowerAndTurnPowerOn);
     Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
     Particle.function("setActivePowerThreshold", setActivePowerThresholdString);
@@ -163,9 +162,9 @@ void loop() {
             onIntervalStartTimeMillis = now;
         }
     }
-    int onTimeInMinutes = getTimeSpentOnMinutes();
+    int onTimeInMinutes = getDailyUsageTotalInMinutes();
 
-    onTimeLimitExceeded = (onTimeInMinutes > getOnTimeLimitMinutes());
+    onTimeLimitExceeded = (onTimeInMinutes >= getDailyAllowanceMinutes());
 
     if (getEnabled() && onTimeLimitExceeded) {
         log("onTime", "Time exceeded-" + String(onTimeInMinutes) + "- Turning off");
@@ -182,7 +181,9 @@ void loop() {
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
 
-            if (getEnabled() && getTimeRemainingUntilWarningMinutes() <= 0) {
+            if (getEnabled() &&
+               getDailyAllowanceMinutes() > 0 &&
+               getTimeRemainingUntilWarningMinutes() <= 0) {
                 // Time for warning! 
                 startWarning();
             }
@@ -201,8 +202,8 @@ void loop() {
         delay(250);
         log("checkDay", "day change") ;
 
-        // Update day
-        setDailyAllowanceMinutes(0);
+        resetDailyAllowance();
+
         changeDay(today);
     }
 
@@ -219,7 +220,7 @@ void loop() {
 }
 
 int getTimeRemainingUntilWarningMinutes() {
-    return getOnTimeLimitMinutes() - getTimeSpentOnMinutes() - warningTimeInMinutes;
+    return getDailyAllowanceMinutes() - getDailyUsageTotalInMinutes() - warningTimeInMinutes;
 }
 
 void startWarning() {
@@ -257,35 +258,41 @@ int calculateAveragePower() {
     return powerSum / NUMBER_OF_SAMPLES_FOR_AVERAGE;
 }
 
-int enableRoboPowerWithTimeLimit(String _newTimeLimitInMinutes) {
+int disableRoboPowerAndTurnPowerOn(String _na) {
+
+    resetDailyAllowance();
+
+    turnOnPower();
+    setEnabled(false);
+
+    return 1;
+}
+
+void resetDailyAllowance() {
+    setDailyAllowanceMinutes(String(0));
+    setDailyUsageTotalInMinutes(0);
+}
+
+int addMinutesToDailyAllowance(String _dailyAllowanceIncrease) {
 
     log("reset", "onTime") ;
     
-    // Calculate how much we are increasing daily allowance
-    int increaseInAllowance = _newTimeLimitInMinutes.toInt();
-    if (getEnabled()) {
-        int howMuchTimeLeftWithCurrentLimit = (getOnTimeLimitMinutes() - getTimeSpentOnMinutes());
-
-        // give credit for what has yet to be used
-        increaseInAllowance -= howMuchTimeLeftWithCurrentLimit;
-    }
-    log("dailyAllowanceIncrease", "(" + String(increaseInAllowance) + ")");
-    addToDailyAllowanceTime(increaseInAllowance);
+    log("dailyAllowanceIncrease", "(" + String(_dailyAllowanceIncrease) + ")");
+    addToDailyAllowanceTime(_dailyAllowanceIncrease.toInt());
 
     setEnabled(true);
+
+    // Some of these variables will be updated in the next loop but
+    // we don't want to wait that long
 
     isConsumingPower = false;
 
     // Re-enable warnings
     warningStartTimeMillis = -1;
 
-    setOnTimeLimitMinutes(_newTimeLimitInMinutes.toInt());
-    setTimeSpentOnMinutes(0);
     turnOnPower();
     stopWarning();  
 
-    // Some of these variables will be updated in the next loop but
-    // we don't want to wait that long
     onTimeLimitExceeded = false;
 
     return 1;
@@ -306,19 +313,17 @@ int setActivePowerThresholdString(String _newActivePowerThreshold) {
 }
 
 void addToOnTime(int lengthOfCurrentActivityMinutes) {
-    int timeSpentOnMinutes = getTimeSpentOnMinutes();
+    int dailyUsageTotalInMinutes = getDailyUsageTotalInMinutes();
 
-    timeSpentOnMinutes += lengthOfCurrentActivityMinutes;
+    dailyUsageTotalInMinutes += lengthOfCurrentActivityMinutes;
 
-    setTimeSpentOnMinutes(timeSpentOnMinutes);
+    setDailyUsageTotalInMinutes(dailyUsageTotalInMinutes);
 }
 
 void addToDailyAllowanceTime(int dailyAllowanceIncreaseMinutes) {
     int dailyAllowanceMinutes = getDailyAllowanceMinutes();
 
-    dailyAllowanceMinutes += dailyAllowanceIncreaseMinutes;
-
-    setDailyAllowanceMinutes(dailyAllowanceMinutes);
+    setDailyAllowanceMinutes(String(dailyAllowanceMinutes + dailyAllowanceIncreaseMinutes));
 }
 
 int setPowerOnOrOff(String onOrOff) {
@@ -337,17 +342,6 @@ int setAuxOnOrOff(String onOrOff) {
     } else {
         turnOffAux();
     }
-
-    return 1;
-}
-
-int disableRoboPowerAndTurnPowerOn(String _na) {
-
-    // just in case.
-    stopWarning();  
-    turnOnPower();
-
-    setEnabled(false);
 
     return 1;
 }
@@ -380,19 +374,18 @@ void turnOffAux() {
 struct Storage {
   int version;
   int day;
-  int timeSpentOnMinutes;
   int activePowerThreshold;
   int dailyAllowanceMinutes;
-  int onTimeLimitMinutes;
+  int dailyUsageTotalInMinutes;
   bool enabled;
 };
 
 Storage getStorage() {
     Storage storage;
     EEPROM.get(0, storage);
-    if (storage.version != 0) {
+    if (storage.version != 5) {
         // EEPROM was empty -> initialize myObj
-        Storage defaultStorage = { 0, -1, 0, -1, 0, 75, false};
+        Storage defaultStorage = { 5, -1, 0, 0, 0, true};
         storage = defaultStorage;
     }
     
@@ -415,23 +408,13 @@ void changeDay(int _day) {
     setStorage(storage);
 }
 
-int getTimeSpentOnMinutes() {
-    return getStorage().timeSpentOnMinutes;
+int getDailyUsageTotalInMinutes() {
+    return getStorage().dailyUsageTotalInMinutes;
 }
 
-void setTimeSpentOnMinutes(int _timeSpentOnMinutes) {
+void setDailyUsageTotalInMinutes(int _dailyUsageTotalInMinutes) {
     Storage storage = getStorage();
-    storage.timeSpentOnMinutes = _timeSpentOnMinutes;
-    setStorage(storage);
-}
-
-int getOnTimeLimitMinutes() {
-    return getStorage().onTimeLimitMinutes;
-}
-
-void setOnTimeLimitMinutes(int _onTimeLimitMinutes) {
-    Storage storage = getStorage();
-    storage.onTimeLimitMinutes = _onTimeLimitMinutes;
+    storage.dailyUsageTotalInMinutes = _dailyUsageTotalInMinutes;
     setStorage(storage);
 }
 
@@ -454,10 +437,13 @@ int getDailyAllowanceMinutes() {
     return getStorage().dailyAllowanceMinutes;
 }
 
-void setDailyAllowanceMinutes(int _dailyAllowanceMinutes) {
+int setDailyAllowanceMinutes(String _dailyAllowanceMinutes) {
+
     Storage storage = getStorage();
-    storage.dailyAllowanceMinutes = _dailyAllowanceMinutes;
+    storage.dailyAllowanceMinutes = _dailyAllowanceMinutes.toInt();
     setStorage(storage);
+
+    return 1;
 }
 
 bool getEnabled() {
