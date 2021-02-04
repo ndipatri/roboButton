@@ -4,7 +4,7 @@
 #include <Adafruit_IO_Client.h>
 
 // This can be retrieved from https://io.adafruit.com/ndipatri/profile
-#define AIO_KEY "XXX"       // Adafruit IO AIO Key
+#define AIO_KEY "aio_veFI12ZLFiXpgbvoZOBeHUw4dJRu" // Adafruit IO AIO Key
 
 TCPClient client; // TCP Client used by Adafruit IO library
 
@@ -12,58 +12,17 @@ const int CURRENT_METER_PIN = A0;
 const int POWER_PIN = D7;
 const int AUX_PIN = D0;
 
-// We're measuring alternating current, this value references the 
-// center point for power measurements.  This is in millivolts and it's
-// measured at the vOut pin of the current meter under zero load.
-//
-// This is necessary to taking a proper power measurement 
-float refValueMilliVolts = 2500;
+// How often we record activity time to daily total
+const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
 
-// This is the average power currently 
-// being consumed by the attached device over a period of time defined by
-// by NUMBER_OF_SAMPLES_FOR_AVERAGE and SAMPLE_INTERVAL_MILLIS
-//
-// Originally, it was thought this could be used to distinguish how the device was 
-// used (e.g. Fortnite on XBox vs. television via XBox), but this proved not to be
-// always reliable (e.g. XBox doign work in background used lots of CPU when the UI
-// was not being used.
-//
-// Now average power is just used to determine when the XBox is being used. 
-// power.. If not, we make sure the warning system is turned off.
-int averagePower = 0;
-
-// We use a number of 'measurements' taken over a short period of time (milliseconds) to render sample.
-// We then average those samples over a much larger period of time (seconds)
-
-// Number of measurements taken in order to find a 'sample' data point of 
-// power
-const int NUMBER_OF_MEASUREMENTS_PER_SAMPLE = 20;
-// How long to wait in between measurements
-const int MEASUREMENT_INTERVAL_MILLIS = 2;
-
-// Number of samples we take before we declare a power average
-const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 40;
-// How long to wait in between samples
-const int SAMPLE_INTERVAL_MILLIS = 5000;
-
-// If we are 'on', the average power is above the ACTIVE_POWER_THRESHOLD
-bool isConsumingPower = false;
-
-// Indicates if active time limit has been exceeded
-bool onTimeLimitExceeded = false;
-
-// When current active state was started.  We track this so we can accumulate how much time
-// is spent active.
-int onIntervalStartTimeMillis;
-
-// When warning was started for current activity
-int warningStartTimeMillis = -1;
+// Last time we recorded current activity.  
+int onIntervalStartTimeMillis = -1;
 
 // Length of warning
 int warningTimeInMinutes = 10;
 
-// How often we record activity time to daily total
-const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
+// When warning was started for current activity
+int warningStartTimeMillis = -1;
 
 // Keeps track of the last time we synchronized our wall clock with
 // the server
@@ -74,28 +33,27 @@ int lastClockSyncMillis = 0;
 Adafruit_IO_Client aioClient = Adafruit_IO_Client(client, AIO_KEY);
  
 // These will automatically generate new feeds on the account defined by AIO_KEY
-// https://io.adafruit.com/ndipatri/feeds/averagepower6
-Adafruit_IO_Feed averagePowerFeed = aioClient.getFeed("averagePower6");
-// https://io.adafruit.com/ndipatri/feeds/onTimeInMinutes2
-Adafruit_IO_Feed onTimeInMinutesFeed = aioClient.getFeed("onTimeInMinutes2");
+// https://io.adafruit.com/ndipatri/feeds/dailyUsageTotalInMinutes
+Adafruit_IO_Feed dailyUsageTotalInMinutesFeed = aioClient.getFeed("dailyUsageTotalInMinutes");
 
 void setup() {
     pinMode(POWER_PIN, OUTPUT);
     pinMode(AUX_PIN, OUTPUT);
 
-    Particle.variable("averagePower", averagePower);
+    Particle.variable("currentMeasuredPower", getCurrentMeasuredPower);
     Particle.variable("isConsumingPower", isConsumingPower);
     Particle.variable("roboPowerEnabled", getEnabled);
     Particle.variable("dailyUsageTotalInMinutes", getDailyUsageTotalInMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
     Particle.variable("activePowerThreshold", getActivePowerThreshold);
-    Particle.variable("onTimeLimitExceeded", onTimeLimitExceeded);
+    Particle.variable("onTimeLimitExceeded", exceededAllowance);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
     Particle.variable("dailyAllowanceTotalInMinutes", getDailyAllowanceMinutes);
     
     Particle.function("addMinutesToDailyAllowance", addMinutesToDailyAllowance);
     Particle.function("setDailyAllowanceMinutes", setDailyAllowanceMinutes);
     Particle.function("disableRoboPowerAndTurnPowerOn", disableRoboPowerAndTurnPowerOn);
+    Particle.function("resetDailyAllowanceAndUsage", resetDailyAllowanceAndUsage);
     Particle.function("setWarningTimeMinutes", updateWarningTimeLimitInMinutes);
     Particle.function("setActivePowerThreshold", setActivePowerThresholdString);
     Particle.function("setPowerOnOrOff", setPowerOnOrOff);
@@ -130,49 +88,46 @@ void loop() {
     }
 
     // Spend time measuring power (~ 3 minutes)
-    averagePower = calculateAveragePower();
-
-    String averagePowerForCloud = String(averagePower);
-    //averagePowerFeed.send(averagePowerForCloud); 
+    int currentMeasuredPower = calculateAveragePower();
+    setCurrentMeasuredPower(currentMeasuredPower);
 
     int now = millis();
 
-    // Track start of activity based on power consumption ...
-    // (if power threshold has been defined)
-    int activePowerThreshold = getActivePowerThreshold();
-    if ((activePowerThreshold > -1) && 
-        (averagePower > activePowerThreshold)) {
-        if (!isConsumingPower) {
-            // begining activity .. start to track time.
-            onIntervalStartTimeMillis = now;
-        }
-        isConsumingPower = true;
-    } else {
-        isConsumingPower = false;
-    }
-    log("isConsumingPower", String(isConsumingPower));
-
     // update activity time consumed so far today ...
-    if (isConsumingPower) {
-        int lengthOfCurrentActivityMillis = now - onIntervalStartTimeMillis;
-        if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
-            addToOnTime(lengthOfCurrentActivityMillis/60000);
+    if (isConsumingPower()) {
+        log("isConsumingPower", String(true));
 
-            // we've recorded this time, so restart counter
+        if (onIntervalStartTimeMillis < 0) {
+
+            // We've only just started consuming power
             onIntervalStartTimeMillis = now;
+        } else {
+
+            // we track actiivty in intervals so we don't wait until time has been exceeded
+            // before we report this usage.  We can watch it grow... This also protects
+            // us from a restart. If use restarts, we've already recorded most of their usage :-)
+            int lengthOfCurrentActivityMillis = now - onIntervalStartTimeMillis;
+            if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
+                addToOnTime(lengthOfCurrentActivityMillis/60000);
+
+                // we've recorded this time, so restart counter
+                onIntervalStartTimeMillis = now;
+            }
         }
+    } else {
+        log("isConsumingPower", String(false));
     }
-    int onTimeInMinutes = getDailyUsageTotalInMinutes();
 
-    onTimeLimitExceeded = (onTimeInMinutes >= getDailyAllowanceMinutes());
+    int dailyUsageTotalInMinutes = getDailyUsageTotalInMinutes();
+    if (getEnabled() && exceededAllowance()) {
+        log("onTime", "Time exceeded-" + String(dailyUsageTotalInMinutes) + "- Turning off");
 
-    if (getEnabled() && onTimeLimitExceeded) {
-        log("onTime", "Time exceeded-" + String(onTimeInMinutes) + "- Turning off");
+        onIntervalStartTimeMillis = -1;
 
         stopWarning(); // just in case a warning is in progress
         turnOffPower();
     } else {
-        log("onTime", String(onTimeInMinutes));
+        log("onTime", String(dailyUsageTotalInMinutes));
         turnOnPower();     
     }
 
@@ -202,21 +157,40 @@ void loop() {
         delay(250);
         log("checkDay", "day change") ;
 
-        resetDailyAllowance();
+        dailyUsageTotalInMinutesFeed.send(getDailyUsageTotalInMinutes());
 
-        changeDay(today);
+        resetDailyAllowanceAndUsage("");
+
+        setDay(today);
     }
 
     // manage wall clock.. since this device runs constantly, its clock can
     // drift.
     log("timeCheck", "time is " + Time.timeStr());
-    if (now - lastClockSyncMillis > 1000 * 60 * 60 * 24) {
+    if (now - lastClockSyncMillis > 1000 * 60 * 60 * 24) { // once a day
         // Request time synchronization from the Particle Device Cloud
         Particle.syncTime();
         lastClockSyncMillis = now;
     }
 
     delay(1000);
+}
+
+bool exceededAllowance() {
+    return getDailyUsageTotalInMinutes() >= getDailyAllowanceMinutes();
+}
+
+bool isConsumingPower() {
+
+    // Track start of activity based on power consumption ...
+    // (if power threshold has been defined)
+    int activePowerThreshold = getActivePowerThreshold();
+    if ((activePowerThreshold > -1) && 
+        (getCurrentMeasuredPower() > activePowerThreshold)) {
+        return true;
+    } else {
+        return false;
+    }
 }
 
 int getTimeRemainingUntilWarningMinutes() {
@@ -234,6 +208,27 @@ void stopWarning() {
     turnOffAux();
 }
 
+// We're measuring alternating current, this value references the 
+// center point for power measurements.  This is in millivolts and it's
+// measured at the vOut pin of the current meter under zero load.
+//
+// This is necessary to taking a proper power measurement 
+float REF_VALUE_MILLIVOLTS = 2500;
+
+// We use a number of 'measurements' taken over a short period of time (milliseconds) to render sample.
+// We then average those samples over a much larger period of time (seconds)
+
+// Number of measurements taken in order to find a 'sample' data point of 
+// power
+const int NUMBER_OF_MEASUREMENTS_PER_SAMPLE = 20;
+// How long to wait in between measurements
+const int MEASUREMENT_INTERVAL_MILLIS = 2;
+
+// Number of samples we take before we declare a power average
+const int NUMBER_OF_SAMPLES_FOR_AVERAGE = 40;
+// How long to wait in between samples
+const int SAMPLE_INTERVAL_MILLIS = 5000;
+
 int calculateAveragePower() {
     // We're measuring AC current so we are trying to catch the peaks
     int powerSum = 0;
@@ -242,7 +237,7 @@ int calculateAveragePower() {
         int highestRawPowerValue = 0;
         for (int measurementIndex = 0; measurementIndex < NUMBER_OF_MEASUREMENTS_PER_SAMPLE; measurementIndex++) {
 
-            int rawPower = abs(refValueMilliVolts - analogRead(CURRENT_METER_PIN));
+            int rawPower = abs(REF_VALUE_MILLIVOLTS - analogRead(CURRENT_METER_PIN));
             if (rawPower > highestRawPowerValue) {
                 highestRawPowerValue = rawPower;
             }
@@ -260,40 +255,33 @@ int calculateAveragePower() {
 
 int disableRoboPowerAndTurnPowerOn(String _na) {
 
-    resetDailyAllowance();
+    resetDailyAllowanceAndUsage("");
 
     turnOnPower();
     setEnabled(false);
+    stopWarning();  // just in case
 
     return 1;
 }
 
-void resetDailyAllowance() {
+int resetDailyAllowanceAndUsage(String _ignore) {
     setDailyAllowanceMinutes(String(0));
     setDailyUsageTotalInMinutes(0);
+
+    return 1;
 }
 
 int addMinutesToDailyAllowance(String _dailyAllowanceIncrease) {
 
-    log("reset", "onTime") ;
-    
     log("dailyAllowanceIncrease", "(" + String(_dailyAllowanceIncrease) + ")");
     addToDailyAllowanceTime(_dailyAllowanceIncrease.toInt());
 
-    setEnabled(true);
-
-    // Some of these variables will be updated in the next loop but
-    // we don't want to wait that long
-
-    isConsumingPower = false;
-
     // Re-enable warnings
+    stopWarning();  
     warningStartTimeMillis = -1;
 
+    setEnabled(true);
     turnOnPower();
-    stopWarning();  
-
-    onTimeLimitExceeded = false;
 
     return 1;
 }
@@ -377,6 +365,14 @@ struct Storage {
   int activePowerThreshold;
   int dailyAllowanceMinutes;
   int dailyUsageTotalInMinutes;
+
+
+// This is the average power currently 
+// being consumed by the attached device over a period of time defined by
+// by NUMBER_OF_SAMPLES_FOR_AVERAGE and SAMPLE_INTERVAL_MILLIS
+  int currentMeasuredPower;
+
+
   bool enabled;
 };
 
@@ -385,7 +381,7 @@ Storage getStorage() {
     EEPROM.get(0, storage);
     if (storage.version != 6) {
         // EEPROM was empty -> initialize myObj
-        Storage defaultStorage = { 6, -1, 1000, 0, 0, true};
+        Storage defaultStorage = { 6, -1, 1000, 0, 0, 0, true};
         storage = defaultStorage;
     }
     
@@ -401,7 +397,7 @@ int getDay() {
     return getStorage().day;
 }
 
-void changeDay(int _day) {
+void setDay(int _day) {
     Storage storage = getStorage();
     storage.day = _day;
 
@@ -415,6 +411,16 @@ int getDailyUsageTotalInMinutes() {
 void setDailyUsageTotalInMinutes(int _dailyUsageTotalInMinutes) {
     Storage storage = getStorage();
     storage.dailyUsageTotalInMinutes = _dailyUsageTotalInMinutes;
+    setStorage(storage);
+}
+
+int getCurrentMeasuredPower() {
+    return getStorage().currentMeasuredPower;
+}
+
+void setCurrentMeasuredPower(int _currentMeasuredPower) {
+    Storage storage = getStorage();
+    storage.currentMeasuredPower = _currentMeasuredPower;
     setStorage(storage);
 }
 

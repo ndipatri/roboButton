@@ -7,7 +7,7 @@ int PICTURE_SERVO_PIN = D0;
 int CAMERA_SERVO_PIN = D1;
 
 //int cameraAnimateInts[] = {60, 80, 100, 120, 150, 120, 100, 80, 60, 80, 100, 120, 150, 120};
-int cameraAnimateInts[] = {140, 120, 100, 80, 90, 100, 120, 140, 100, 90, 80};
+int cameraAnimateInts[] = {140, 120, 100, 100, 100, 80, 90, 100, 120, 140, 100, 90, 100, 120, 140, 100, 90};
 
 void setup() {
     Serial.begin(9600);
@@ -73,7 +73,7 @@ int show(String type) {
         delay(1000); 
     }
 
-    delay(1000);
+    delay(500);
 
     switchLight("off");
 
