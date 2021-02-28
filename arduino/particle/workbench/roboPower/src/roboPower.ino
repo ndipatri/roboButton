@@ -12,13 +12,15 @@ const int CURRENT_METER_PIN = A0;
 const int POWER_PIN = D7;
 const int AUX_PIN = D0;
 
-// How often we record activity time to daily total
-const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 5; // 5 minutes
-
 // Last time we recorded current activity.  
+// We accumulate activity in chunks so our data is preserved through 
+// a reset
 int onIntervalStartTimeMillis = -1;
 
-// Length of warning
+// How often we record activity time to daily total
+const int ACTIVE_TIME_RECORD_INTERVAL_MILLIS = 1000 * 60 * 3; // 3 minutes
+
+// Length of warning when time is almost up.
 int warningTimeInMinutes = 10;
 
 // When warning was started for current activity
@@ -42,7 +44,7 @@ void setup() {
 
     Particle.variable("currentMeasuredPower", getCurrentMeasuredPower);
     Particle.variable("isConsumingPower", isConsumingPower);
-    Particle.variable("roboPowerEnabled", getEnabled);
+    Particle.variable("roboPowerEnabled", isEnabled);
     Particle.variable("dailyUsageTotalInMinutes", getDailyUsageTotalInMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
     Particle.variable("activePowerThreshold", getActivePowerThreshold);
@@ -75,9 +77,8 @@ void setup() {
 
 void loop() {
 
-    // If false, we ALWAYS keep power on and don't emit warnings. This is a way to completely 
-    // disable roboPower!
-    if (!getEnabled()) {
+    // This is a way to completely disable roboPower!
+    if (!isEnabled()) {
 
         turnOffAux();
         turnOnPower();
@@ -88,6 +89,8 @@ void loop() {
     }
 
     // Spend time measuring power (~ 3 minutes)
+    // There are periods of sleep during this measurement so cloud
+    // functions are possible. 
     int currentMeasuredPower = calculateAveragePower();
     setCurrentMeasuredPower(currentMeasuredPower);
 
@@ -99,8 +102,10 @@ void loop() {
 
         if (onIntervalStartTimeMillis < 0) {
 
-            // We've only just started consuming power
+            // We've only just started consuming power for the
+            // current activity interval
             onIntervalStartTimeMillis = now;
+
         } else {
 
             // we track actiivty in intervals so we don't wait until time has been exceeded
@@ -108,7 +113,10 @@ void loop() {
             // us from a restart. If use restarts, we've already recorded most of their usage :-)
             int lengthOfCurrentActivityMillis = now - onIntervalStartTimeMillis;
             if (lengthOfCurrentActivityMillis > ACTIVE_TIME_RECORD_INTERVAL_MILLIS) {
-                addToOnTime(lengthOfCurrentActivityMillis/60000);
+                int lengthOfCurentActivityMinutes = lengthOfCurrentActivityMillis/60000;
+
+                log("incrementingOnTime", String(lengthOfCurentActivityMinutes));
+                addToOnTime(lengthOfCurentActivityMinutes);
 
                 // we've recorded this time, so restart counter
                 onIntervalStartTimeMillis = now;
@@ -119,7 +127,7 @@ void loop() {
     }
 
     int dailyUsageTotalInMinutes = getDailyUsageTotalInMinutes();
-    if (getEnabled() && exceededAllowance()) {
+    if (isEnabled() && exceededAllowance()) {
         log("onTime", "Time exceeded-" + String(dailyUsageTotalInMinutes) + "- Turning off");
 
         onIntervalStartTimeMillis = -1;
@@ -136,7 +144,7 @@ void loop() {
         if (warningStartTimeMillis < 0) {
             // warning not started yet for this active period 
 
-            if (getEnabled() &&
+            if (isEnabled() &&
                getDailyAllowanceMinutes() > 0 &&
                getTimeRemainingUntilWarningMinutes() <= 0) {
                 // Time for warning! 
@@ -379,6 +387,9 @@ struct Storage {
 Storage getStorage() {
     Storage storage;
     EEPROM.get(0, storage);
+
+    // Only if you change this version will this firmware be cleared out,
+    // even when flash new code to the particle device.
     if (storage.version != 6) {
         // EEPROM was empty -> initialize myObj
         Storage defaultStorage = { 6, -1, 1000, 0, 0, 0, true};
@@ -452,7 +463,7 @@ int setDailyAllowanceMinutes(String _dailyAllowanceMinutes) {
     return 1;
 }
 
-bool getEnabled() {
+bool isEnabled() {
     return getStorage().enabled;
 }
 
