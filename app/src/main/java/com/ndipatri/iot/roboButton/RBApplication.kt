@@ -12,7 +12,6 @@ import com.google.firebase.FirebaseApp
 import com.ndipatri.iot.googleproximity.GoogleProximity
 import com.ndipatri.iot.roboButton.dagger.ObjectGraph
 import com.ndipatri.iot.roboButton.slices.RoboSliceProvider
-import com.ndipatri.iot.roboButton.utils.ApplicationWatcher
 import io.realm.Realm
 import io.realm.RealmConfiguration
 

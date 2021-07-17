@@ -45,12 +45,13 @@ void setup() {
     Particle.variable("currentMeasuredPower", getCurrentMeasuredPower);
     Particle.variable("isConsumingPower", isConsumingPower);
     Particle.variable("roboPowerEnabled", isEnabled);
-    Particle.variable("dailyUsageTotalInMinutes", getDailyUsageTotalInMinutes);
+    Particle.variable("dailyUsageInMinutes", getDailyUsageTotalInMinutes);
     Particle.variable("warningTimeInMinutes", warningTimeInMinutes);
     Particle.variable("activePowerThreshold", getActivePowerThreshold);
     Particle.variable("onTimeLimitExceeded", exceededAllowance);
     Particle.variable("warningStartTimeMillis", warningStartTimeMillis);
-    Particle.variable("dailyAllowanceTotalInMinutes", getDailyAllowanceMinutes);
+    Particle.variable("timeLeftInMinutes", timeLeftInMinutes);
+    Particle.variable("dailyAllowanceInMinutes", getDailyAllowanceMinutes);
     
     Particle.function("addMinutesToDailyAllowance", addMinutesToDailyAllowance);
     Particle.function("setDailyAllowanceMinutes", setDailyAllowanceMinutes);
@@ -366,6 +367,10 @@ void turnOffAux() {
         digitalWrite(AUX_PIN, LOW);
     }
 }
+
+int timeLeftInMinutes() {
+    return getDailyAllowanceMinutes() - getDailyUsageTotalInMinutes();
+} 
 
 struct Storage {
   int version;
